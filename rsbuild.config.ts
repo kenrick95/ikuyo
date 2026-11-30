@@ -174,6 +174,17 @@ export default defineConfig({
   },
   tools: {
     rspack: {
+      module: {
+        rules: [
+          {
+            test: /maplibre-gl-worker\.mjs$/,
+            dependency: 'url',
+            type: 'asset/resource',
+            // Use the host's JavaScript MIME mapping for the module worker.
+            generator: { filename: 'static/js/[name].[contenthash:10].js' },
+          },
+        ],
+      },
       plugins: [
         process.env.RSDOCTOR === 'true' &&
           new RsdoctorRspackPlugin({
