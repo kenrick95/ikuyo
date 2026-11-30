@@ -19,7 +19,7 @@ vi.mock('@maptiler/sdk', () => ({
       sdk.maps.push(this);
     }
   },
-  Marker: class {
+  MarkerMLGL: class {
     remove = vi.fn();
     setLngLat = vi.fn(() => this);
     addTo = vi.fn(() => this);

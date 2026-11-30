@@ -1,6 +1,6 @@
 import {
   Map as MapTilerMap,
-  Marker,
+  MarkerMLGL,
   config as mapTilerConfig,
 } from '@maptiler/sdk';
 
@@ -27,7 +27,7 @@ export function AccommodationMap({
 }) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<MapTilerMap>(null);
-  const mapMarker = useRef<Marker | null>(null);
+  const mapMarker = useRef<MarkerMLGL | null>(null);
   const theme = useTheme();
 
   useEffect(() => {
@@ -62,14 +62,14 @@ export function AccommodationMap({
     });
 
     if (marker) {
-      mapMarker.current = new Marker({
+      mapMarker.current = new MarkerMLGL({
         color: 'var(--accent-indicator)',
         draggable: !!setMarkerCoordinate,
       });
       mapMarker.current
         .setLngLat([marker.lng, marker.lat])
         .addTo(map.current)
-        .on('dragend', (event: { type: 'dragend'; target: Marker }) => {
+        .on('dragend', (event) => {
           if (!map.current) return;
           const { lng, lat } = event.target.getLngLat();
           if (setMarkerCoordinate) {
