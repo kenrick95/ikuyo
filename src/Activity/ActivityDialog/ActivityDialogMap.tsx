@@ -1,7 +1,7 @@
 import {
   type GeoJSONSource,
   Map as MapTilerMap,
-  Marker,
+  MarkerMLGL,
   config as mapTilerConfig,
 } from '@maptiler/sdk';
 
@@ -41,8 +41,8 @@ export function ActivityMap({
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<MapTilerMap>(null);
   const theme = useTheme();
-  const mapMarker = useRef<Marker | null>(null);
-  const mapMarkerDestination = useRef<Marker | null>(null);
+  const mapMarker = useRef<MarkerMLGL | null>(null);
+  const mapMarkerDestination = useRef<MarkerMLGL | null>(null);
   const [initialValues] = useState({
     mapOptions,
     marker,
@@ -180,7 +180,7 @@ export function ActivityMap({
     }
 
     if (initialValues.marker) {
-      mapMarker.current = new Marker({
+      mapMarker.current = new MarkerMLGL({
         color: 'var(--accent-indicator)',
         draggable: !!setMarkerCoordinate,
         className: clsx(s.mapMarker, mode === 'edit' && s.mapMarkerDraggable),
@@ -191,22 +191,19 @@ export function ActivityMap({
       mapMarker.current.on('dragstart', () => {
         mapMarker.current?.addClassName(s.mapMarkerDragging);
       });
-      mapMarker.current.on(
-        'dragend',
-        (event: { type: 'dragend'; target: Marker }) => {
-          if (!map.current) return;
-          mapMarker.current?.removeClassName(s.mapMarkerDragging);
-          const { lng, lat } = event.target.getLngLat();
-          console.log('ActivityDialogMap dragend', { lng, lat });
-          if (setMarkerCoordinate) {
-            setMarkerCoordinate({ lng, lat });
-          }
-        },
-      );
+      mapMarker.current.on('dragend', (event) => {
+        if (!map.current) return;
+        event.target.removeClassName(s.mapMarkerDragging);
+        const { lng, lat } = event.target.getLngLat();
+        console.log('ActivityDialogMap dragend', { lng, lat });
+        if (setMarkerCoordinate) {
+          setMarkerCoordinate({ lng, lat });
+        }
+      });
     }
 
     if (initialValues.markerDestination) {
-      mapMarkerDestination.current = new Marker({
+      mapMarkerDestination.current = new MarkerMLGL({
         color: 'var(--accent-indicator)',
         className: clsx(s.mapMarker, mode === 'edit' && s.mapMarkerDraggable),
       });

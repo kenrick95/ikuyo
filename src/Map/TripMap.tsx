@@ -4,7 +4,7 @@ import {
   geocoding,
   type MapOptions,
   Map as MapTilerMap,
-  Marker,
+  MarkerMLGL,
   config as mapTilerConfig,
 } from '@maptiler/sdk';
 
@@ -145,7 +145,7 @@ export function TripMap({ useCase }: { useCase: 'map' | 'home' | 'list' }) {
   const activities = useTripActivities(trip?.activityIds ?? []);
   const accommodations = useTripAccommodations(trip?.accommodationIds ?? []);
   const mapMarkers = useRef<{
-    [key: string]: Marker;
+    [key: string]: MarkerMLGL;
   }>({});
   const [popupPortals, setPopupPortals] = useState<{
     [key: string]: PopupPortal;
@@ -453,7 +453,7 @@ export function TripMap({ useCase }: { useCase: 'map' | 'home' | 'list' }) {
         const markerKey = `${location.type}-${location.id}`;
         newPopupPortals[markerKey] = popupPortal;
 
-        mapMarkers.current[markerKey] = new Marker({
+        mapMarkers.current[markerKey] = new MarkerMLGL({
           element: markerElement,
           draggable: false,
         })
@@ -501,7 +501,7 @@ export function TripMap({ useCase }: { useCase: 'map' | 'home' | 'list' }) {
         const [popup, popupPortal] = createPopup(location, s.popup);
         const markerElement = createMarkerElement(location);
         newPopupPortals[markerKey] = popupPortal;
-        mapMarkers.current[markerKey] = new Marker({
+        mapMarkers.current[markerKey] = new MarkerMLGL({
           element: markerElement,
           draggable: false,
         })

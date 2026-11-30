@@ -19,7 +19,7 @@ vi.mock('@maptiler/sdk', () => ({
       sdk.maps.push(this);
     }
   },
-  Marker: class {},
+  MarkerMLGL: class {},
   Popup: class {},
 }));
 const trip = { region: 'SG', activityIds: [], accommodationIds: [] };
