@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Mcp\AccessToken;
+use App\Mcp\AccessTokenRepository;
 use App\Mcp\Consent;
 use App\Mcp\OAuth;
 use App\Models\Accommodation;
@@ -22,6 +23,7 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Passport\Bridge\AccessTokenRepository as PassportAccessTokenRepository;
 use Laravel\Passport\Passport;
 
 class AppServiceProvider extends ServiceProvider
@@ -32,6 +34,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         Passport::ignoreRoutes();
+        $this->app->bind(PassportAccessTokenRepository::class, AccessTokenRepository::class);
     }
 
     /**
@@ -46,6 +49,10 @@ class AppServiceProvider extends ServiceProvider
         Passport::tokensExpireIn(new \DateInterval('PT1H'));
         Passport::refreshTokensExpireIn(new \DateInterval('P30D'));
         Passport::authorizationView(Consent::begin(...));
+        RateLimiter::for('mcp-registration', fn (Request $request): array => [
+            Limit::perMinute(10)->by('ip:' . $request->ip()),
+            Limit::perDay(200)->by('registration'),
+        ]);
         RateLimiter::for('ikuyo-mcp', function (Request $request): Limit {
             $actor = $request->bearerToken() !== null ? $request->user('mcp') : null;
 

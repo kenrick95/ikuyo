@@ -1,5 +1,6 @@
 <?php
 
+use App\Mcp\OAuth;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +14,7 @@ Schedule::command('users:prune-inactive --execute')
 Schedule::call(fn () => DB::table('mcp_tool_retries')->where('created_at', '<', now()->subDays(30))->delete())
     ->name('mcp:prune-retries')
     ->daily()
-    ->when(fn () => filled(config('ikuyo_mcp.client_id')));
+    ->when(OAuth::enabled(...));
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());

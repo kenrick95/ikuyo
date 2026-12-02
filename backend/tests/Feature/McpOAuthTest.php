@@ -11,25 +11,85 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Laravel\Passport\Client;
 use Laravel\Passport\ClientRepository;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class McpOAuthTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_endpoint_is_disabled_without_a_registered_client(): void
+    public function test_endpoint_is_disabled_by_default(): void
     {
         $this->postJson(OAuth::ENDPOINT, [])->assertNotFound();
         $this->getJson(OAuth::RESOURCE_METADATA)->assertNotFound();
     }
 
-    public function test_chatgpt_can_discover_the_resource_and_use_a_pkce_grant_without_a_browser_session(): void
+    public function test_disabling_mcp_overrides_a_manually_configured_client(): void
     {
-        $client = app(ClientRepository::class)->createAuthorizationCodeGrantClient(
-            'ChatGPT', ['https://chatgpt.com/test-callback'], confidential: false,
-        );
-        $this->enableMcp($client->id);
+        config(['ikuyo_mcp.enabled' => false, 'ikuyo_mcp.client_id' => (string) Str::uuid()]);
+        require base_path('routes/ai.php');
+
+        $this->getJson(OAuth::AUTHORIZATION_METADATA)->assertNotFound();
+        $this->postJson(OAuth::REGISTRATION_ENDPOINT, [])->assertNotFound();
+    }
+
+    public function test_registration_only_accepts_chatgpt_callbacks_and_is_rate_limited(): void
+    {
+        $this->enableMcp(null, (string) Str::uuid());
+        foreach ([
+            'https://chatgpt.com.evil.example/connector/oauth/demo',
+            'http://chatgpt.com/connector/oauth/demo',
+            'https://chatgpt.com:443/connector/oauth/demo',
+            'https://chatgpt.com/about',
+            'https://chatgpt.com/connector/oauth/demo?next=elsewhere',
+            'https://chatgpt.com/connector/oauth/demo%2fextra',
+            'https://someone@chatgpt.com/connector/oauth/demo',
+            'https://chatgpt.com/connector/oauth/demo#extra',
+        ] as $redirect) {
+            $this->postJson(OAuth::REGISTRATION_ENDPOINT, ['redirect_uris' => [$redirect]])
+                ->assertBadRequest()->assertJsonPath('error', 'invalid_redirect_uri');
+        }
+
+        $data = ['redirect_uris' => ['https://chatgpt.com/connector_platform_oauth_redirect']];
+        $this->postJson(OAuth::REGISTRATION_ENDPOINT, [...$data, 'token_endpoint_auth_method' => 'client_secret_post'])
+            ->assertBadRequest()->assertJsonPath('error', 'invalid_client_metadata');
+        $this->postJson(OAuth::REGISTRATION_ENDPOINT, $data)->assertCreated();
+        $this->postJson(OAuth::REGISTRATION_ENDPOINT, $data)->assertTooManyRequests();
+        $this->assertDatabaseCount('mcp_oauth_clients', 1);
+    }
+
+    /** @return array<string, array{bool}> */
+    public static function clientTypes(): array
+    {
+        return ['pre-registered' => [false], 'automatic registration' => [true]];
+    }
+
+    #[DataProvider('clientTypes')]
+    public function test_chatgpt_can_discover_the_resource_and_use_a_pkce_grant_without_a_browser_session(bool $automatic): void
+    {
+        $user = User::factory()->create([
+            'handle' => 'oauth-traveller',
+            'password_hash' => Hash::make('oauth-test-password'),
+        ]);
+        if ($automatic) {
+            $this->enableMcp(null, $user->id);
+            $this->getJson(OAuth::AUTHORIZATION_METADATA)->assertOk()
+                ->assertJsonPath('registration_endpoint', 'https://ikuyo.test' . OAuth::REGISTRATION_ENDPOINT);
+            $registration = ['redirect_uris' => ['https://chatgpt.com/connector/oauth/mock-callback'], 'token_endpoint_auth_method' => 'none'];
+            $clientId = $this->postJson(OAuth::REGISTRATION_ENDPOINT, $registration)
+                ->assertCreated()->assertJsonMissingPath('client_secret')->json('client_id');
+            $this->postJson(OAuth::REGISTRATION_ENDPOINT, $registration)->assertCreated()->assertJsonPath('client_id', $clientId);
+            $this->assertDatabaseCount('mcp_oauth_clients', 1);
+            $client = Client::query()->findOrFail($clientId);
+        } else {
+            $client = app(ClientRepository::class)->createAuthorizationCodeGrantClient(
+                'ChatGPT', ['https://chatgpt.com/test-callback'], confidential: false,
+            );
+            $this->enableMcp($client->id);
+            $this->getJson(OAuth::AUTHORIZATION_METADATA)->assertOk()->assertJsonMissingPath('registration_endpoint');
+        }
 
         $this->getJson(OAuth::RESOURCE_METADATA)
             ->assertOk()
@@ -54,10 +114,6 @@ class McpOAuthTest extends TestCase
         ];
         $authorizeUrl = '/api/mcp/oauth/authorize?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
         $this->get($authorizeUrl)->assertRedirect('/login?mcp=1');
-        $user = User::factory()->create([
-            'handle' => 'oauth-traveller',
-            'password_hash' => Hash::make('oauth-test-password'),
-        ]);
         $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'oauth-test-password'])->assertOk();
         $this->get('/api/mcp/oauth/resume')->assertRedirect($authorizeUrl);
         $firstConsent = $this->get($authorizeUrl)->assertRedirectContains('/oauth/consent?flow=');
@@ -176,6 +232,17 @@ class McpOAuthTest extends TestCase
         $this->callMcp('tools/call', ['name' => 'trip-get', 'arguments' => ['tripId' => $tripId]], $token)
             ->assertOk()->assertJsonPath('result.isError', true);
 
+        if ($automatic) {
+            config(['ikuyo_mcp.allowed_user_ids' => []]);
+            Auth::forgetGuards();
+            $this->callMcp('tools/list', bearer: $token)->assertUnauthorized();
+            $this->post('/api/mcp/oauth/token', [
+                'grant_type' => 'refresh_token', 'client_id' => $client->id, 'refresh_token' => $issued->json('refresh_token'),
+            ])->assertBadRequest()->assertJsonPath('error', 'invalid_grant');
+            $this->actingAs(User::factory()->create(), 'web')->get($authorizeUrl)->assertForbidden();
+            config(['ikuyo_mcp.allowed_user_ids' => [$user->id]]);
+        }
+
         $refreshed = $this->post('/api/mcp/oauth/token', [
             'grant_type' => 'refresh_token',
             'scope' => OAuth::SCOPE,
@@ -213,7 +280,7 @@ class McpOAuthTest extends TestCase
         return json_decode($result['content'][0]['text'], true, flags: JSON_THROW_ON_ERROR);
     }
 
-    private function enableMcp(string $clientId): void
+    private function enableMcp(?string $clientId, ?string $pilotUserId = null): void
     {
         $key = openssl_pkey_new(['private_key_bits' => 2048]);
         $this->assertNotFalse($key);
@@ -224,6 +291,8 @@ class McpOAuthTest extends TestCase
             'app.url' => 'https://ikuyo.test',
             'app.key' => 'base64:' . base64_encode(random_bytes(32)),
             'ikuyo_mcp.client_id' => $clientId,
+            'ikuyo_mcp.enabled' => $pilotUserId === null ? null : true,
+            'ikuyo_mcp.allowed_user_ids' => $pilotUserId === null ? [] : [$pilotUserId],
             'passport.private_key' => $private,
             'passport.public_key' => $details['key'],
         ]);

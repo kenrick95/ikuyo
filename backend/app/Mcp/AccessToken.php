@@ -25,7 +25,7 @@ class AccessToken extends PassportAccessToken
     public function toString(): string
     {
         $client = $this->getClient()->getIdentifier();
-        if ($client !== config('ikuyo_mcp.client_id')) {
+        if (! OAuth::acceptsClient($client)) {
             return parent::toString();
         }
 
