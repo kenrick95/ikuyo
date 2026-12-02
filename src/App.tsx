@@ -13,6 +13,7 @@ import { maintenanceMode, readOnlyMode } from './data/backendConfig';
 import { useBoundStore } from './data/store';
 import { RouteTransition } from './Routes/RouteTransition';
 import { TransitionRouter } from './Routes/TransitionRouter';
+import { isWebMCPAvailable } from './webmcp/modelContext';
 import './Routes/transitions.css';
 import { PageMaintenance } from './Maintenance/PageMaintenance';
 import { ReadOnlyBanner } from './Maintenance/ReadOnlyBanner';
@@ -93,6 +94,11 @@ function App() {
           transitions={process.env.IKUYO_VIEW_TRANSITIONS !== false}
         >
           <AuthRedirect />
+          {isWebMCPAvailable() && (
+            <Suspense fallback={null}>
+              <WebMCPTools />
+            </Suspense>
+          )}
           <Suspense fallback={<Spinner m="3" />}>
             <RouteTransition default="vt-content">
               <Switch>
@@ -134,5 +140,11 @@ function App() {
     </>
   );
 }
+
+const WebMCPTools = React.lazy(() =>
+  import('./webmcp/WebMCPTools').then(({ WebMCPTools }) => ({
+    default: WebMCPTools,
+  })),
+);
 
 export default App;

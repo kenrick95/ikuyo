@@ -17,13 +17,13 @@ if (! filled(config('ikuyo_mcp.client_id'))) {
     return;
 }
 
-Mcp::web(OAuth::ENDPOINT, IkuyoServer::class)->middleware(['throttle:60,1', Authenticate::class])
+Mcp::web(OAuth::ENDPOINT, IkuyoServer::class)->middleware([Authenticate::class, 'throttle:ikuyo-mcp'])
     ->withoutMiddleware(AddWwwAuthenticateHeader::class);
 
 Route::get(OAuth::RESOURCE_METADATA, [OAuth::class, 'resourceMetadata']);
 Route::get(OAuth::AUTHORIZATION_METADATA, [OAuth::class, 'authorizationMetadata']);
 
-Route::prefix('/api/mcp/oauth')->middleware('throttle:30,1')->group(function (): void {
+Route::prefix('/api/mcp/oauth')->middleware('throttle:30,1,ikuyo-mcp-oauth')->group(function (): void {
     Route::post('/token', [AccessTokenController::class, 'issueToken'])->middleware(ValidateOAuthRequest::class);
 
     Route::middleware('web')->group(function (): void {

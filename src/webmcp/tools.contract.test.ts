@@ -7,8 +7,10 @@ vi.mock('@maptiler/sdk', () => ({
   geocoding: { forward: vi.fn() },
 }));
 
+import remoteTools from '../../backend/resources/mcp/tools.json';
 import { createAccommodationTools } from './accommodation.tools';
 import { createActivityTools } from './activity.tools';
+import { createAuthTools } from './auth.tools';
 import { createCommentTools } from './comment.tools';
 import { createExpenseTools, resolveExpenseConversion } from './expense.tools';
 import { createMacroplanTools } from './macroplan.tools';
@@ -23,6 +25,26 @@ function named(name: string, tools: ReturnType<typeof createTripTools>) {
 }
 
 describe('WebMCP reliability contracts', () => {
+  it('offers the same tools over authenticated MCP, apart from browser sign-in and sign-up', () => {
+    const browserTools = [
+      ...createAuthTools(),
+      ...createTripTools(),
+      ...createActivityTools(),
+      ...createAccommodationTools(),
+      ...createTaskTools(),
+      ...createExpenseTools(),
+      ...createMacroplanTools(),
+      ...createCommentTools(),
+      ...createPlaceTools(),
+    ];
+    expect(remoteTools.map(({ name }) => name).sort()).toEqual(
+      browserTools
+        .map(({ name }) => name)
+        .filter((name) => name !== 'auth-login' && name !== 'auth-signup')
+        .sort(),
+    );
+  });
+
   it('exposes trip context hydration and read-only place candidates', () => {
     expect(
       named('trip-open', createTripTools()).annotations?.readOnlyHint,

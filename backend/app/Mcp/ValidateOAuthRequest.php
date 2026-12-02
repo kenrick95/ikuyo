@@ -37,7 +37,8 @@ class ValidateOAuthRequest
             return response()->json(['error' => 'invalid_request'], 400);
         }
 
-        if (($input['scope'] ?? null) !== OAuth::SCOPE) {
+        $scopes = is_string($input['scope'] ?? null) ? explode(' ', $input['scope']) : [];
+        if (! in_array(OAuth::SCOPE, $scopes, true) || array_diff($scopes, [OAuth::SCOPE, OAuth::TOOLS_SCOPE])) {
             return response()->json(['error' => 'invalid_scope'], 400);
         }
 

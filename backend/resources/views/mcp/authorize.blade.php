@@ -19,6 +19,9 @@
 <main>
     <h1>Connect Ikuyo to {{ $client->name }}</h1>
     <p>Allow {{ $client->name }} to read the handle for your Ikuyo account, <strong>{{ $user->handle }}</strong>.</p>
+    @if (collect($scopes)->contains('id', \App\Mcp\OAuth::TOOLS_SCOPE))
+        <p>This connection can read and change trips you can access, including sharing settings, expenses, comments, and tasks. It can also change your account preferences.</p>
+    @endif
     <div class="actions">
         <form action="{{ route('passport.authorizations.approve', absolute: false) }}" method="post">
             @csrf

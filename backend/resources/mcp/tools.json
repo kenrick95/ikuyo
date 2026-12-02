@@ -1,0 +1,2669 @@
+[
+  {
+    "name": "auth-get-current-user",
+    "description": "Returns the currently authenticated user (id, handle, email, account preferences) or authenticated:false when logged out.",
+    "inputSchema": {
+      "type": "object",
+      "properties": [],
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "auth-logout",
+    "description": "Revokes the current OAuth connection.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "confirmDisconnect": {
+          "type": "boolean",
+          "description": "Set to true after the user confirms disconnecting Ikuyo."
+        }
+      },
+      "required": ["confirmDisconnect"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "destructiveHint": true,
+      "readOnlyHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "account-update-preferences",
+    "description": "Updates the current user account preferences (region, currency, timezone). Only provided fields are changed.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "region": {
+          "type": "string",
+          "description": "ISO 3166-1 alpha-2 region code (e.g. JP, US)."
+        },
+        "currency": {
+          "type": "string",
+          "description": "ISO 4217 currency code (e.g. JPY, USD)."
+        },
+        "timeZone": {
+          "type": "string",
+          "description": "IANA time zone name (e.g. Asia/Tokyo)."
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "trip-list",
+    "description": "Lists trips belonging to the connected account. Pass nextCursor to fetch the next page.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "cursor": {
+          "type": "string",
+          "description": "Cursor from the previous page."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "trip-list-archived",
+    "description": "Lists trips belonging to the connected account. Pass nextCursor to fetch the next page.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "cursor": {
+          "type": "string",
+          "description": "Cursor from the previous page."
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "trip-open",
+    "description": "Returns a trip snapshot by ID. Supply its tripId again in subsequent calls.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tripId": {
+          "type": "string",
+          "description": "Trip ID from trip-list or a trip link."
+        }
+      },
+      "required": ["tripId"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "trip-get",
+    "description": "Returns a trip snapshot by ID. Supply its tripId again in subsequent calls.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tripId": {
+          "type": "string",
+          "description": "Trip ID from trip-list or a trip link."
+        }
+      },
+      "required": ["tripId"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "trip-create",
+    "description": "Creates a new trip owned by the current user. Provide title, startDate and endDate (YYYY-MM-DD, endDate is the last full day), timeZone (IANA), region and currency (ISO codes).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Trip title."
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Optional caller-generated retry key. Reusing it with the same input returns the prior result without another write; reusing it with different input is rejected."
+        },
+        "startDate": {
+          "type": "string",
+          "description": "First day of the trip (YYYY-MM-DD)."
+        },
+        "endDate": {
+          "type": "string",
+          "description": "Last full day of the trip (YYYY-MM-DD)."
+        },
+        "timeZone": {
+          "type": "string",
+          "description": "IANA trip time zone, e.g. Asia/Tokyo."
+        },
+        "region": {
+          "type": "string",
+          "description": "ISO 3166-1 alpha-2 destination region, e.g. JP."
+        },
+        "currency": {
+          "type": "string",
+          "description": "ISO 4217 destination currency, e.g. JPY."
+        },
+        "originRegion": {
+          "type": "string",
+          "description": "Optional ISO 3166-1 alpha-2 home region. Defaults to region."
+        },
+        "originCurrency": {
+          "type": "string",
+          "description": "Optional ISO 4217 home currency. Defaults to currency."
+        },
+        "originTimeZone": {
+          "type": "string",
+          "description": "Optional IANA home time zone. Defaults to timeZone."
+        }
+      },
+      "required": [
+        "title",
+        "startDate",
+        "endDate",
+        "timeZone",
+        "region",
+        "currency"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "trip-update",
+    "description": "Updates the basic details of an existing trip (title, dates, timezone, region, currency). Only provided fields are changed.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tripId": {
+          "type": "string",
+          "description": "Trip ID from trip-list or a trip link."
+        },
+        "title": {
+          "type": "string",
+          "description": "New title."
+        },
+        "startDate": {
+          "type": "string",
+          "description": "New first day (YYYY-MM-DD)."
+        },
+        "endDate": {
+          "type": "string",
+          "description": "New last full day (YYYY-MM-DD)."
+        },
+        "timeZone": {
+          "type": "string",
+          "description": "New IANA time zone."
+        },
+        "region": {
+          "type": "string",
+          "description": "New ISO 3166-1 alpha-2 region."
+        },
+        "currency": {
+          "type": "string",
+          "description": "New ISO 4217 currency."
+        }
+      },
+      "required": ["tripId"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "trip-update-sharing",
+    "description": "Sets the trip sharing level: private (0), public-unlisted (2), or public-listed (3).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tripId": {
+          "type": "string",
+          "description": "Trip ID from trip-list or a trip link."
+        },
+        "sharingLevel": {
+          "type": "integer",
+          "description": "Sharing level: 0=private, 2=public (unlisted), 3=public (listed in directory)."
+        }
+      },
+      "required": ["sharingLevel", "tripId"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "trip-set-archived",
+    "description": "Archives or unarchives a trip. Only owners may change this state. Archiving makes trip content read-only; sharing, members, and deletion remain available.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tripId": {
+          "type": "string",
+          "description": "Trip ID from trip-list or a trip link."
+        },
+        "archived": {
+          "type": "boolean",
+          "description": "True to archive, false to unarchive."
+        }
+      },
+      "required": ["archived", "tripId"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "trip-update-sections",
+    "description": "Shows/hides expenses, tasks, and comments for public visitors and for invited viewers.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tripId": {
+          "type": "string",
+          "description": "Trip ID from trip-list or a trip link."
+        },
+        "publicShowExpenses": {
+          "type": "string",
+          "enum": ["true", "false"],
+          "description": "Visibility of expenses to public visitors."
+        },
+        "publicShowTasks": {
+          "type": "string",
+          "enum": ["true", "false"],
+          "description": "Visibility of tasks to public visitors."
+        },
+        "publicShowComments": {
+          "type": "string",
+          "enum": ["true", "false"],
+          "description": "Visibility of comments to public visitors."
+        },
+        "viewerShowExpenses": {
+          "type": "string",
+          "enum": ["true", "false"],
+          "description": "Visibility of expenses to invited viewers."
+        },
+        "viewerShowTasks": {
+          "type": "string",
+          "enum": ["true", "false"],
+          "description": "Visibility of tasks to invited viewers."
+        },
+        "viewerShowComments": {
+          "type": "string",
+          "enum": ["true", "false"],
+          "description": "Visibility of comments to invited viewers."
+        }
+      },
+      "required": ["tripId"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "trip-add-member",
+    "description": "Shares a trip with an account by email or exact @username, including guest accounts. Participation changes only when addToParticipants is true.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tripId": {
+          "type": "string",
+          "description": "Trip ID from trip-list or a trip link."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email or exact @username of the account to invite."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["viewer", "editor"],
+          "description": "Member role (editor or viewer)."
+        },
+        "addToParticipants": {
+          "type": "boolean",
+          "description": "Also mark the person as joining. Defaults to false."
+        }
+      },
+      "required": ["email", "role", "tripId"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "trip-update-member",
+    "description": "Changes the role of an existing trip member.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tripId": {
+          "type": "string",
+          "description": "Trip ID from trip-list or a trip link."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email of the member."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["viewer", "editor"],
+          "description": "New member role (editor or viewer)."
+        }
+      },
+      "required": ["email", "role", "tripId"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "activity-create",
+    "description": "Creates one focused itinerary activity. Do not use this for hotels, hostels, ryokan, or other lodging; use accommodation-create instead, including for tentative hotel recommendations. For a physical place, first call place-search and pass the selected candidate.place object through `place` so the activity is mapped. Use `isIdea: true` only for an unscheduled backlog option; a timed but tentative plan belongs on the timetable with `isIdea: false`. Set `type` to \"flight\" for an airplane journey or \"train\" for a rail journey.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tripId": {
+          "type": "string",
+          "description": "Trip ID from trip-list or a trip link."
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Optional caller-generated retry key. Reusing it with the same input returns the prior result without another write; reusing it with different input is rejected."
+        },
+        "dayPlanId": {
+          "type": "string",
+          "description": "Optional day-plan id to explicitly attach this activity to. The day plan must belong to the same trip."
+        },
+        "planningStatus": {
+          "type": "string",
+          "enum": ["planned", "tentative", "confirmed"],
+          "description": "Schedule confidence, separate from placement: planned, tentative, or confirmed. Default planned."
+        },
+        "title": {
+          "type": "string",
+          "description": "Short name for one activity, event, or location."
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional free-text description; record uncertainty and source notes here."
+        },
+        "location": {
+          "type": "string",
+          "description": "Optional primary location; text alone is not geocoded."
+        },
+        "place": {
+          "type": "object",
+          "description": "Preferred mapped-place input. Pass one `candidate.place` object returned by place-search verbatim instead of manually copying coordinates.",
+          "properties": {
+            "label": {
+              "type": "string",
+              "description": "Canonical display label returned by place-search."
+            },
+            "latitude": {
+              "type": "number",
+              "description": "WGS84 latitude returned by place-search."
+            },
+            "longitude": {
+              "type": "number",
+              "description": "WGS84 longitude returned by place-search."
+            },
+            "zoom": {
+              "type": "number",
+              "description": "Recommended map zoom returned by place-search."
+            }
+          },
+          "required": ["label", "latitude", "longitude"]
+        },
+        "locationLat": {
+          "type": "number",
+          "description": "WGS84 latitude; provide together with locationLng."
+        },
+        "locationLng": {
+          "type": "number",
+          "description": "WGS84 longitude; provide together with locationLat."
+        },
+        "locationZoom": {
+          "type": "number",
+          "description": "Optional map zoom for the location."
+        },
+        "locationDestination": {
+          "type": "string",
+          "description": "Optional destination name (for A→B trips)."
+        },
+        "locationDestinationLat": {
+          "type": "number",
+          "description": "WGS84 destination latitude; provide with destination longitude."
+        },
+        "locationDestinationLng": {
+          "type": "number",
+          "description": "WGS84 destination longitude; provide with destination latitude."
+        },
+        "locationDestinationZoom": {
+          "type": "number",
+          "description": "Optional destination map zoom."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["activity", "flight", "train"],
+          "description": "Activity, airplane flight, or train journey."
+        },
+        "isIdea": {
+          "type": "boolean",
+          "description": "True only for an unscheduled backlog option intentionally absent from the timetable; default false."
+        },
+        "timestampStart": {
+          "anyOf": [
+            {
+              "type": "number",
+              "description": "Epoch milliseconds."
+            },
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "ISO-8601 date-time."
+            },
+            {
+              "type": "null",
+              "description": "Clear an optional timestamp."
+            }
+          ],
+          "description": "Optional start time (ISO-8601 or epoch ms)."
+        },
+        "timestampEnd": {
+          "anyOf": [
+            {
+              "type": "number",
+              "description": "Epoch milliseconds."
+            },
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "ISO-8601 date-time."
+            },
+            {
+              "type": "null",
+              "description": "Clear an optional timestamp."
+            }
+          ],
+          "description": "Optional end time (ISO-8601 or epoch ms)."
+        },
+        "timeZoneStart": {
+          "type": "string",
+          "description": "Optional IANA time zone for start."
+        },
+        "timeZoneEnd": {
+          "type": "string",
+          "description": "Optional IANA time zone for end."
+        },
+        "icon": {
+          "type": "string",
+          "description": "Optional emoji icon for the activity."
+        }
+      },
+      "required": ["title", "tripId"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "activity-create-many",
+    "description": "Creates up to 50 activities. Do not put hotels or other lodging here; use accommodation-create. Before creating physical-place activities, call place-search for each distinct place and pass each selected candidate.place object through the item `place` field. Items run in order. A failure returns the committed prefix.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tripId": {
+          "type": "string",
+          "description": "Trip ID from trip-list or a trip link."
+        },
+        "activities": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "description": "Ordered activities to create.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "tripId": {
+                "type": "string",
+                "description": "Trip ID. Inherits the call tripId when omitted."
+              },
+              "idempotencyKey": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "description": "Optional caller-generated retry key. Reusing it with the same input returns the prior result without another write; reusing it with different input is rejected."
+              },
+              "dayPlanId": {
+                "type": "string",
+                "description": "Optional day-plan id to explicitly attach this activity to. The day plan must belong to the same trip."
+              },
+              "planningStatus": {
+                "type": "string",
+                "enum": ["planned", "tentative", "confirmed"],
+                "description": "Schedule confidence, separate from placement: planned, tentative, or confirmed. Default planned."
+              },
+              "title": {
+                "type": "string",
+                "description": "Short name for one activity, event, or location."
+              },
+              "description": {
+                "type": "string",
+                "description": "Optional free-text description; record uncertainty and source notes here."
+              },
+              "location": {
+                "type": "string",
+                "description": "Optional primary location; text alone is not geocoded."
+              },
+              "place": {
+                "type": "object",
+                "description": "Preferred mapped-place input. Pass one `candidate.place` object returned by place-search verbatim instead of manually copying coordinates.",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "description": "Canonical display label returned by place-search."
+                  },
+                  "latitude": {
+                    "type": "number",
+                    "description": "WGS84 latitude returned by place-search."
+                  },
+                  "longitude": {
+                    "type": "number",
+                    "description": "WGS84 longitude returned by place-search."
+                  },
+                  "zoom": {
+                    "type": "number",
+                    "description": "Recommended map zoom returned by place-search."
+                  }
+                },
+                "required": ["label", "latitude", "longitude"]
+              },
+              "locationLat": {
+                "type": "number",
+                "description": "WGS84 latitude; provide together with locationLng."
+              },
+              "locationLng": {
+                "type": "number",
+                "description": "WGS84 longitude; provide together with locationLat."
+              },
+              "locationZoom": {
+                "type": "number",
+                "description": "Optional map zoom for the location."
+              },
+              "locationDestination": {
+                "type": "string",
+                "description": "Optional destination name (for A→B trips)."
+              },
+              "locationDestinationLat": {
+                "type": "number",
+                "description": "WGS84 destination latitude; provide with destination longitude."
+              },
+              "locationDestinationLng": {
+                "type": "number",
+                "description": "WGS84 destination longitude; provide with destination latitude."
+              },
+              "locationDestinationZoom": {
+                "type": "number",
+                "description": "Optional destination map zoom."
+              },
+              "type": {
+                "type": "string",
+                "enum": ["activity", "flight", "train"],
+                "description": "Activity, airplane flight, or train journey."
+              },
+              "isIdea": {
+                "type": "boolean",
+                "description": "True only for an unscheduled backlog option intentionally absent from the timetable; default false."
+              },
+              "timestampStart": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "description": "Epoch milliseconds."
+                  },
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "ISO-8601 date-time."
+                  },
+                  {
+                    "type": "null",
+                    "description": "Clear an optional timestamp."
+                  }
+                ],
+                "description": "Optional start time (ISO-8601 or epoch ms)."
+              },
+              "timestampEnd": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "description": "Epoch milliseconds."
+                  },
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "ISO-8601 date-time."
+                  },
+                  {
+                    "type": "null",
+                    "description": "Clear an optional timestamp."
+                  }
+                ],
+                "description": "Optional end time (ISO-8601 or epoch ms)."
+              },
+              "timeZoneStart": {
+                "type": "string",
+                "description": "Optional IANA time zone for start."
+              },
+              "timeZoneEnd": {
+                "type": "string",
+                "description": "Optional IANA time zone for end."
+              },
+              "icon": {
+                "type": "string",
+                "description": "Optional emoji icon for the activity."
+              }
+            },
+            "required": ["title"]
+          }
+        }
+      },
+      "required": ["activities"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "activity-delete",
+    "description": "Destructive: permanently deletes one activity from the trip. Call only after the user explicitly confirms the exact activity deletion.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "activityId": {
+          "type": "string",
+          "description": "The activity id to permanently delete."
+        },
+        "confirmDelete": {
+          "type": "string",
+          "enum": ["DELETE"],
+          "description": "Required destructive-action confirmation. Set to DELETE only after the user has explicitly confirmed this permanent deletion."
+        }
+      },
+      "required": ["activityId", "confirmDelete"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "activity-get",
+    "description": "Returns an activity by id.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "activityId": {
+          "type": "string",
+          "description": "The activity id."
+        }
+      },
+      "required": ["activityId"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "activity-update",
+    "description": "Updates an existing activity. `isIdea: true` means an unscheduled backlog option, not a tentative timetable entry. Use WGS84 coordinate pairs to map locations; names are not geocoded automatically.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "activityId": {
+          "type": "string",
+          "description": "The activity id."
+        },
+        "dayPlanId": {
+          "type": "string",
+          "description": "New day-plan membership id; use an empty string to detach it."
+        },
+        "planningStatus": {
+          "type": "string",
+          "enum": ["planned", "tentative", "confirmed"],
+          "description": "New schedule confidence, separate from idea/timetable placement."
+        },
+        "title": {
+          "type": "string",
+          "description": "New title."
+        },
+        "description": {
+          "type": "string",
+          "description": "New description."
+        },
+        "location": {
+          "type": "string",
+          "description": "New location name."
+        },
+        "place": {
+          "type": "object",
+          "description": "Preferred mapped-place input. Pass one `candidate.place` object returned by place-search verbatim instead of manually copying coordinates.",
+          "properties": {
+            "label": {
+              "type": "string",
+              "description": "Canonical display label returned by place-search."
+            },
+            "latitude": {
+              "type": "number",
+              "description": "WGS84 latitude returned by place-search."
+            },
+            "longitude": {
+              "type": "number",
+              "description": "WGS84 longitude returned by place-search."
+            },
+            "zoom": {
+              "type": "number",
+              "description": "Recommended map zoom returned by place-search."
+            }
+          },
+          "required": ["label", "latitude", "longitude"]
+        },
+        "locationLat": {
+          "type": "number",
+          "description": "New location latitude."
+        },
+        "locationLng": {
+          "type": "number",
+          "description": "New location longitude."
+        },
+        "locationZoom": {
+          "type": "number",
+          "description": "New location map zoom."
+        },
+        "locationDestination": {
+          "type": "string",
+          "description": "New destination name."
+        },
+        "locationDestinationLat": {
+          "type": "number",
+          "description": "New destination latitude."
+        },
+        "locationDestinationLng": {
+          "type": "number",
+          "description": "New destination longitude."
+        },
+        "locationDestinationZoom": {
+          "type": "number",
+          "description": "New destination map zoom."
+        },
+        "timestampStart": {
+          "anyOf": [
+            {
+              "type": "number",
+              "description": "Epoch milliseconds."
+            },
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "ISO-8601 date-time."
+            },
+            {
+              "type": "null",
+              "description": "Clear an optional timestamp."
+            }
+          ],
+          "description": "New start time (ISO-8601 or epoch ms)."
+        },
+        "timestampEnd": {
+          "anyOf": [
+            {
+              "type": "number",
+              "description": "Epoch milliseconds."
+            },
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "ISO-8601 date-time."
+            },
+            {
+              "type": "null",
+              "description": "Clear an optional timestamp."
+            }
+          ],
+          "description": "New end time (ISO-8601 or epoch ms)."
+        },
+        "timeZoneStart": {
+          "type": "string",
+          "description": "New IANA start time zone."
+        },
+        "timeZoneEnd": {
+          "type": "string",
+          "description": "New IANA end time zone."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["activity", "flight", "train"],
+          "description": "Activity kind: \"flight\" for an airplane flight, \"train\" for a train journey, or \"activity\" for a place or event."
+        },
+        "isIdea": {
+          "type": "boolean",
+          "description": "Whether this is a tentative idea rather than a confirmed plan."
+        },
+        "icon": {
+          "type": "string",
+          "description": "New emoji icon."
+        }
+      },
+      "required": ["activityId"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "accommodation-create",
+    "description": "Creates a lodging entry. Use this for a hotel, hostel, ryokan, or other overnight stay, including tentative recommendations and shortlists. If check-in and check-out are both omitted, the trip dates are used. Put recommendation or booking status in notes. For a mapped hotel, first call place-search and pass the selected candidate.place object through `place`.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tripId": {
+          "type": "string",
+          "description": "Trip ID from trip-list or a trip link."
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Optional caller-generated retry key. Reusing it with the same input returns the prior result without another write; reusing it with different input is rejected."
+        },
+        "name": {
+          "type": "string",
+          "description": "Accommodation name."
+        },
+        "address": {
+          "type": "string",
+          "description": "Optional street address."
+        },
+        "place": {
+          "type": "object",
+          "description": "Preferred mapped-place input. Pass one `candidate.place` object returned by place-search verbatim instead of manually copying coordinates.",
+          "properties": {
+            "label": {
+              "type": "string",
+              "description": "Canonical display label returned by place-search."
+            },
+            "latitude": {
+              "type": "number",
+              "description": "WGS84 latitude returned by place-search."
+            },
+            "longitude": {
+              "type": "number",
+              "description": "WGS84 longitude returned by place-search."
+            },
+            "zoom": {
+              "type": "number",
+              "description": "Recommended map zoom returned by place-search."
+            }
+          },
+          "required": ["label", "latitude", "longitude"]
+        },
+        "checkIn": {
+          "anyOf": [
+            {
+              "type": "number",
+              "description": "Epoch milliseconds."
+            },
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "ISO-8601 date-time."
+            },
+            {
+              "type": "null",
+              "description": "Clear an optional timestamp."
+            }
+          ],
+          "description": "Check-in time (ISO-8601 or epoch ms)."
+        },
+        "checkOut": {
+          "anyOf": [
+            {
+              "type": "number",
+              "description": "Epoch milliseconds."
+            },
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "ISO-8601 date-time."
+            },
+            {
+              "type": "null",
+              "description": "Clear an optional timestamp."
+            }
+          ],
+          "description": "Check-out time (ISO-8601 or epoch ms)."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "Optional phone number."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional notes."
+        },
+        "locationLat": {
+          "type": "number",
+          "description": "WGS84 latitude (-90 to 90). Provide with locationLng to map this accommodation; address is not geocoded automatically."
+        },
+        "locationLng": {
+          "type": "number",
+          "description": "WGS84 longitude (-180 to 180). Provide with locationLat to map this accommodation; address is not geocoded automatically."
+        },
+        "locationZoom": {
+          "type": "number",
+          "description": "Optional map zoom."
+        },
+        "timeZoneCheckIn": {
+          "type": "string",
+          "description": "Optional IANA time zone for check-in."
+        },
+        "timeZoneCheckOut": {
+          "type": "string",
+          "description": "Optional IANA time zone for check-out."
+        }
+      },
+      "required": ["name", "tripId"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "accommodation-create-many",
+    "description": "Creates up to 50 lodging entries for confirmed or planned stays. Each item is processed in order and may use place-search `place` coordinates. Writes are non-atomic; per-item idempotency keys make retrying safe.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tripId": {
+          "type": "string",
+          "description": "Trip ID from trip-list or a trip link."
+        },
+        "accommodations": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "description": "Ordered lodging entries to create.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "idempotencyKey": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "description": "Optional caller-generated retry key. Reusing it with the same input returns the prior result without another write; reusing it with different input is rejected."
+              },
+              "name": {
+                "type": "string",
+                "description": "Accommodation name."
+              },
+              "address": {
+                "type": "string",
+                "description": "Optional street address."
+              },
+              "place": {
+                "type": "object",
+                "description": "Preferred mapped-place input. Pass one `candidate.place` object returned by place-search verbatim instead of manually copying coordinates.",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "description": "Canonical display label returned by place-search."
+                  },
+                  "latitude": {
+                    "type": "number",
+                    "description": "WGS84 latitude returned by place-search."
+                  },
+                  "longitude": {
+                    "type": "number",
+                    "description": "WGS84 longitude returned by place-search."
+                  },
+                  "zoom": {
+                    "type": "number",
+                    "description": "Recommended map zoom returned by place-search."
+                  }
+                },
+                "required": ["label", "latitude", "longitude"]
+              },
+              "checkIn": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "description": "Epoch milliseconds."
+                  },
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "ISO-8601 date-time."
+                  },
+                  {
+                    "type": "null",
+                    "description": "Clear an optional timestamp."
+                  }
+                ],
+                "description": "Check-in time (ISO-8601 or epoch ms)."
+              },
+              "checkOut": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "description": "Epoch milliseconds."
+                  },
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "ISO-8601 date-time."
+                  },
+                  {
+                    "type": "null",
+                    "description": "Clear an optional timestamp."
+                  }
+                ],
+                "description": "Check-out time (ISO-8601 or epoch ms)."
+              },
+              "phoneNumber": {
+                "type": "string",
+                "description": "Optional phone number."
+              },
+              "notes": {
+                "type": "string",
+                "description": "Optional notes."
+              },
+              "locationLat": {
+                "type": "number",
+                "description": "WGS84 latitude (-90 to 90)."
+              },
+              "locationLng": {
+                "type": "number",
+                "description": "WGS84 longitude (-180 to 180)."
+              },
+              "locationZoom": {
+                "type": "number",
+                "description": "Optional map zoom."
+              },
+              "timeZoneCheckIn": {
+                "type": "string",
+                "description": "Optional IANA time zone for check-in."
+              },
+              "timeZoneCheckOut": {
+                "type": "string",
+                "description": "Optional IANA time zone for check-out."
+              }
+            },
+            "required": ["name"]
+          }
+        }
+      },
+      "required": ["accommodations"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "accommodation-delete",
+    "description": "Destructive: permanently deletes one accommodation stay from the trip. Call only after the user explicitly confirms the exact lodging deletion.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "accommodationId": {
+          "type": "string",
+          "description": "The accommodation id to permanently delete."
+        },
+        "confirmDelete": {
+          "type": "string",
+          "enum": ["DELETE"],
+          "description": "Required destructive-action confirmation. Set to DELETE only after the user has explicitly confirmed this permanent deletion."
+        }
+      },
+      "required": ["accommodationId", "confirmDelete"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "accommodation-get",
+    "description": "Returns an accommodation by id.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "accommodationId": {
+          "type": "string",
+          "description": "The accommodation id."
+        }
+      },
+      "required": ["accommodationId"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "accommodation-update",
+    "description": "Updates a lodging entry. For a mapped hotel, first call place-search and pass the selected candidate.place object through `place`.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "accommodationId": {
+          "type": "string",
+          "description": "The accommodation id."
+        },
+        "name": {
+          "type": "string",
+          "description": "New name."
+        },
+        "address": {
+          "type": "string",
+          "description": "New address."
+        },
+        "place": {
+          "type": "object",
+          "description": "Preferred mapped-place input. Pass one `candidate.place` object returned by place-search verbatim instead of manually copying coordinates.",
+          "properties": {
+            "label": {
+              "type": "string",
+              "description": "Canonical display label returned by place-search."
+            },
+            "latitude": {
+              "type": "number",
+              "description": "WGS84 latitude returned by place-search."
+            },
+            "longitude": {
+              "type": "number",
+              "description": "WGS84 longitude returned by place-search."
+            },
+            "zoom": {
+              "type": "number",
+              "description": "Recommended map zoom returned by place-search."
+            }
+          },
+          "required": ["label", "latitude", "longitude"]
+        },
+        "checkIn": {
+          "anyOf": [
+            {
+              "type": "number",
+              "description": "Epoch milliseconds."
+            },
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "ISO-8601 date-time."
+            },
+            {
+              "type": "null",
+              "description": "Clear an optional timestamp."
+            }
+          ],
+          "description": "New check-in time (ISO-8601 or epoch ms)."
+        },
+        "checkOut": {
+          "anyOf": [
+            {
+              "type": "number",
+              "description": "Epoch milliseconds."
+            },
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "ISO-8601 date-time."
+            },
+            {
+              "type": "null",
+              "description": "Clear an optional timestamp."
+            }
+          ],
+          "description": "New check-out time (ISO-8601 or epoch ms)."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "New phone number."
+        },
+        "notes": {
+          "type": "string",
+          "description": "New notes."
+        },
+        "locationLat": {
+          "type": "number",
+          "description": "New latitude."
+        },
+        "locationLng": {
+          "type": "number",
+          "description": "New longitude."
+        },
+        "locationZoom": {
+          "type": "number",
+          "description": "New map zoom."
+        },
+        "timeZoneCheckIn": {
+          "type": "string",
+          "description": "New IANA check-in time zone."
+        },
+        "timeZoneCheckOut": {
+          "type": "string",
+          "description": "New IANA check-out time zone."
+        }
+      },
+      "required": ["accommodationId"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "task-list-create",
+    "description": "Creates a task list (column) within a trip. Tasks are created under a task-list id.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tripId": {
+          "type": "string",
+          "description": "Trip ID from trip-list or a trip link."
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Optional caller-generated retry key. Reusing it with the same input returns the prior result without another write; reusing it with different input is rejected."
+        },
+        "title": {
+          "type": "string",
+          "description": "Task list title."
+        }
+      },
+      "required": ["title", "tripId"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "task-list-create-many",
+    "description": "Creates up to 50 task lists. Items run in order. A failure returns the committed prefix.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tripId": {
+          "type": "string",
+          "description": "Trip ID from trip-list or a trip link."
+        },
+        "taskLists": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "description": "Ordered task lists to create.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "tripId": {
+                "type": "string",
+                "description": "Trip ID. Inherits the call tripId when omitted."
+              },
+              "idempotencyKey": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "description": "Optional caller-generated retry key. Reusing it with the same input returns the prior result without another write; reusing it with different input is rejected."
+              },
+              "title": {
+                "type": "string",
+                "description": "Task list title."
+              }
+            },
+            "required": ["title"]
+          }
+        }
+      },
+      "required": ["taskLists"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "task-list-create-with-tasks",
+    "description": "Creates one task list and up to 50 tasks in it.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tripId": {
+          "type": "string",
+          "description": "Trip ID from trip-list or a trip link."
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Optional caller-generated retry key. Reusing it with the same input returns the prior result without another write; reusing it with different input is rejected."
+        },
+        "title": {
+          "type": "string",
+          "description": "Task list title."
+        },
+        "tasks": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "description": "Tasks to create in the new list.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "idempotencyKey": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "description": "Optional caller-generated retry key. Reusing it with the same input returns the prior result without another write; reusing it with different input is rejected."
+              },
+              "title": {
+                "type": "string",
+                "description": "Task title."
+              },
+              "description": {
+                "type": "string",
+                "description": "Optional description."
+              },
+              "status": {
+                "type": "integer",
+                "description": "Task status: 0=todo, 1=in-progress, 2=done, 3=archived, 4=cancelled. Default 0."
+              },
+              "dueAt": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "description": "Epoch milliseconds."
+                  },
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "ISO-8601 date-time."
+                  },
+                  {
+                    "type": "null",
+                    "description": "Clear an optional timestamp."
+                  }
+                ],
+                "description": "Optional due time (ISO-8601 or epoch ms)."
+              }
+            },
+            "required": ["title"]
+          }
+        }
+      },
+      "required": ["title", "tasks", "tripId"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "task-list-delete",
+    "description": "Destructive: permanently deletes one task list and every task in it. Call only after the user explicitly confirms the exact task-list deletion.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "taskListId": {
+          "type": "string",
+          "description": "The task-list id to permanently delete."
+        },
+        "confirmDelete": {
+          "type": "string",
+          "enum": ["DELETE"],
+          "description": "Required destructive-action confirmation. Set to DELETE only after the user has explicitly confirmed this permanent deletion."
+        }
+      },
+      "required": ["taskListId", "confirmDelete"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "task-list-update",
+    "description": "Renames a task list.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "taskListId": {
+          "type": "string",
+          "description": "The task list id."
+        },
+        "title": {
+          "type": "string",
+          "description": "New task list title."
+        }
+      },
+      "required": ["taskListId", "title"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "task-create",
+    "description": "Creates a task inside an existing task list. Provide title and the taskListId.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "taskListId": {
+          "type": "string",
+          "description": "The task list id to add the task to."
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Optional caller-generated retry key. Reusing it with the same input returns the prior result without another write; reusing it with different input is rejected."
+        },
+        "title": {
+          "type": "string",
+          "description": "Task title."
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional description."
+        },
+        "status": {
+          "type": "integer",
+          "description": "Task status: 0=todo, 1=in-progress, 2=done, 3=archived, 4=cancelled. Default 0."
+        },
+        "dueAt": {
+          "anyOf": [
+            {
+              "type": "number",
+              "description": "Epoch milliseconds."
+            },
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "ISO-8601 date-time."
+            },
+            {
+              "type": "null",
+              "description": "Clear an optional timestamp."
+            }
+          ],
+          "description": "Optional due time (ISO-8601 or epoch ms)."
+        }
+      },
+      "required": ["taskListId", "title"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "task-create-many",
+    "description": "Creates up to 50 tasks in one existing task list. Items run in order. A failure returns the committed prefix.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "taskListId": {
+          "type": "string",
+          "description": "The task list id to add all tasks to."
+        },
+        "tasks": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "description": "Ordered tasks to create.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "idempotencyKey": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "description": "Optional caller-generated retry key. Reusing it with the same input returns the prior result without another write; reusing it with different input is rejected."
+              },
+              "title": {
+                "type": "string",
+                "description": "Task title."
+              },
+              "description": {
+                "type": "string",
+                "description": "Optional description."
+              },
+              "status": {
+                "type": "integer",
+                "description": "Task status: 0=todo, 1=in-progress, 2=done, 3=archived, 4=cancelled. Default 0."
+              },
+              "dueAt": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "description": "Epoch milliseconds."
+                  },
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "ISO-8601 date-time."
+                  },
+                  {
+                    "type": "null",
+                    "description": "Clear an optional timestamp."
+                  }
+                ],
+                "description": "Optional due time (ISO-8601 or epoch ms)."
+              }
+            },
+            "required": ["title"]
+          }
+        }
+      },
+      "required": ["taskListId", "tasks"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "task-delete",
+    "description": "Destructive: permanently deletes one task. Call only after the user explicitly confirms the exact task deletion.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "taskId": {
+          "type": "string",
+          "description": "The task id to permanently delete."
+        },
+        "confirmDelete": {
+          "type": "string",
+          "enum": ["DELETE"],
+          "description": "Required destructive-action confirmation. Set to DELETE only after the user has explicitly confirmed this permanent deletion."
+        }
+      },
+      "required": ["taskId", "confirmDelete"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "task-get",
+    "description": "Returns a task by id.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "taskId": {
+          "type": "string",
+          "description": "The task id."
+        }
+      },
+      "required": ["taskId"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "task-update",
+    "description": "Updates an existing task (title, description, status, due date). Only provided fields are changed.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "taskId": {
+          "type": "string",
+          "description": "The task id."
+        },
+        "title": {
+          "type": "string",
+          "description": "New title."
+        },
+        "description": {
+          "type": "string",
+          "description": "New description."
+        },
+        "status": {
+          "type": "integer",
+          "description": "New status: 0=todo, 1=in-progress, 2=done, 3=archived, 4=cancelled."
+        },
+        "dueAt": {
+          "anyOf": [
+            {
+              "type": "number",
+              "description": "Epoch milliseconds."
+            },
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "ISO-8601 date-time."
+            },
+            {
+              "type": "null",
+              "description": "Clear an optional timestamp."
+            }
+          ],
+          "description": "New due time (ISO-8601 or epoch ms)."
+        },
+        "done": {
+          "type": "string",
+          "description": "Set to \"true\" to mark done, \"false\" to mark not done.",
+          "enum": ["true", "false"]
+        }
+      },
+      "required": ["taskId"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "expense-create",
+    "description": "Records an expense in a trip. Requires a title and amount; currency defaults to the trip currency. When the expense currency differs from the trip origin currency and no conversion is supplied, first look up the exchange rate online for the incurred date, then provide both conversion values. currencyConversionFactor is expense-currency units per 1 origin-currency unit; amountInOriginCurrency equals amount divided by that factor. Conversion is automatically 1:1 when the currencies match. If a reliable rate cannot be found, conversion may be omitted.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tripId": {
+          "type": "string",
+          "description": "Trip ID from trip-list or a trip link."
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Optional caller-generated retry key. Reusing it with the same input returns the prior result without another write; reusing it with different input is rejected."
+        },
+        "title": {
+          "type": "string",
+          "description": "Expense title."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Amount spent (numeric)."
+        },
+        "ledger": {
+          "type": "object",
+          "description": "Optional payer and split. Defaults to paid by you, without splitting. Use participant IDs from trip-open.people; guests are supported. \"me\" means you.",
+          "additionalProperties": false,
+          "properties": {
+            "paidBy": {
+              "type": "string",
+              "description": "Participant ID, \"me\" (default), or \"multiple\".",
+              "default": "me"
+            },
+            "method": {
+              "type": ["string", "null"],
+              "enum": [null, "equal", "exact", "percent", "shares"],
+              "description": "Split method; null or omitted tracks the payer without splitting."
+            },
+            "shares": {
+              "type": "array",
+              "maxItems": 100,
+              "description": "People sharing the expense. Required when a split method is set.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "participantId": {
+                    "type": "string",
+                    "description": "Trip participant ID or \"me\"."
+                  },
+                  "value": {
+                    "type": "string",
+                    "description": "Decimal amount for exact, percentage for percent, or weight for shares. Omit for equal."
+                  }
+                },
+                "required": ["participantId"]
+              }
+            },
+            "contributions": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 100,
+              "description": "Required for multiple payers. Nonnegative integer minor-unit amounts must add up to the total (SGD 3 = \"300\", JPY 3 = \"3\").",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "participantId": {
+                    "type": "string",
+                    "description": "Trip participant ID or \"me\"."
+                  },
+                  "amountMinor": {
+                    "type": "string",
+                    "description": "Integer minor units in this expense currency.",
+                    "pattern": "^[0-9]+$",
+                    "maxLength": 13
+                  }
+                },
+                "required": ["participantId", "amountMinor"]
+              }
+            }
+          }
+        },
+        "currency": {
+          "type": "string",
+          "description": "ISO 4217 currency code (e.g. JPY)."
+        },
+        "currencyConversionFactor": {
+          "type": "number",
+          "description": "Optional conversion factor from origin currency to expense currency. Provide together with amountInOriginCurrency."
+        },
+        "amountInOriginCurrency": {
+          "type": "number",
+          "description": "Optional amount in the trip origin currency. Provide together with currencyConversionFactor."
+        },
+        "description": {
+          "type": "string",
+          "description": "Optional description."
+        },
+        "timestampIncurred": {
+          "anyOf": [
+            {
+              "type": "number",
+              "description": "Epoch milliseconds."
+            },
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "ISO-8601 date-time."
+            },
+            {
+              "type": "null",
+              "description": "Clear an optional timestamp."
+            }
+          ],
+          "description": "Optional date incurred (ISO-8601 or epoch ms)."
+        },
+        "timeZoneIncurred": {
+          "type": "string",
+          "description": "Optional IANA time zone where it was incurred."
+        }
+      },
+      "required": ["title", "amount", "tripId"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "expense-create-many",
+    "description": "Creates up to 50 expenses in one trip, for example when importing receipts or a day of cash spending. Items run in order. A failure returns the committed prefix.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tripId": {
+          "type": "string",
+          "description": "Trip ID from trip-list or a trip link."
+        },
+        "expenses": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "description": "Ordered expenses to create.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "idempotencyKey": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "description": "Optional caller-generated retry key. Reusing it with the same input returns the prior result without another write; reusing it with different input is rejected."
+              },
+              "title": {
+                "type": "string",
+                "description": "Expense title."
+              },
+              "amount": {
+                "type": "number",
+                "description": "Amount spent (numeric)."
+              },
+              "ledger": {
+                "type": "object",
+                "description": "Optional payer and split. Defaults to paid by you, without splitting. Use participant IDs from trip-open.people; guests are supported. \"me\" means you.",
+                "additionalProperties": false,
+                "properties": {
+                  "paidBy": {
+                    "type": "string",
+                    "description": "Participant ID, \"me\" (default), or \"multiple\".",
+                    "default": "me"
+                  },
+                  "method": {
+                    "type": ["string", "null"],
+                    "enum": [null, "equal", "exact", "percent", "shares"],
+                    "description": "Split method; null or omitted tracks the payer without splitting."
+                  },
+                  "shares": {
+                    "type": "array",
+                    "maxItems": 100,
+                    "description": "People sharing the expense. Required when a split method is set.",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "participantId": {
+                          "type": "string",
+                          "description": "Trip participant ID or \"me\"."
+                        },
+                        "value": {
+                          "type": "string",
+                          "description": "Decimal amount for exact, percentage for percent, or weight for shares. Omit for equal."
+                        }
+                      },
+                      "required": ["participantId"]
+                    }
+                  },
+                  "contributions": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "description": "Required for multiple payers. Nonnegative integer minor-unit amounts must add up to the total (SGD 3 = \"300\", JPY 3 = \"3\").",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "participantId": {
+                          "type": "string",
+                          "description": "Trip participant ID or \"me\"."
+                        },
+                        "amountMinor": {
+                          "type": "string",
+                          "description": "Integer minor units in this expense currency.",
+                          "pattern": "^[0-9]+$",
+                          "maxLength": 13
+                        }
+                      },
+                      "required": ["participantId", "amountMinor"]
+                    }
+                  }
+                }
+              },
+              "currency": {
+                "type": "string",
+                "description": "ISO 4217 currency code (e.g. JPY)."
+              },
+              "currencyConversionFactor": {
+                "type": "number",
+                "description": "Optional conversion factor from origin currency to expense currency. Provide together with amountInOriginCurrency."
+              },
+              "amountInOriginCurrency": {
+                "type": "number",
+                "description": "Optional amount in the trip origin currency. Provide together with currencyConversionFactor."
+              },
+              "description": {
+                "type": "string",
+                "description": "Optional description."
+              },
+              "timestampIncurred": {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "description": "Epoch milliseconds."
+                  },
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "ISO-8601 date-time."
+                  },
+                  {
+                    "type": "null",
+                    "description": "Clear an optional timestamp."
+                  }
+                ],
+                "description": "Optional date incurred (ISO-8601 or epoch ms)."
+              },
+              "timeZoneIncurred": {
+                "type": "string",
+                "description": "Optional IANA time zone where it was incurred."
+              }
+            },
+            "required": ["title", "amount"]
+          }
+        }
+      },
+      "required": ["expenses"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "expense-delete",
+    "description": "Destructive: permanently deletes one expense from the trip. Call only after the user explicitly confirms the exact expense deletion.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expenseId": {
+          "type": "string",
+          "description": "The expense id to permanently delete."
+        },
+        "confirmDelete": {
+          "type": "string",
+          "enum": ["DELETE"],
+          "description": "Required destructive-action confirmation. Set to DELETE only after the user has explicitly confirmed this permanent deletion."
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Ledger revision returned by expense-get. Required for an expense with a ledger."
+        }
+      },
+      "required": ["expenseId", "confirmDelete"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "expense-get",
+    "description": "Returns an expense by id.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expenseId": {
+          "type": "string",
+          "description": "The expense id."
+        }
+      },
+      "required": ["expenseId"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "expense-update",
+    "description": "Updates an existing expense (amount, title, description, date, currency, or conversion). Conversion values must be provided together. Only provided fields are changed. Supply ledger details and expectedRevision when changing the amount or currency of an allocated expense.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "expenseId": {
+          "type": "string",
+          "description": "The expense id."
+        },
+        "title": {
+          "type": "string",
+          "description": "New title."
+        },
+        "amount": {
+          "type": "number",
+          "description": "New amount."
+        },
+        "currency": {
+          "type": "string",
+          "description": "New ISO 4217 currency."
+        },
+        "currencyConversionFactor": {
+          "type": "number",
+          "description": "New conversion factor. Provide together with amountInOriginCurrency."
+        },
+        "amountInOriginCurrency": {
+          "type": "number",
+          "description": "New amount in the trip origin currency. Provide together with currencyConversionFactor."
+        },
+        "description": {
+          "type": "string",
+          "description": "New description."
+        },
+        "timestampIncurred": {
+          "anyOf": [
+            {
+              "type": "number",
+              "description": "Epoch milliseconds."
+            },
+            {
+              "type": "string",
+              "format": "date-time",
+              "description": "ISO-8601 date-time."
+            },
+            {
+              "type": "null",
+              "description": "Clear an optional timestamp."
+            }
+          ],
+          "description": "New incurred date (ISO-8601 or epoch ms)."
+        },
+        "timeZoneIncurred": {
+          "type": "string",
+          "description": "New IANA incurred time zone."
+        },
+        "expectedRevision": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Ledger revision returned by expense-get. Required for an expense with a ledger."
+        },
+        "ledger": {
+          "type": "object",
+          "description": "Optional payer and split. Defaults to paid by you, without splitting. Use participant IDs from trip-open.people; guests are supported. \"me\" means you.",
+          "additionalProperties": false,
+          "properties": {
+            "paidBy": {
+              "type": "string",
+              "description": "Participant ID, \"me\" (default), or \"multiple\".",
+              "default": "me"
+            },
+            "method": {
+              "type": ["string", "null"],
+              "enum": [null, "equal", "exact", "percent", "shares"],
+              "description": "Split method; null or omitted tracks the payer without splitting."
+            },
+            "shares": {
+              "type": "array",
+              "maxItems": 100,
+              "description": "People sharing the expense. Required when a split method is set.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "participantId": {
+                    "type": "string",
+                    "description": "Trip participant ID or \"me\"."
+                  },
+                  "value": {
+                    "type": "string",
+                    "description": "Decimal amount for exact, percentage for percent, or weight for shares. Omit for equal."
+                  }
+                },
+                "required": ["participantId"]
+              }
+            },
+            "contributions": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 100,
+              "description": "Required for multiple payers. Nonnegative integer minor-unit amounts must add up to the total (SGD 3 = \"300\", JPY 3 = \"3\").",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "participantId": {
+                    "type": "string",
+                    "description": "Trip participant ID or \"me\"."
+                  },
+                  "amountMinor": {
+                    "type": "string",
+                    "description": "Integer minor units in this expense currency.",
+                    "pattern": "^[0-9]+$",
+                    "maxLength": 13
+                  }
+                },
+                "required": ["participantId", "amountMinor"]
+              }
+            }
+          }
+        }
+      },
+      "required": ["expenseId"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "day-plan-create",
+    "description": "Creates a day plan (stored internally as a macroplan) for one or more whole travel days. For an itinerary, create one day plan per day before adding activities; use the same startDate and endDate for a single-day plan. A day plan groups the day's focused activities rather than replacing them.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tripId": {
+          "type": "string",
+          "description": "Trip ID from trip-list or a trip link."
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Optional caller-generated retry key. Reusing it with the same input returns the prior result without another write; reusing it with different input is rejected."
+        },
+        "name": {
+          "type": "string",
+          "description": "Day plan name (for example, \"Kyoto day trip\")."
+        },
+        "notes": {
+          "type": "string",
+          "description": "Optional overview, pacing, or transport notes for the day."
+        },
+        "startDate": {
+          "type": "string",
+          "description": "First day covered by this plan (YYYY-MM-DD)."
+        },
+        "endDate": {
+          "type": "string",
+          "description": "Last day covered (YYYY-MM-DD); use the same date for one day."
+        },
+        "timeZone": {
+          "type": "string",
+          "description": "IANA time zone; defaults to the trip time zone."
+        }
+      },
+      "required": ["name", "startDate", "endDate", "tripId"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "day-plan-create-many",
+    "description": "Creates up to 31 day plans. Items run in order. A failure returns the committed prefix.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tripId": {
+          "type": "string",
+          "description": "Trip ID from trip-list or a trip link."
+        },
+        "dayPlans": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 31,
+          "description": "Ordered day plans to create.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "tripId": {
+                "type": "string",
+                "description": "Trip ID. Inherits the call tripId when omitted."
+              },
+              "idempotencyKey": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "description": "Optional caller-generated retry key. Reusing it with the same input returns the prior result without another write; reusing it with different input is rejected."
+              },
+              "name": {
+                "type": "string",
+                "description": "Day plan name (for example, \"Kyoto day trip\")."
+              },
+              "notes": {
+                "type": "string",
+                "description": "Optional overview, pacing, or transport notes for the day."
+              },
+              "startDate": {
+                "type": "string",
+                "description": "First day covered by this plan (YYYY-MM-DD)."
+              },
+              "endDate": {
+                "type": "string",
+                "description": "Last day covered (YYYY-MM-DD); use the same date for one day."
+              },
+              "timeZone": {
+                "type": "string",
+                "description": "IANA time zone; defaults to the trip time zone."
+              }
+            },
+            "required": ["name", "startDate", "endDate"]
+          }
+        }
+      },
+      "required": ["dayPlans"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "day-plan-delete",
+    "description": "Destructive: permanently deletes one day plan. Call only after the user explicitly confirms the exact day-plan deletion.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "dayPlanId": {
+          "type": "string",
+          "description": "The day-plan id to permanently delete."
+        },
+        "confirmDelete": {
+          "type": "string",
+          "enum": ["DELETE"],
+          "description": "Required destructive-action confirmation. Set to DELETE only after the user has explicitly confirmed this permanent deletion."
+        }
+      },
+      "required": ["dayPlanId", "confirmDelete"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "day-plan-get",
+    "description": "Returns a day plan by id. Day plans are stored internally as macroplans.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "dayPlanId": {
+          "type": "string",
+          "description": "The day plan id."
+        }
+      },
+      "required": ["dayPlanId"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "day-plan-update",
+    "description": "Updates a day plan's name, overview notes, or covered dates. Only provided fields are changed.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "dayPlanId": {
+          "type": "string",
+          "description": "The day plan id."
+        },
+        "name": {
+          "type": "string",
+          "description": "New day plan name."
+        },
+        "notes": {
+          "type": "string",
+          "description": "New overview, pacing, or transport notes."
+        },
+        "startDate": {
+          "type": "string",
+          "description": "New first day (YYYY-MM-DD)."
+        },
+        "endDate": {
+          "type": "string",
+          "description": "New last day (YYYY-MM-DD)."
+        },
+        "timeZone": {
+          "type": "string",
+          "description": "New IANA time zone."
+        }
+      },
+      "required": ["dayPlanId"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "comment-list",
+    "description": "Lists all comments (grouped by object) for a trip.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tripId": {
+          "type": "string",
+          "description": "Trip ID from trip-list or a trip link."
+        }
+      },
+      "required": ["tripId"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "comment-add",
+    "description": "Adds a comment to an object within a trip. objectType is one of trip, activity, accommodation, macroplan, expense, task; objectId is that object’s id.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tripId": {
+          "type": "string",
+          "description": "Trip ID from trip-list or a trip link."
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Optional caller-generated retry key. Reusing it with the same input returns the prior result without another write; reusing it with different input is rejected."
+        },
+        "content": {
+          "type": "string",
+          "description": "Comment text."
+        },
+        "objectType": {
+          "type": "string",
+          "enum": [
+            "trip",
+            "macroplan",
+            "activity",
+            "accommodation",
+            "expense",
+            "task"
+          ],
+          "description": "The type of object being commented on."
+        },
+        "objectId": {
+          "type": "string",
+          "description": "The id of the object (trip/activity/etc.) to comment on."
+        },
+        "groupId": {
+          "type": "string",
+          "description": "Optional existing comment-group id from comment-list. Provide it to reply in that thread."
+        }
+      },
+      "required": ["content", "objectType", "objectId", "tripId"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "comment-add-many",
+    "description": "Adds up to 50 comments within one trip, useful for importing notes. Each item identifies its target object. Items run in order. A failure returns the committed prefix.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tripId": {
+          "type": "string",
+          "description": "Trip ID from trip-list or a trip link."
+        },
+        "comments": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "description": "Ordered comments to add.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "idempotencyKey": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "description": "Optional caller-generated retry key. Reusing it with the same input returns the prior result without another write; reusing it with different input is rejected."
+              },
+              "content": {
+                "type": "string",
+                "description": "Comment text."
+              },
+              "objectType": {
+                "type": "string",
+                "enum": [
+                  "trip",
+                  "macroplan",
+                  "activity",
+                  "accommodation",
+                  "expense",
+                  "task"
+                ],
+                "description": "The target object type."
+              },
+              "objectId": {
+                "type": "string",
+                "description": "The target object id."
+              },
+              "groupId": {
+                "type": "string",
+                "description": "Optional existing comment-group id."
+              }
+            },
+            "required": ["content", "objectType", "objectId"]
+          }
+        }
+      },
+      "required": ["comments"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "comment-delete",
+    "description": "Destructive: permanently deletes one comment. If it is the only comment in its thread, the empty comment thread is also deleted. Call only after the user explicitly confirms the exact comment deletion.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "commentId": {
+          "type": "string",
+          "description": "The comment id to permanently delete."
+        },
+        "confirmDelete": {
+          "type": "string",
+          "enum": ["DELETE"],
+          "description": "Required destructive-action confirmation. Set to DELETE only after the user has explicitly confirmed this permanent deletion."
+        }
+      },
+      "required": ["commentId", "confirmDelete"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "comment-update",
+    "description": "Edits the text of an existing comment.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "commentId": {
+          "type": "string",
+          "description": "The comment id."
+        },
+        "content": {
+          "type": "string",
+          "description": "New comment text."
+        }
+      },
+      "required": ["commentId", "content"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "comment-resolve",
+    "description": "Marks a comment group (thread) as resolved (1) or unresolved (0).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "commentGroupId": {
+          "type": "string",
+          "description": "The comment group id (from comment-list)."
+        },
+        "resolved": {
+          "type": "string",
+          "enum": ["true", "false"],
+          "description": "true to mark resolved, false to reopen."
+        }
+      },
+      "required": ["commentGroupId", "resolved"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "place-search",
+    "description": "Searches for place candidates without modifying trip data. Returns canonical labels, WGS84 coordinates, recommended zoom, and a copy-ready `place` object. Ambiguous results are never chosen automatically; select one candidate and pass candidate.place verbatim to an activity or accommodation tool. If no suitable candidate is found or the result remains ambiguous, search Google Maps to identify and verify the place coordinates before writing.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "query": {
+          "type": "string",
+          "description": "Place name, venue, or address to search for."
+        },
+        "country": {
+          "type": "string",
+          "description": "Optional ISO 3166-1 alpha-2 country code used to narrow results."
+        },
+        "limit": {
+          "type": "integer",
+          "description": "Number of candidates, from 1 to 10. Default 5."
+        }
+      },
+      "required": ["query"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "openWorldHint": true
+    }
+  }
+]

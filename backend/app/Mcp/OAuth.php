@@ -10,6 +10,8 @@ class OAuth
 {
     public const SCOPE = 'mcp:use';
 
+    public const TOOLS_SCOPE = 'mcp:itinerary';
+
     public const ENDPOINT = '/api/mcp';
 
     public const RESOURCE_METADATA = '/.well-known/oauth-protected-resource/api/mcp';
@@ -28,7 +30,7 @@ class OAuth
         return response()->json([
             'resource' => self::url(self::ENDPOINT),
             'authorization_servers' => [self::url()],
-            'scopes_supported' => [self::SCOPE],
+            'scopes_supported' => [self::SCOPE, self::TOOLS_SCOPE],
         ]);
     }
 
@@ -41,7 +43,7 @@ class OAuth
             'response_types_supported' => ['code'],
             'grant_types_supported' => ['authorization_code', 'refresh_token'],
             'code_challenge_methods_supported' => ['S256'],
-            'scopes_supported' => [self::SCOPE],
+            'scopes_supported' => [self::SCOPE, self::TOOLS_SCOPE],
             'token_endpoint_auth_methods_supported' => ['none'],
         ]);
     }

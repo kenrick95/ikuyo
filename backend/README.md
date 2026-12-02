@@ -250,9 +250,9 @@ accounts and trips are not automatically merged.
 
 ## Connect Ikuyo to ChatGPT
 
-The MCP endpoint offers one tool, `who_am_i`. The tool returns the connected
-account handle. ChatGPT opens Ikuyo for sign-in and consent. After consent,
-ChatGPT calls the tool over HTTPS.
+ChatGPT opens Ikuyo for sign-in and consent. After consent, ChatGPT calls the
+tools over HTTPS. The `who_am_i` tool returns the connected account handle.
+With the `mcp:itinerary` scope, ChatGPT can use the trip and account tools.
 
 1. Deploy through the **Testing** workflow with **Authorize migrations / recovery**
    enabled. The workflow installs the Passport tables and updates Apache routing.
@@ -271,8 +271,18 @@ ChatGPT calls the tool over HTTPS.
 5. Set `IKUYO_MCP_CLIENT_ID` in the backend environment to the client ID from
    Passport. Run `php artisan optimize:clear` and `php artisan optimize`.
 6. Enter the client ID in ChatGPT. Use `none` as the token endpoint
-   authentication method and `mcp:use` as the scope.
+   authentication method and `mcp:use mcp:itinerary` as the scopes.
 7. Link your Ikuyo account. Ask ChatGPT, “Which Ikuyo account am I connected as?”
+
+If a connection has only the `mcp:use` scope, link it again to grant access to
+the trip and account tools.
+
+MCP tool calls use the permissions of the connected account. Pass a trip ID to
+trip-level tools. For bulk creates, supply a trip or list ID for each item or
+on the call. Set the backend `MAPTILER_API_KEY` to enable `place-search`.
+Use OAuth sign-in or account creation in the browser to connect an account.
+Use `auth-logout` to revoke the current MCP connection.
+The scheduler removes MCP retry receipts after 30 days.
 
 When `IKUYO_MCP_CLIENT_ID` is empty, Laravel does not register the MCP routes.
 Access tokens expire after one hour. Refresh tokens expire after 30 days.
