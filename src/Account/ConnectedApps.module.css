@@ -1,0 +1,37 @@
+.list {
+  display: grid;
+  gap: 0;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-block-start: 1px solid var(--gray-6);
+}
+
+.dialog {
+  box-sizing: border-box;
+  inline-size: min(28rem, calc(100% - 2rem));
+  padding: var(--space-5);
+  border: 1px solid var(--gray-6);
+  border-radius: var(--radius-4);
+  background: var(--color-panel-solid);
+  color: var(--gray-12);
+}
+
+.dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.dialog::backdrop {
+  background: var(--black-a8);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}

@@ -289,5 +289,7 @@ Access tokens expire after one hour. Refresh tokens expire after 30 days.
 A successful refresh replaces both tokens.
 The `auth-logout` tool with `confirmDisconnect: true` revokes the current
 connection's access and refresh tokens. The tool requires `mcp:itinerary`.
-Ikuyo account settings currently have no list of OAuth connections.
+Open **Account → Connected apps** to see apps with active OAuth access.
+Select **Revoke access** to disconnect all grants for that app and account.
+You can revoke identity-only grants from this section.
 [ChatGPT OAuth requirements](https://developers.openai.com/plugins/build/auth)

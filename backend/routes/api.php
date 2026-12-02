@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\CommentController;
 use App\Http\Controllers\Api\ContentController;
 use App\Http\Controllers\Api\ExpenseLedgerController;
 use App\Http\Controllers\Api\GoogleAuthController;
+use App\Http\Controllers\Api\McpConnectionController;
 use App\Http\Controllers\Api\MetadataController;
 use App\Http\Controllers\Api\SyncController;
 use App\Http\Controllers\Api\TaskController;
@@ -171,6 +172,9 @@ Route::middleware(['web', 'trip.lifecycle', 'admin.audit'])->group(function (): 
         ->middleware(['auth', 'trip.access:edit', 'trip.writable']);
 
     Route::get('/users/me', [UserController::class, 'me'])->middleware('auth');
+    Route::get('/users/me/mcp-connections', [McpConnectionController::class, 'index'])->middleware('auth:web');
+    Route::delete('/users/me/mcp-connections/{clientId}', [McpConnectionController::class, 'destroy'])
+        ->whereUuid('clientId')->middleware('auth:web');
     Route::delete('/users/me', [UserController::class, 'destroy'])->middleware('auth');
     Route::post('/users/check-email', [UserController::class, 'checkEmail']);
     Route::put('/users/me/preferences', [UserController::class, 'updatePreferences'])->middleware('auth');

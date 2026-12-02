@@ -12,7 +12,6 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Laravel\Passport\ClientRepository;
-use Laravel\Passport\Token;
 use Tests\TestCase;
 
 class McpOAuthTest extends TestCase
@@ -183,7 +182,9 @@ class McpOAuthTest extends TestCase
             'client_id' => $client->id,
             'resource' => $query['resource'],
             'refresh_token' => $issued->json('refresh_token'),
-        ])->assertOk()->json('access_token');
+        ])->assertOk()->json();
+        $refreshToken = $refreshed['refresh_token'];
+        $refreshed = $refreshed['access_token'];
         Auth::forgetGuards();
         $this->callMcp('tools/list', bearer: $refreshed)->assertOk()->assertJsonCount(1, 'result.tools');
 
@@ -192,7 +193,13 @@ class McpOAuthTest extends TestCase
         $this->callMcp('tools/list', bearer: $refreshed)->assertUnauthorized();
         config(['app.url' => 'https://ikuyo.test']);
 
-        Token::query()->update(['revoked' => true]);
+        $this->actingAs($user, 'web')->getJson('/api/users/me/mcp-connections')
+            ->assertOk()->assertJsonPath('data.0.scopes', [OAuth::SCOPE]);
+        $this->deleteJson('/api/users/me/mcp-connections/' . $client->id)->assertNoContent();
+        $this->getJson('/api/users/me/mcp-connections')->assertOk()->assertJsonPath('data', []);
+        $this->post('/api/mcp/oauth/token', [
+            'grant_type' => 'refresh_token', 'client_id' => $client->id, 'refresh_token' => $refreshToken,
+        ])->assertBadRequest()->assertJsonPath('error', 'invalid_grant');
         Auth::forgetGuards();
         $this->callMcp('tools/call', ['name' => 'who_am_i'], $refreshed)->assertUnauthorized();
     }
