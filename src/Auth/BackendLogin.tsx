@@ -181,12 +181,11 @@ export function BackendLogin({ onSignedIn }: { onSignedIn?: () => void }) {
             close: {},
           });
         }
-        // Refresh the cached auth/current user from the new session before
-        // navigating, so the redirect guard no longer sees the pre-login state.
-        subscribeUser();
         if (onSignedIn) {
+          // OAuth resumes through a full navigation that reads the new session.
           onSignedIn();
         } else {
+          subscribeUser();
           setLocation(RouteTrips.asRootRoute());
         }
       } catch (error) {
