@@ -24,7 +24,7 @@ type LookupResult = { known: boolean; needsPasswordSetup: boolean };
  * account they are sent to: the password step (account has a password),
  * password setup via email (legacy account), or signup (unknown email).
  */
-export function BackendLogin() {
+export function BackendLogin({ onSignedIn }: { onSignedIn?: () => void }) {
   const publishToast = useBoundStore((state) => state.publishToast);
   const subscribeUser = useBoundStore((state) => state.subscribeUser);
   const registrationEnabled = useBoundStore(
@@ -184,7 +184,11 @@ export function BackendLogin() {
         // Refresh the cached auth/current user from the new session before
         // navigating, so the redirect guard no longer sees the pre-login state.
         subscribeUser();
-        setLocation(RouteTrips.asRootRoute());
+        if (onSignedIn) {
+          onSignedIn();
+        } else {
+          setLocation(RouteTrips.asRootRoute());
+        }
       } catch (error) {
         // A legacy account reached the password step somehow still without a
         // password: fall back to the setup flow rather than failing.
@@ -211,6 +215,7 @@ export function BackendLogin() {
       loginEmail,
       publishToast,
       resetToken,
+      onSignedIn,
       setLocation,
       subscribeUser,
       goToPasswordSetup,

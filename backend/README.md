@@ -247,3 +247,33 @@ the callback can create or link an account, including from the login page.
 Guest upgrades retain the user ID and trip memberships. If the Google subject or
 email belongs to another account, the upgrade stops and keeps the guest session;
 accounts and trips are not automatically merged.
+
+## Connect Ikuyo to ChatGPT
+
+The MCP endpoint offers one tool, `who_am_i`. The tool returns the connected
+account handle. ChatGPT opens Ikuyo for sign-in and consent. After consent,
+ChatGPT calls the tool over HTTPS.
+
+1. Deploy through the **Testing** workflow with **Authorize migrations / recovery**
+   enabled. The workflow installs the Passport tables and updates Apache routing.
+2. In the backend environment, set `APP_URL` to the public HTTPS origin.
+3. In ChatGPT, add a custom MCP server with the URL `https://<ikuyo-host>/api/mcp`.
+   Select OAuth and use a pre-registered client. Copy the exact callback URL
+   that ChatGPT shows for this connection.
+4. From the deployed `backend` directory, create the Passport keys and client.
+   If the keys already exist, keep them.
+
+   ```bash
+   php artisan passport:keys
+   php artisan passport:client --public --name=ChatGPT --redirect_uri='<exact ChatGPT callback URL>'
+   ```
+
+5. Set `IKUYO_MCP_CLIENT_ID` in the backend environment to the client ID from
+   Passport. Run `php artisan optimize:clear` and `php artisan optimize`.
+6. Enter the client ID in ChatGPT. Use `none` as the token endpoint
+   authentication method and `mcp:use` as the scope.
+7. Link your Ikuyo account. Ask ChatGPT, “Which Ikuyo account am I connected as?”
+
+When `IKUYO_MCP_CLIENT_ID` is empty, Laravel does not register the MCP routes.
+Access tokens expire after one hour. Refresh tokens expire after 30 days.
+[ChatGPT OAuth requirements](https://developers.openai.com/plugins/build/auth)

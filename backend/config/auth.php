@@ -40,6 +40,10 @@ return [
     */
 
     'guards' => [
+        'mcp' => [
+            'driver' => 'passport',
+            'provider' => 'users',
+        ],
         'web' => [
             'driver' => 'session',
             'provider' => 'users',

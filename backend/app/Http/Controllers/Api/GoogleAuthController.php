@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Mcp\OAuth;
 use App\Models\User;
 use App\Services\UserHandleGenerator;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -165,7 +166,11 @@ class GoogleAuthController extends Controller
         Auth::login($result);
         $request->session()->regenerate();
 
-        return redirect()->away($this->frontendUrl($upgrade ? '/account/edit' : '/trip'));
+        return redirect()->away($this->frontendUrl(match (true) {
+            $upgrade => '/account/edit',
+            $request->session()->has(OAuth::BROWSER_FLOW) => '/api/mcp/oauth/resume',
+            default => '/trip',
+        }));
     }
 
     private function enabled(): bool
@@ -182,6 +187,11 @@ class GoogleAuthController extends Controller
 
     private function failure(string $destination, string $error): RedirectResponse
     {
-        return redirect()->away($this->frontendUrl($destination) . '?google_error=' . $error);
+        $query = ['google_error' => $error];
+        if ($destination === '/login' && request()->session()->has(OAuth::BROWSER_FLOW)) {
+            $query['mcp'] = '1';
+        }
+
+        return redirect()->away($this->frontendUrl($destination) . '?' . http_build_query($query));
     }
 }

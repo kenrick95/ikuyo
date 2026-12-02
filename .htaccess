@@ -1,9 +1,17 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
     RewriteBase /
-    
-    # ── Route /api/* to the Laravel backend ────────────────────────────
-    RewriteCond %{REQUEST_URI} ^/api(/|$)
+    # The Laravel front controller is the only web-accessible backend file.
+    RewriteRule ^backend(?:$|/(?!public/index\.php$)) - [F,NC]
+
+    # Preserve the bearer token when rewriting through the public front controller.
+    RewriteCond %{REQUEST_URI} ^/api/mcp(/|$)
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule ^ - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Route API requests and MCP OAuth discovery to Laravel.
+    RewriteCond %{REQUEST_URI} ^/api(/|$) [OR]
+    RewriteCond %{REQUEST_URI} ^/\.well-known/(oauth-authorization-server|oauth-protected-resource/api/mcp)$
     RewriteRule ^ backend/public/index.php [L]
 
     <FilesMatch "^index\.(html|php)$">
