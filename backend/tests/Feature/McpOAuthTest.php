@@ -20,16 +20,21 @@ class McpOAuthTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_endpoint_is_disabled_by_default(): void
+    public function test_mcp_is_disabled_by_default_and_can_be_enabled_after_routes_are_loaded(): void
     {
         $this->postJson(OAuth::ENDPOINT, [])->assertNotFound();
         $this->getJson(OAuth::RESOURCE_METADATA)->assertNotFound();
+        $this->postJson(OAuth::REGISTRATION_ENDPOINT, [])->assertNotFound();
+
+        config(['ikuyo_mcp.enabled' => true]);
+
+        $this->getJson(OAuth::AUTHORIZATION_METADATA)->assertOk()->assertJsonStructure(['registration_endpoint']);
+        $this->postJson(OAuth::REGISTRATION_ENDPOINT, [])->assertBadRequest()->assertJsonPath('error', 'invalid_redirect_uri');
     }
 
     public function test_disabling_mcp_overrides_a_manually_configured_client(): void
     {
         config(['ikuyo_mcp.enabled' => false, 'ikuyo_mcp.client_id' => (string) Str::uuid()]);
-        require base_path('routes/ai.php');
 
         $this->getJson(OAuth::AUTHORIZATION_METADATA)->assertNotFound();
         $this->postJson(OAuth::REGISTRATION_ENDPOINT, [])->assertNotFound();
@@ -89,6 +94,7 @@ class McpOAuthTest extends TestCase
             );
             $this->enableMcp($client->id);
             $this->getJson(OAuth::AUTHORIZATION_METADATA)->assertOk()->assertJsonMissingPath('registration_endpoint');
+            $this->postJson(OAuth::REGISTRATION_ENDPOINT, [])->assertNotFound();
         }
 
         $this->getJson(OAuth::RESOURCE_METADATA)
@@ -296,9 +302,6 @@ class McpOAuthTest extends TestCase
             'passport.private_key' => $private,
             'passport.public_key' => $details['key'],
         ]);
-
-        require base_path('routes/ai.php');
-        app('router')->getRoutes()->refreshNameLookups();
     }
 
     private function callMcp(string $method, array $arguments = [], ?string $bearer = null): TestResponse
