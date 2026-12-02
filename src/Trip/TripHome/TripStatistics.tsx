@@ -130,56 +130,63 @@ export function TripStatistics() {
           <DataList.Value>{trip?.accommodationIds?.length}</DataList.Value>
         </DataList.Item>
         <DataList.Item>
-          <DataList.Label>
-            Participants
-            {trip && canModifyTripContent(trip) && (
-              <TripPeopleDialog trip={trip} />
-            )}
-          </DataList.Label>
+          <DataList.Label>Participants</DataList.Label>
           <DataList.Value>
-            <Flex gap="2" wrap="wrap">
-              {trip?.people
-                ?.filter((p) => p.isParticipant && !p.archived)
-                .map((person) => (
-                  <PersonLabel key={person.id} person={person} />
-                ))}
-              {!trip?.people?.some((p) => p.isParticipant && !p.archived) &&
-                'No participants yet'}
+            <Flex direction="column" align="start" gap="2" minWidth="0">
+              <Flex gap="2" wrap="wrap">
+                {trip?.people
+                  ?.filter((p) => p.isParticipant && !p.archived)
+                  .map((person) => (
+                    <PersonLabel key={person.id} person={person} />
+                  ))}
+                {!trip?.people?.some((p) => p.isParticipant && !p.archived) &&
+                  'No participants yet'}
+              </Flex>
+              {trip && canModifyTripContent(trip) && (
+                <TripPeopleDialog
+                  trip={trip}
+                  trigger={
+                    <Button type="button" variant="ghost" size="1">
+                      Manage people
+                    </Button>
+                  }
+                />
+              )}
             </Flex>
           </DataList.Value>
         </DataList.Item>
         <DataList.Item>
-          <DataList.Label>
-            Shared with
-            <Button
-              variant="outline"
-              mx="2"
-              size="1"
-              onClick={openTripSharingDialog}
-              disabled={!canShare}
-            >
-              <Share1Icon />
-              Share trip
-            </Button>
-          </DataList.Label>
+          <DataList.Label>Shared with</DataList.Label>
           <DataList.Value>
-            <Flex direction="row" align="start" gap="1" wrap="wrap">
-              {tripUsers.length > 1 ? (
-                tripUsers.map((user) => (
+            <Flex direction="column" align="start" gap="2" minWidth="0">
+              <Flex align="start" gap="1" wrap="wrap">
+                {tripUsers.length > 1 ? (
+                  tripUsers.map((user) => (
+                    <UserHandle
+                      key={user.id}
+                      handle={user.handle}
+                      mode="compact"
+                      size="1"
+                    />
+                  ))
+                ) : (
                   <UserHandle
-                    key={user.id}
-                    handle={user.handle}
-                    mode="compact"
+                    handle={tripUsers?.[0]?.handle}
+                    mode="full"
                     size="1"
                   />
-                ))
-              ) : (
-                <UserHandle
-                  handle={tripUsers?.[0]?.handle}
-                  mode="full"
-                  size="1"
-                />
-              )}
+                )}
+              </Flex>
+              <Button
+                type="button"
+                variant="ghost"
+                size="1"
+                onClick={openTripSharingDialog}
+                disabled={!canShare}
+              >
+                <Share1Icon />
+                Share trip
+              </Button>
             </Flex>
           </DataList.Value>
         </DataList.Item>

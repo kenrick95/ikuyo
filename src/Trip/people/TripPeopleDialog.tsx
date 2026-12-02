@@ -12,7 +12,14 @@ import {
   Text,
   TextField,
 } from '@radix-ui/themes';
-import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import {
+  type ReactElement,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { RenderContent } from '../../common/RenderContent';
 import { patchMutation, postMutation } from '../../data/apiClient';
@@ -104,11 +111,13 @@ export function TripPeopleDialog({
   selected,
   onApply,
   disabled = false,
+  trigger,
 }: {
   trip: TripSliceTrip;
   selected?: string[];
   onApply?: (ids: string[]) => void;
   disabled?: boolean;
+  trigger?: ReactElement;
 }) {
   const [open, setOpen] = useState(false);
   const people = useTripPeople(trip, selected !== undefined);
@@ -550,15 +559,17 @@ export function TripPeopleDialog({
       }}
     >
       <Dialog.Trigger>
-        <Button
-          type="button"
-          variant="outline"
-          color="gray"
-          size="2"
-          disabled={disabled}
-        >
-          {selected ? 'Choose people' : 'People'}
-        </Button>
+        {trigger ?? (
+          <Button
+            type="button"
+            variant="outline"
+            color="gray"
+            size="2"
+            disabled={disabled}
+          >
+            {selected ? 'Choose people' : 'People'}
+          </Button>
+        )}
       </Dialog.Trigger>
       <Dialog.Content maxWidth="600px" aria-describedby={undefined}>
         <RenderContent>{renderContent}</RenderContent>
