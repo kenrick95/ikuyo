@@ -41,6 +41,12 @@ final readonly class FrontController
     public function handle(): void
     {
         $path = Path::requestPath();
+        if (rtrim(rawurldecode($path), '/') === '/oauth/consent') {
+            header('Content-Security-Policy: frame-ancestors \'none\'');
+            header('X-Frame-Options: DENY');
+            header('Referrer-Policy: no-referrer');
+            header('X-Robots-Tag: noindex');
+        }
 
         $this->debug('handle:start', $path, ['method' => $_SERVER['REQUEST_METHOD'] ?? 'GET']);
 

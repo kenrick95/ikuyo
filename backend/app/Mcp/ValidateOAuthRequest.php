@@ -51,13 +51,8 @@ class ValidateOAuthRequest
             return redirect('/login?mcp=1')->header('Cache-Control', 'no-store');
         }
 
+        Consent::clear($request);
         $response = $next($request);
-        if ($response->isSuccessful() && $request->session()->has('authToken')) {
-            $request->session()->put(ValidateConsent::SESSION_KEY, [
-                'user' => $request->user('web')?->getAuthIdentifier(),
-                'expires' => now()->addMinutes(10)->timestamp,
-            ]);
-        }
         $response->headers->set('Cache-Control', 'no-store');
 
         return $response;
