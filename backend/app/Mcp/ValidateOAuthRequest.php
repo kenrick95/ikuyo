@@ -3,18 +3,23 @@
 namespace App\Mcp;
 
 use Closure;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\Request;
+use Laravel\Passport\Client;
 use Symfony\Component\HttpFoundation\Response;
 
 class ValidateOAuthRequest
 {
+    public function __construct(private Connections $connections) {}
+
     public function handle(Request $request, Closure $next): Response
     {
         $authorize = $request->isMethod('GET');
         $input = $authorize ? $request->query() : $request->request->all();
         $grant = $input['grant_type'] ?? null;
 
-        if (($input['client_id'] ?? null) !== config('ikuyo_mcp.client_id')) {
+        $clientId = $input['client_id'] ?? null;
+        if (! is_string($clientId) || $clientId !== config('ikuyo_mcp.client_id')) {
             return response()->json(['error' => 'invalid_client'], 400);
         }
 
@@ -29,7 +34,18 @@ class ValidateOAuthRequest
                 return response()->json(['error' => 'unsupported_grant_type'], 400);
             }
 
-            return $next($request);
+            return $this->connections->withClientLock($clientId, function (?Client $client) use ($request, $next): Response {
+                if (! $client || $client->revoked) {
+                    return response()->json(['error' => 'invalid_client'], 400);
+                }
+
+                $response = $next($request);
+                if ($response->getStatusCode() >= 500) {
+                    throw new HttpResponseException($response);
+                }
+
+                return $response;
+            });
         }
 
         if (($input['response_type'] ?? null) !== 'code' || ($input['code_challenge_method'] ?? null) !== 'S256'
