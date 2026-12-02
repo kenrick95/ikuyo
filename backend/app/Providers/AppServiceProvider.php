@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Mcp\AccessToken;
+use App\Mcp\Consent;
 use App\Mcp\OAuth;
 use App\Models\Accommodation;
 use App\Models\Activity;
@@ -44,7 +45,7 @@ class AppServiceProvider extends ServiceProvider
         Passport::useAccessTokenEntity(AccessToken::class);
         Passport::tokensExpireIn(new \DateInterval('PT1H'));
         Passport::refreshTokensExpireIn(new \DateInterval('P30D'));
-        Passport::authorizationView('mcp.authorize');
+        Passport::authorizationView(Consent::begin(...));
         RateLimiter::for('ikuyo-mcp', function (Request $request): Limit {
             $actor = $request->bearerToken() !== null ? $request->user('mcp') : null;
 

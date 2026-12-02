@@ -1,9 +1,9 @@
 <?php
 
 use App\Mcp\Authenticate;
+use App\Mcp\Consent;
 use App\Mcp\IkuyoServer;
 use App\Mcp\OAuth;
-use App\Mcp\ValidateConsent;
 use App\Mcp\ValidateOAuthRequest;
 use Illuminate\Support\Facades\Route;
 use Laravel\Mcp\Facades\Mcp;
@@ -30,7 +30,8 @@ Route::prefix('/api/mcp/oauth')->middleware('throttle:30,1,ikuyo-mcp-oauth')->gr
         Route::get('/authorize', [AuthorizationController::class, 'authorize'])->middleware(ValidateOAuthRequest::class)->name('passport.authorizations.authorize');
         Route::get('/resume', [OAuth::class, 'resume']);
 
-        Route::middleware(['auth:web', ValidateConsent::class])->group(function (): void {
+        Route::get('/consent', [Consent::class, 'details'])->middleware('auth:web');
+        Route::middleware(['auth:web', Consent::class])->group(function (): void {
             Route::post('/authorize', [ApproveAuthorizationController::class, 'approve'])->name('passport.authorizations.approve');
             Route::delete('/authorize', [DenyAuthorizationController::class, 'deny'])->name('passport.authorizations.deny');
         });

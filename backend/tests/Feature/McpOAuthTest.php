@@ -61,11 +61,37 @@ class McpOAuthTest extends TestCase
         ]);
         $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'oauth-test-password'])->assertOk();
         $this->get('/api/mcp/oauth/resume')->assertRedirect($authorizeUrl);
-        $this->get($authorizeUrl)->assertOk()->assertSee('oauth-traveller')->assertHeader('X-Frame-Options', 'DENY');
-        $approval = $this->post('/api/mcp/oauth/authorize', ['auth_token' => session('authToken')])->assertRedirect();
+        $firstConsent = $this->get($authorizeUrl)->assertRedirectContains('/oauth/consent?flow=');
+        $currentConsent = $this->get($authorizeUrl)->assertRedirectContains('/oauth/consent?flow=')
+            ->assertHeader('X-Frame-Options', 'DENY');
+        parse_str((string) parse_url((string) $firstConsent->headers->get('Location'), PHP_URL_QUERY), $first);
+        parse_str((string) parse_url((string) $currentConsent->headers->get('Location'), PHP_URL_QUERY), $current);
+
+        $this->getJson('/api/mcp/oauth/consent?flow=' . $first['flow'])->assertForbidden();
+        $details = $this->getJson('/api/mcp/oauth/consent?flow=' . $current['flow'])->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertJsonPath('clientName', 'ChatGPT')
+            ->assertJsonPath('handle', 'oauth-traveller')
+            ->assertJsonPath('scopes', [OAuth::SCOPE, OAuth::TOOLS_SCOPE]);
+
+        $form = ['flow' => $current['flow'], 'auth_token' => $details->json('authToken'), '_token' => $details->json('csrfToken')];
+        $this->post('/api/mcp/oauth/authorize', [...$form, 'flow' => $first['flow']])->assertForbidden();
+        $approval = $this->post('/api/mcp/oauth/authorize', $form)->assertRedirect();
+        $this->getJson('/api/mcp/oauth/consent?flow=' . $current['flow'])->assertForbidden();
         parse_str((string) parse_url((string) $approval->headers->get('Location'), PHP_URL_QUERY), $redirect);
         $this->assertSame('oauth-test-state', $redirect['state']);
         $this->assertNotEmpty($redirect['code']);
+
+        $denialPage = $this->get($authorizeUrl)->assertRedirectContains('/oauth/consent?flow=');
+        parse_str((string) parse_url((string) $denialPage->headers->get('Location'), PHP_URL_QUERY), $deny);
+        $denialDetails = $this->getJson('/api/mcp/oauth/consent?flow=' . $deny['flow'])->assertOk();
+        $denial = $this->post('/api/mcp/oauth/authorize', [
+            'flow' => $deny['flow'], 'auth_token' => $denialDetails->json('authToken'),
+            '_token' => $denialDetails->json('csrfToken'), '_method' => 'DELETE',
+        ])->assertRedirect();
+        parse_str((string) parse_url((string) $denial->headers->get('Location'), PHP_URL_QUERY), $denied);
+        $this->assertSame('access_denied', $denied['error']);
+        $this->assertSame('oauth-test-state', $denied['state']);
 
         $exchange = [
             'grant_type' => 'authorization_code',

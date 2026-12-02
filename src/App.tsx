@@ -23,6 +23,7 @@ import {
   RouteAdmin,
   RouteLanding,
   RouteLogin,
+  RouteMcpConsent,
   RoutePrivacy,
   RouteTerms,
   RouteTrip,
@@ -39,6 +40,7 @@ const PageLanding = React.lazy(() => import('./Landing/PageLanding'));
 const PageTerms = React.lazy(() => import('./Docs/Terms'));
 const PagePrivacy = React.lazy(() => import('./Docs/Privacy'));
 const PageLogin = React.lazy(() => import('./Auth/Auth'));
+const PageMcpConsent = React.lazy(() => import('./Auth/PageMcpConsent'));
 const PageTrips = React.lazy(() => import('./Trips/PageTrips'));
 const PageTripsArchived = React.lazy(() => import('./Trips/PageTripsArchived'));
 const PageTripsPublic = React.lazy(
@@ -106,6 +108,10 @@ function App() {
                   <Route path={'/demo'} component={PageDemo} />
                 ) : null}
                 <Route path={RouteLogin.routePath} component={PageLogin} />
+                <Route
+                  path={RouteMcpConsent.routePath}
+                  component={PageMcpConsent}
+                />
                 <Route path={RouteAdmin.routePath} component={PageAdmin} nest />
                 <Route path={RouteTrips.routePath} component={PageTrips} />
                 <Route

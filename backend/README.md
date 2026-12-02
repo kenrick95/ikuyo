@@ -286,4 +286,8 @@ The scheduler removes MCP retry receipts after 30 days.
 
 When `IKUYO_MCP_CLIENT_ID` is empty, Laravel does not register the MCP routes.
 Access tokens expire after one hour. Refresh tokens expire after 30 days.
+A successful refresh replaces both tokens.
+The `auth-logout` tool with `confirmDisconnect: true` revokes the current
+connection's access and refresh tokens. The tool requires `mcp:itinerary`.
+Ikuyo account settings currently have no list of OAuth connections.
 [ChatGPT OAuth requirements](https://developers.openai.com/plugins/build/auth)
