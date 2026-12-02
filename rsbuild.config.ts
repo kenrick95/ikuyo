@@ -88,6 +88,14 @@ export default defineConfig({
     host: 'localhost',
     port: 5173,
     proxy: {
+      '/.well-known/oauth-authorization-server': {
+        target: 'http://localhost:8999',
+        changeOrigin: true,
+      },
+      '/.well-known/oauth-protected-resource/api/mcp': {
+        target: 'http://localhost:8999',
+        changeOrigin: true,
+      },
       '/api': {
         target: 'http://localhost:8999',
         changeOrigin: true,

@@ -98,7 +98,7 @@ jobs:
       - name: Bundle PHP metadata service and backend into dist
         if: steps.gate.outputs.ready == 'true'
         run: |
-          cp index.php dist/index.php
+          cp index.php .htaccess dist/
           cp -r app shared backend dist/
       - name: Deploy in place
         if: steps.gate.outputs.ready == 'true'

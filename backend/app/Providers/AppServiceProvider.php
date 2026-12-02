@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Mcp\AccessToken;
 use App\Models\Accommodation;
 use App\Models\Activity;
 use App\Models\Comment;
@@ -16,6 +17,7 @@ use App\Models\TripUser;
 use App\Models\User;
 use App\Observers\SyncableObserver;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Passport\Passport;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -24,7 +26,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        Passport::ignoreRoutes();
     }
 
     /**
@@ -33,6 +35,11 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->ensureStorageDirectories();
+
+        Passport::useAccessTokenEntity(AccessToken::class);
+        Passport::tokensExpireIn(new \DateInterval('PT1H'));
+        Passport::refreshTokensExpireIn(new \DateInterval('P30D'));
+        Passport::authorizationView('mcp.authorize');
 
         foreach ([User::class, Trip::class, TripUser::class, Activity::class, Accommodation::class, MacroPlan::class, Expense::class, TaskList::class, Task::class, CommentGroup::class, CommentGroupObject::class, Comment::class] as $model) {
             $model::observe(SyncableObserver::class);

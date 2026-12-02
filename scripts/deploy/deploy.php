@@ -202,9 +202,9 @@ try {
     }
     $marker = "$backend/storage/framework/ikuyo-deploy-incomplete";
     $remote(['touch', '--', $marker]);
-    // Preserve the dotfile exclusion previously applied by the artifact upload.
+    // Include the public routing file and continue to exclude other dotfiles.
     command(['rsync', '-avz', '--protect-args', '--delay-updates', '--exclude-from=.gitignore',
-        '--exclude=.*', '--exclude=/backend/.env', '--exclude=/backend/storage/',
+        '--include=/.htaccess', '--exclude=.*', '--exclude=/backend/.env', '--exclude=/backend/storage/',
         '--exclude=/backend/bootstrap/cache/*.php', '--exclude=/backend/database/*.sqlite*',
         '--exclude=/.ikuyo-deploy-lock/', '-e', implode(' ', array_map('escapeshellarg', $ssh)),
         './dist/', "$user@$host:$target/"]);

@@ -1,0 +1,38 @@
+<?php
+
+use App\Mcp\Authenticate;
+use App\Mcp\IkuyoServer;
+use App\Mcp\OAuth;
+use App\Mcp\ValidateConsent;
+use App\Mcp\ValidateOAuthRequest;
+use Illuminate\Support\Facades\Route;
+use Laravel\Mcp\Facades\Mcp;
+use Laravel\Mcp\Server\Middleware\AddWwwAuthenticateHeader;
+use Laravel\Passport\Http\Controllers\AccessTokenController;
+use Laravel\Passport\Http\Controllers\ApproveAuthorizationController;
+use Laravel\Passport\Http\Controllers\AuthorizationController;
+use Laravel\Passport\Http\Controllers\DenyAuthorizationController;
+
+if (! filled(config('ikuyo_mcp.client_id'))) {
+    return;
+}
+
+Mcp::web(OAuth::ENDPOINT, IkuyoServer::class)->middleware(['throttle:60,1', Authenticate::class])
+    ->withoutMiddleware(AddWwwAuthenticateHeader::class);
+
+Route::get(OAuth::RESOURCE_METADATA, [OAuth::class, 'resourceMetadata']);
+Route::get(OAuth::AUTHORIZATION_METADATA, [OAuth::class, 'authorizationMetadata']);
+
+Route::prefix('/api/mcp/oauth')->middleware('throttle:30,1')->group(function (): void {
+    Route::post('/token', [AccessTokenController::class, 'issueToken'])->middleware(ValidateOAuthRequest::class);
+
+    Route::middleware('web')->group(function (): void {
+        Route::get('/authorize', [AuthorizationController::class, 'authorize'])->middleware(ValidateOAuthRequest::class)->name('passport.authorizations.authorize');
+        Route::get('/resume', [OAuth::class, 'resume']);
+
+        Route::middleware(['auth:web', ValidateConsent::class])->group(function (): void {
+            Route::post('/authorize', [ApproveAuthorizationController::class, 'approve'])->name('passport.authorizations.approve');
+            Route::delete('/authorize', [DenyAuthorizationController::class, 'deny'])->name('passport.authorizations.deny');
+        });
+    });
+});

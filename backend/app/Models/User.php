@@ -9,14 +9,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Passport\Contracts\OAuthenticatable;
+use Laravel\Passport\HasApiTokens;
 
 #[Hidden(['password_hash', 'reset_token', 'remember_token', 'google_subject', 'experimental_features'])]
-class User extends Authenticatable
+class User extends Authenticatable implements OAuthenticatable
 {
     protected $guarded = [];
 
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasMsTimestamps, Notifiable, SoftDeletes;
+    use HasApiTokens, HasFactory, HasMsTimestamps, Notifiable, SoftDeletes;
 
     public $incrementing = false;
 
