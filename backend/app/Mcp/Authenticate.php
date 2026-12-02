@@ -53,7 +53,7 @@ class Authenticate
                 'Bearer error="%s", resource_metadata="%s", scope="%s"',
                 $error,
                 OAuth::url(OAuth::RESOURCE_METADATA),
-                OAuth::SCOPE,
+                OAuth::SCOPE . ' ' . OAuth::TOOLS_SCOPE,
             ),
         ]);
     }

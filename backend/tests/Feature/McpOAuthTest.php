@@ -3,10 +3,13 @@
 namespace Tests\Feature;
 
 use App\Mcp\OAuth;
+use App\Models\Trip;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Laravel\Passport\ClientRepository;
 use Laravel\Passport\Token;
@@ -37,7 +40,7 @@ class McpOAuthTest extends TestCase
             ->assertJsonPath('code_challenge_methods_supported.0', 'S256');
         $this->callMcp('tools/list')
             ->assertUnauthorized()
-            ->assertHeader('WWW-Authenticate', 'Bearer error="invalid_token", resource_metadata="https://ikuyo.test/.well-known/oauth-protected-resource/api/mcp", scope="mcp:use"');
+            ->assertHeader('WWW-Authenticate', 'Bearer error="invalid_token", resource_metadata="https://ikuyo.test/.well-known/oauth-protected-resource/api/mcp", scope="mcp:use mcp:itinerary"');
 
         $verifier = str_repeat('a', 64);
         $query = [
@@ -45,12 +48,12 @@ class McpOAuthTest extends TestCase
             'redirect_uri' => $client->redirect_uris[0],
             'response_type' => 'code',
             'resource' => OAuth::url(OAuth::ENDPOINT),
-            'scope' => OAuth::SCOPE,
+            'scope' => OAuth::SCOPE . ' ' . OAuth::TOOLS_SCOPE,
             'state' => 'oauth-test-state',
             'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '='),
             'code_challenge_method' => 'S256',
         ];
-        $authorizeUrl = '/api/mcp/oauth/authorize?' . http_build_query($query);
+        $authorizeUrl = '/api/mcp/oauth/authorize?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
         $this->get($authorizeUrl)->assertRedirect('/login?mcp=1');
         $user = User::factory()->create([
             'handle' => 'oauth-traveller',
@@ -85,21 +88,78 @@ class McpOAuthTest extends TestCase
         $this->callMcp('tools/list', bearer: $token)
             ->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private')
-            ->assertJsonCount(1, 'result.tools')
             ->assertJsonPath('result.tools.0.name', 'who_am_i')
             ->assertJsonPath('result.tools.0.securitySchemes.0.scopes.0', 'mcp:use');
         $this->callMcp('tools/call', ['name' => 'who_am_i'], $token)
             ->assertOk()
             ->assertJsonPath('result.content.0.text', '{"handle":"oauth-traveller"}');
 
+        $input = ['title' => 'Kyoto', 'startDate' => '2026-11-01', 'endDate' => '2026-11-02',
+            'timeZone' => 'Asia/Tokyo', 'region' => 'JP', 'currency' => 'JPY', 'idempotencyKey' => 'trip-retry'];
+        $trip = $this->callTool('trip-create', $input, $token);
+        $this->assertTrue($trip['ok']);
+        $tripId = $trip['tripId'];
+        $retry = $this->callTool('trip-create', $input, $token);
+        $this->assertSame($tripId, $retry['tripId']);
+        $this->assertTrue($retry['idempotentReplay']);
+
+        $created = $this->callTool('activity-create', ['tripId' => $tripId, 'title' => 'Temple'], $token);
+        $activityId = $created['activityId'];
+        $this->assertSame('Temple', $this->callTool('activity-get', ['activityId' => $activityId], $token)['activity']['title']);
+        $this->callMcp('tools/call', ['name' => 'activity-delete', 'arguments' => ['activityId' => $activityId]], $token)
+            ->assertOk()->assertJsonPath('result.isError', true);
+        $this->assertTrue($this->callTool('activity-delete', ['activityId' => $activityId, 'confirmDelete' => 'DELETE'], $token)['ok']);
+
+        $plan = $this->callTool('day-plan-create', ['tripId' => $tripId, 'name' => 'Kyoto day', 'startDate' => '2026-11-01', 'endDate' => '2026-11-01'], $token);
+        $this->assertSame('Kyoto day', $this->callTool('day-plan-get', ['dayPlanId' => $plan['dayPlanId']], $token)['macroplan']['name']);
+
+        $lodging = $this->callTool('accommodation-create', ['tripId' => $tripId, 'name' => 'Kyoto Inn'], $token);
+        $this->assertSame('Kyoto Inn', $this->callTool('accommodation-get', ['accommodationId' => $lodging['accommodationId']], $token)['accommodation']['name']);
+
+        $tasks = $this->callTool('task-list-create-with-tasks', [
+            'tripId' => $tripId, 'title' => 'Before travel', 'tasks' => [['title' => 'Book rail tickets']],
+        ], $token);
+        $taskId = $tasks['tasks'][0]['id'];
+        $this->assertSame('Book rail tickets', $this->callTool('task-get', ['taskId' => $taskId], $token)['task']['title']);
+
+        $expense = $this->callTool('expense-create', ['tripId' => $tripId, 'title' => 'Train', 'amount' => 1000], $token);
+        $expenseId = $expense['expenseId'];
+        $this->assertSame('JPY', $this->callTool('expense-get', ['expenseId' => $expenseId], $token)['expense']['currency']);
+
+        $this->callTool('comment-add', ['tripId' => $tripId, 'objectType' => 'trip', 'objectId' => $tripId, 'content' => 'Pack lightly'], $token);
+        $this->assertCount(1, $this->callTool('comment-list', ['tripId' => $tripId], $token)['comments']);
+        $batch = $this->callTool('activity-create-many', ['tripId' => $tripId, 'activities' => [
+            ['title' => 'Museum'], ['title' => 'Other trip', 'tripId' => (string) Str::uuid()],
+        ]], $token);
+        $this->assertSame(1, $batch['committedCount']);
+        $this->assertSame(1, $batch['failedIndex']);
+
+        config(['services.maptiler.key' => 'local-test-key']);
+        Http::fake(['api.maptiler.com/*' => Http::response([
+            'features' => [['id' => 'place.1', 'text' => 'Kyoto', 'place_name' => 'Kyoto, Japan', 'center' => [135.77, 35.01], 'place_type' => ['municipality']]],
+        ])]);
+        $this->assertSame('Kyoto, Japan', $this->callTool('place-search', ['query' => 'Kyoto'], $token)['candidates'][0]['place']['label']);
+
+        $trip = Trip::query()->findOrFail($tripId);
+        $trip->users()->updateExistingPivot($user->id, ['role' => 2]);
+        $this->callMcp('tools/call', ['name' => 'activity-create', 'arguments' => ['tripId' => $tripId, 'title' => 'Viewer edit']], $token)
+            ->assertOk()->assertJsonPath('result.isError', true);
+        $trip->update(['viewer_show_expenses' => false]);
+        $this->callMcp('tools/call', ['name' => 'expense-get', 'arguments' => ['expenseId' => $expenseId]], $token)
+            ->assertOk()->assertJsonPath('result.isError', true);
+        $trip->users()->detach($user->id);
+        $this->callMcp('tools/call', ['name' => 'trip-get', 'arguments' => ['tripId' => $tripId]], $token)
+            ->assertOk()->assertJsonPath('result.isError', true);
+
         $refreshed = $this->post('/api/mcp/oauth/token', [
             'grant_type' => 'refresh_token',
+            'scope' => OAuth::SCOPE,
             'client_id' => $client->id,
             'resource' => $query['resource'],
             'refresh_token' => $issued->json('refresh_token'),
         ])->assertOk()->json('access_token');
         Auth::forgetGuards();
-        $this->callMcp('tools/list', bearer: $refreshed)->assertOk();
+        $this->callMcp('tools/list', bearer: $refreshed)->assertOk()->assertJsonCount(1, 'result.tools');
 
         config(['app.url' => 'https://different-ikuyo.test']);
         Auth::forgetGuards();
@@ -109,6 +169,15 @@ class McpOAuthTest extends TestCase
         Token::query()->update(['revoked' => true]);
         Auth::forgetGuards();
         $this->callMcp('tools/call', ['name' => 'who_am_i'], $refreshed)->assertUnauthorized();
+    }
+
+    private function callTool(string $name, array $input, string $token): array
+    {
+        $result = $this->callMcp('tools/call', ['name' => $name, 'arguments' => $input], $token)
+            ->assertOk()->json('result');
+        $this->assertFalse($result['isError'], json_encode($result));
+
+        return json_decode($result['content'][0]['text'], true, flags: JSON_THROW_ON_ERROR);
     }
 
     private function enableMcp(string $clientId): void

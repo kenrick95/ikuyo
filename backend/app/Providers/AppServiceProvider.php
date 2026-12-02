@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Mcp\AccessToken;
+use App\Mcp\OAuth;
 use App\Models\Accommodation;
 use App\Models\Activity;
 use App\Models\Comment;
@@ -16,6 +17,9 @@ use App\Models\Trip;
 use App\Models\TripUser;
 use App\Models\User;
 use App\Observers\SyncableObserver;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Passport\Passport;
 
@@ -36,10 +40,16 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->ensureStorageDirectories();
 
+        Passport::tokensCan([OAuth::SCOPE => 'Read your account handle', OAuth::TOOLS_SCOPE => 'Read and manage your trips and account preferences']);
         Passport::useAccessTokenEntity(AccessToken::class);
         Passport::tokensExpireIn(new \DateInterval('PT1H'));
         Passport::refreshTokensExpireIn(new \DateInterval('P30D'));
         Passport::authorizationView('mcp.authorize');
+        RateLimiter::for('ikuyo-mcp', function (Request $request): Limit {
+            $actor = $request->bearerToken() !== null ? $request->user('mcp') : null;
+
+            return Limit::perMinute(60)->by($actor ? 'user:' . $actor->getAuthIdentifier() : 'ip:' . $request->ip());
+        });
 
         foreach ([User::class, Trip::class, TripUser::class, Activity::class, Accommodation::class, MacroPlan::class, Expense::class, TaskList::class, Task::class, CommentGroup::class, CommentGroupObject::class, Comment::class] as $model) {
             $model::observe(SyncableObserver::class);
