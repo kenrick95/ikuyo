@@ -78,3 +78,20 @@ test('open signup keeps guest entry and unknown-email signup available', async (
     await screen.findByRole('button', { name: 'Create account' }),
   ).toBeInTheDocument();
 });
+
+test('hands OAuth sign-in back to the browser without refreshing the SPA session', async () => {
+  mocks.mutate
+    .mockResolvedValueOnce({ known: true, needsPasswordSetup: false })
+    .mockResolvedValueOnce({});
+  const onSignedIn = vi.fn();
+  render(<BackendLogin onSignedIn={onSignedIn} />);
+
+  await enterEmail();
+  const password = await screen.findByLabelText('Password', { exact: true });
+  fireEvent.change(password, { target: { value: 'mock-password' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
+
+  await waitFor(() => expect(onSignedIn).toHaveBeenCalledTimes(1));
+  expect(mocks.subscribeUser).not.toHaveBeenCalled();
+  expect(mocks.setLocation).not.toHaveBeenCalled();
+});
