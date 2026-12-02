@@ -73,7 +73,7 @@ class Consent
         abort_unless(
             is_string($flow) && is_array($pending) && hash_equals($pending['flow'], $flow)
                 && $pending['user'] === $request->user('web')?->getAuthIdentifier()
-                && $pending['clientId'] === config('ikuyo_mcp.client_id')
+                && OAuth::acceptsClient($pending['clientId']) && OAuth::allowsUser($pending['user'])
                 && $pending['expires'] >= now()->timestamp && $request->session()->has(['authToken', 'authRequest']),
             403,
             'Start a new connection in ChatGPT.',

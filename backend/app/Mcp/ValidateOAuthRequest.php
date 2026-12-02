@@ -19,7 +19,7 @@ class ValidateOAuthRequest
         $grant = $input['grant_type'] ?? null;
 
         $clientId = $input['client_id'] ?? null;
-        if (! is_string($clientId) || $clientId !== config('ikuyo_mcp.client_id')) {
+        if (! is_string($clientId) || ! OAuth::acceptsClient($clientId)) {
             return response()->json(['error' => 'invalid_client'], 400);
         }
 
@@ -40,7 +40,7 @@ class ValidateOAuthRequest
                 }
 
                 $response = $next($request);
-                if ($response->getStatusCode() >= 500) {
+                if ($response->getStatusCode() >= 400) {
                     throw new HttpResponseException($response);
                 }
 
@@ -66,6 +66,9 @@ class ValidateOAuthRequest
 
             return redirect('/login?mcp=1')->header('Cache-Control', 'no-store');
         }
+
+        $user = $request->user('web');
+        abort_if($user && ! OAuth::allowsUser($user->getAuthIdentifier()), 403, 'This account is outside the Ikuyo MCP pilot.');
 
         Consent::clear($request);
         $response = $next($request);

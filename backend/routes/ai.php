@@ -4,6 +4,7 @@ use App\Mcp\Authenticate;
 use App\Mcp\Consent;
 use App\Mcp\IkuyoServer;
 use App\Mcp\OAuth;
+use App\Mcp\RegisterClient;
 use App\Mcp\ValidateOAuthRequest;
 use Illuminate\Support\Facades\Route;
 use Laravel\Mcp\Facades\Mcp;
@@ -13,7 +14,7 @@ use Laravel\Passport\Http\Controllers\ApproveAuthorizationController;
 use Laravel\Passport\Http\Controllers\AuthorizationController;
 use Laravel\Passport\Http\Controllers\DenyAuthorizationController;
 
-if (! filled(config('ikuyo_mcp.client_id'))) {
+if (! OAuth::enabled()) {
     return;
 }
 
@@ -22,6 +23,10 @@ Mcp::web(OAuth::ENDPOINT, IkuyoServer::class)->middleware([Authenticate::class, 
 
 Route::get(OAuth::RESOURCE_METADATA, [OAuth::class, 'resourceMetadata']);
 Route::get(OAuth::AUTHORIZATION_METADATA, [OAuth::class, 'authorizationMetadata']);
+
+if (OAuth::automaticRegistration()) {
+    Route::post(OAuth::REGISTRATION_ENDPOINT, RegisterClient::class)->middleware('throttle:mcp-registration');
+}
 
 Route::prefix('/api/mcp/oauth')->middleware('throttle:30,1,ikuyo-mcp-oauth')->group(function (): void {
     Route::post('/token', [AccessTokenController::class, 'issueToken'])->middleware(ValidateOAuthRequest::class);

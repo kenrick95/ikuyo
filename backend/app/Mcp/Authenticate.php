@@ -19,7 +19,11 @@ class Authenticate
         $user = $bearer !== null ? $request->user('mcp') : null;
         $token = $user instanceof User ? $user->token() : null;
 
-        if (! $token instanceof AccessToken || $token->oauth_client_id !== config('ikuyo_mcp.client_id') || $bearer === null) {
+        if (! $token instanceof AccessToken || ! OAuth::acceptsClient($token->oauth_client_id) || $bearer === null) {
+            return $this->challenge('invalid_token', 401);
+        }
+
+        if (! OAuth::allowsUser($user?->getAuthIdentifier())) {
             return $this->challenge('invalid_token', 401);
         }
 
