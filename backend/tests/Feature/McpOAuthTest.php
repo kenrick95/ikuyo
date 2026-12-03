@@ -259,9 +259,18 @@ class McpOAuthTest extends TestCase
         $expenseId = $expense['expenseId'];
         $this->assertSame('JPY', $this->callTool('expense-get', ['expenseId' => $expenseId], $token)['expense']['currency']);
 
-        $this->callTool('comment-add', ['tripId' => $tripId, 'objectType' => 'trip', 'objectId' => $tripId, 'content' => 'Pack lightly'], $token);
+        $comment = $this->callTool('comment-add', [
+            'tripId' => $tripId, 'objectType' => 'trip', 'objectId' => $tripId, 'content' => 'Pack lightly',
+        ], $token);
+        $edited = $this->callTool('comment-update', ['commentId' => $comment['commentId'], 'content' => 'Pack a rain jacket'], $token);
+        $this->assertSame($comment['commentId'], $edited['id']);
+        $this->assertSame('Pack a rain jacket', $edited['content']);
+        $this->assertArrayNotHasKey('user_id', $edited);
+        $this->assertSame('oauth-traveller', $edited['user']['handle']);
+        $this->assertEqualsCanonicalizing(['handle', 'activated'], array_keys($edited['user']));
         $comments = $this->callTool('comment-list', ['tripId' => $tripId], $token)['comments'];
         $this->assertCount(1, $comments);
+        $this->assertSame('Pack a rain jacket', $comments[0]['comment'][0]['content']);
         $this->assertSame('oauth-traveller', $comments[0]['comment'][0]['user']['handle']);
         $this->assertArrayNotHasKey('id', $comments[0]['comment'][0]['user']);
         $batch = $this->callTool('activity-create-many', ['tripId' => $tripId, 'activities' => [
