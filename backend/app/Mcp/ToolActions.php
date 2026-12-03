@@ -334,9 +334,21 @@ class ToolActions
             'comment-add' => $this->created($this->api->call($user, 'POST', $base, $payload), 'commentId'),
             'comment-resolve' => $this->api->call($user, 'PATCH', $target . '/status', ['status' => $input['resolved'] ? 1 : 0]),
             'comment-delete' => $this->api->call($user, 'DELETE', $comment),
-            'comment-update' => $this->api->call($user, 'PUT', $comment, ['content' => $input['content']]),
+            'comment-update' => $this->updateComment($user, $comment, $input['content']),
             default => abort(404, 'Unknown comment operation.'),
         };
+    }
+
+    /** @return array<array-key, mixed> */
+    private function updateComment(User $user, string $path, string $content): array
+    {
+        $comment = $this->api->call($user, 'PUT', $path, ['content' => $content]);
+        $author = $comment['user'] ?? null;
+
+        return [
+            ...Arr::only($comment, ['id', 'comment_group_id', 'content', 'created_at_ms', 'updated_at_ms']),
+            'user' => is_array($author) ? Arr::only($author, ['handle', 'activated']) : null,
+        ];
     }
 
     /**
