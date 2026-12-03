@@ -254,16 +254,15 @@ ChatGPT opens Ikuyo for sign-in and consent. After consent, ChatGPT calls the
 tools over HTTPS. The `who_am_i` tool returns the connected account handle.
 With the `mcp:itinerary` scope, ChatGPT can use the trip and account tools.
 
-1. Deploy through the **Testing** workflow with **Authorize migrations / recovery** enabled.
+1. Deploy through the **Testing** workflow. If migrations are pending, enable
+   **Authorize migrations / recovery**.
 2. If Passport keys are missing, run `php artisan passport:keys` from the deployed
    `backend` directory. Keep any existing keys.
-3. Edit the deployed backend environment. Replace the placeholder with the
-   UUID of the Ikuyo test account. For multiple accounts, use comma-separated UUIDs.
+3. Edit the deployed backend environment.
 
    ```dotenv
    APP_URL=https://ikuyo.kenrick95.org
    IKUYO_MCP_ENABLED=true
-   IKUYO_MCP_ALLOWED_USER_IDS=<test-account-uuid>
    ```
 
 4. From the deployed `backend` directory, run `php artisan optimize:clear`.
@@ -272,9 +271,8 @@ With the `mcp:itinerary` scope, ChatGPT can use the trip and account tools.
    Check that the JSON includes `registration_endpoint`.
 6. In ChatGPT, add `https://ikuyo.kenrick95.org/api/mcp` as a custom MCP
    server and select OAuth. Let ChatGPT discover the settings and register its client.
-7. Sign in with the test account and approve access. Ask ChatGPT, “Which Ikuyo account am I connected as?”
+7. Sign in to Ikuyo and approve access. Ask ChatGPT, “Which Ikuyo account am I connected as?”
 
-Only accounts on the pilot allowlist can authorize, refresh, or use a connection.
 To disable MCP, set `IKUYO_MCP_ENABLED=false` and rebuild the Laravel cache.
 If the flag is unset, an existing `IKUYO_MCP_CLIENT_ID` still enables the
 pre-registered client flow.

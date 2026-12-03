@@ -67,9 +67,6 @@ class ValidateOAuthRequest
             return redirect('/login?mcp=1')->header('Cache-Control', 'no-store');
         }
 
-        $user = $request->user('web');
-        abort_if($user && ! OAuth::allowsUser($user->getAuthIdentifier()), 403, 'This account is outside the Ikuyo MCP pilot.');
-
         Consent::clear($request);
         $response = $next($request);
         $response->headers->set('Cache-Control', 'no-store');

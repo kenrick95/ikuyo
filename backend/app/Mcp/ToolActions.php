@@ -26,6 +26,8 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class ToolActions
 {
+    private const ACCOUNT_FIELDS = ['handle', 'preferredRegion', 'preferredCurrency', 'preferredTimeZone'];
+
     private const CONTENT = [
         'activity' => [Activity::class, 'activities', 'activity', 'activityId'],
         'accommodation' => [Accommodation::class, 'accommodations', 'accommodation', 'accommodationId'],
@@ -147,9 +149,9 @@ class ToolActions
         }
 
         return match ($name) {
-            'auth-get-current-user' => ['authenticated' => true, ...$this->api->call($user, 'GET', '/users/me')],
+            'auth-get-current-user' => ['authenticated' => true, ...Arr::only($this->api->call($user, 'GET', '/users/me'), self::ACCOUNT_FIELDS)],
             'auth-logout' => $this->disconnect($user, $input),
-            'account-update-preferences' => ['ok' => true, 'user' => $this->api->call($user, 'PUT', '/users/me/preferences', $input)],
+            'account-update-preferences' => ['ok' => true, 'user' => Arr::only($this->api->call($user, 'PUT', '/users/me/preferences', $input), self::ACCOUNT_FIELDS)],
             'trip-list', 'trip-list-archived' => $this->api->call($user, 'GET', '/trips', [
                 'status' => $name === 'trip-list-archived' ? 'archived' : '',
                 'limit' => max(1, min(100, $input['limit'] ?? 50)),
@@ -233,14 +235,21 @@ class ToolActions
         [$method, $path, $data] = match ($name) {
             'trip-update' => ['PUT', $base, $this->fields->trip($input, $this->snapshot($user, $id))],
             'trip-update-sharing' => ['PATCH', $base . '/sharing', $input],
-            'trip-update-sections' => ['PATCH', $base . '/sections', $input],
+            'trip-update-sections' => ['PATCH', $base . '/sections', array_map(static fn (string $value): bool => $value === 'true', $input)],
             'trip-set-archived' => ['PATCH', $base . '/archive', $input],
             'trip-add-member' => ['POST', $base . '/members', $this->fields->member($input)],
             'trip-update-member' => ['POST', $base . '/members/update', $this->fields->member($input)],
             default => abort(404, 'Unknown trip operation.'),
         };
 
-        return ['ok' => true, 'result' => $this->api->call($user, $method, $path, $data)];
+        $result = $this->api->call($user, $method, $path, $data);
+        $result = match ($name) {
+            'trip-add-member' => ['user' => Arr::only($result['user'], ['handle'])],
+            'trip-update-member' => $result,
+            default => $this->withoutAccountDetails($result),
+        };
+
+        return ['ok' => true, 'result' => $result];
     }
 
     /**
@@ -335,7 +344,28 @@ class ToolActions
      */
     private function snapshot(User $user, string $tripId): array
     {
-        return $this->api->call($user, 'GET', '/trips/' . $tripId);
+        return $this->withoutAccountDetails($this->api->call($user, 'GET', '/trips/' . $tripId));
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $trip
+     * @return array<array-key, mixed>
+     */
+    private function withoutAccountDetails(array $trip): array
+    {
+        foreach (array_keys($trip['people']) as $index) {
+            unset($trip['people'][$index]['userId']);
+        }
+        foreach (array_keys($trip['tripUser']) as $index) {
+            unset($trip['tripUser'][$index]['user']['id'], $trip['tripUser'][$index]['user']['email']);
+        }
+        foreach ($trip['commentGroup'] as $groupIndex => $group) {
+            foreach (array_keys($group['comment']) as $commentIndex) {
+                unset($trip['commentGroup'][$groupIndex]['comment'][$commentIndex]['user']['id']);
+            }
+        }
+
+        return $trip;
     }
 
     /**

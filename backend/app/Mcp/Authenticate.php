@@ -23,10 +23,6 @@ class Authenticate
             return $this->challenge('invalid_token', 401);
         }
 
-        if (! OAuth::allowsUser($user?->getAuthIdentifier())) {
-            return $this->challenge('invalid_token', 401);
-        }
-
         // Passport has already verified the signature, expiry and revocation.
         $jwt = (new Parser(new JoseEncoder))->parse($bearer);
         if (! $jwt instanceof UnencryptedToken) {

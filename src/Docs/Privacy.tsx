@@ -1,13 +1,13 @@
 import { DocTitle } from '../Nav/DocTitle';
 import { pageTitle } from '../Nav/pageMeta';
-import { RoutePrivacy } from '../Routes/routes';
+import { RouteAccount, RoutePrivacy } from '../Routes/routes';
 
 export default function Privacy() {
   return (
     <>
       <DocTitle title={pageTitle(RoutePrivacy.routePath)} />
       <h1>Privacy Policy</h1>
-      <p>Last updated: 10 November 2024</p>
+      <p>Last updated: 3 December 2026</p>
       <p>
         This Privacy Policy describes Our policies and procedures on the
         collection, use and disclosure of Your information when You use the
@@ -19,6 +19,55 @@ export default function Privacy() {
         the Service, You agree to the collection and use of information in
         accordance with this Privacy Policy.
       </p>
+
+      <h2>Ikuyo in ChatGPT and Codex</h2>
+      <h3>Connecting and using your account</h3>
+      <p>
+        When you connect Ikuyo to ChatGPT or Codex, you sign in on Ikuyo and
+        approve access. OpenAI sends tool requests to Ikuyo on your behalf.
+        Ikuyo uses your connection and trip permissions to decide which requests
+        to allow. Your password stays with the service where you sign in.
+      </p>
+      <p>
+        To answer your requests, Ikuyo can return your account handle, region,
+        currency, and time zone. It can also return trip dates, places,
+        accommodation, tasks, comments, participant names and roles, and expense
+        records you have permission to see. If you ask Ikuyo to make a change,
+        Ikuyo stores that change. If you supply an email address to invite
+        someone or change their role, Ikuyo uses it to identify the account.
+      </p>
+      <p>
+        OpenAI receives the data in each tool response. See the{' '}
+        <a href="https://openai.com/policies/row-privacy-policy/">
+          OpenAI Privacy Policy
+        </a>{' '}
+        for how OpenAI handles that data. If you make a trip public, anyone with
+        its link can view its public sections. Listed trips can also appear in
+        the public trip directory.
+      </p>
+      <h3>Place searches</h3>
+      <p>
+        Ikuyo sends the place name or address you search for and your country
+        filter, if supplied, to MapTiler. MapTiler uses that information to find
+        matching locations. See the{' '}
+        <a href="https://www.maptiler.com/privacy-policy/">
+          MapTiler Privacy Policy
+        </a>{' '}
+        for details.
+      </p>
+      <h3>Retention and disconnecting</h3>
+      <p>
+        Access tokens expire after one hour. Refresh tokens expire 30 days after
+        issue. Ikuyo schedules removal of retry records after 30 days. Account
+        and trip data follow the retention and deletion rules below.
+      </p>
+      <p>
+        You can revoke a connection under{' '}
+        <a href={RouteAccount.routePath}>Connected apps in account settings</a>.
+        Revocation stops future access through that connection. Data already
+        shared with OpenAI follows OpenAI’s privacy policy and data controls.
+      </p>
+
       <h2>Interpretation and Definitions</h2>
       <h3>Interpretation</h3>
       <p>
@@ -79,7 +128,8 @@ export default function Privacy() {
         </li>
         <li>
           <p>
-            <strong>Service</strong> refers to the Website.
+            <strong>Service</strong> refers to the Website and Ikuyo’s
+            integrations, including the Ikuyo plugin.
           </p>
         </li>
         <li>

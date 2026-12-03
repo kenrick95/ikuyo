@@ -11,10 +11,10 @@ class AccessTokenRepository extends PassportAccessTokenRepository
 {
     public function persistNewAccessToken(AccessTokenEntityInterface $accessTokenEntity): void
     {
-        if (OAuth::automaticRegistration() && OAuth::acceptsClient($accessTokenEntity->getClient()->getIdentifier())) {
+        if (OAuth::acceptsClient($accessTokenEntity->getClient()->getIdentifier())) {
             $subject = $accessTokenEntity->getUserIdentifier();
-            if (! OAuth::allowsUser($subject) || ! User::query()->whereKey($subject)->exists()) {
-                throw OAuthServerException::invalidGrant('This account is outside the Ikuyo MCP pilot.');
+            if ($subject === null || ! User::query()->whereKey($subject)->exists()) {
+                throw OAuthServerException::invalidGrant('The Ikuyo account is no longer available.');
             }
         }
 

@@ -42,7 +42,7 @@ class McpOAuthTest extends TestCase
 
     public function test_registration_only_accepts_chatgpt_callbacks_and_is_rate_limited(): void
     {
-        $this->enableMcp(null, (string) Str::uuid());
+        $this->enableMcp(null);
         foreach ([
             'https://chatgpt.com.evil.example/connector/oauth/demo',
             'http://chatgpt.com/connector/oauth/demo',
@@ -79,7 +79,7 @@ class McpOAuthTest extends TestCase
             'password_hash' => Hash::make('oauth-test-password'),
         ]);
         if ($automatic) {
-            $this->enableMcp(null, $user->id);
+            $this->enableMcp(null);
             $this->getJson(OAuth::AUTHORIZATION_METADATA)->assertOk()
                 ->assertJsonPath('registration_endpoint', 'https://ikuyo.test' . OAuth::REGISTRATION_ENDPOINT);
             $registration = ['redirect_uris' => ['https://chatgpt.com/connector/oauth/mock-callback'], 'token_endpoint_auth_method' => 'none'];
@@ -172,14 +172,34 @@ class McpOAuthTest extends TestCase
         Auth::forgetGuards();
         $this->callMcp('server/discover', bearer: $token)
             ->assertOk()->assertJsonPath('result.supportedVersions.0', '2026-07-28');
-        $this->callMcp('tools/list', bearer: $token)
+        $tools = $this->callMcp('tools/list', bearer: $token)
             ->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private')
             ->assertJsonPath('result.tools.0.name', 'who_am_i')
-            ->assertJsonPath('result.tools.0.securitySchemes.0.scopes.0', 'mcp:use');
+            ->assertJsonPath('result.tools.0.securitySchemes.0.scopes.0', 'mcp:use')
+            ->json('result.tools');
+        foreach ($tools as $tool) {
+            foreach (['readOnlyHint', 'destructiveHint', 'openWorldHint'] as $hint) {
+                $this->assertIsBool($tool['annotations'][$hint] ?? null, "{$tool['name']} {$hint}");
+            }
+        }
+        $annotations = array_column($tools, 'annotations', 'name');
+        $this->assertFalse($annotations['who_am_i']['destructiveHint']);
+        $this->assertFalse($annotations['who_am_i']['openWorldHint']);
+        foreach (['trip-update-sharing', 'trip-update-sections', 'trip-add-member'] as $tool) {
+            $this->assertTrue($annotations[$tool]['openWorldHint']);
+            $this->assertTrue($annotations[$tool]['destructiveHint']);
+        }
         $this->callMcp('tools/call', ['name' => 'who_am_i'], $token)
             ->assertOk()
             ->assertJsonPath('result.content.0.text', '{"handle":"oauth-traveller"}');
+
+        $profile = $this->callTool('auth-get-current-user', [], $token);
+        $this->assertSame(['authenticated', 'handle', 'preferredRegion', 'preferredCurrency', 'preferredTimeZone'], array_keys($profile));
+        $preferences = $this->callTool('account-update-preferences', ['region' => 'JP'], $token);
+        $this->assertSame('JP', $preferences['user']['preferredRegion']);
+        $this->assertArrayNotHasKey('email', $preferences['user']);
+        $this->assertArrayNotHasKey('id', $preferences['user']);
 
         $input = ['title' => 'Kyoto', 'startDate' => '2026-11-01', 'endDate' => '2026-11-02',
             'timeZone' => 'Asia/Tokyo', 'region' => 'JP', 'currency' => 'JPY', 'idempotencyKey' => 'trip-retry'];
@@ -189,6 +209,32 @@ class McpOAuthTest extends TestCase
         $retry = $this->callTool('trip-create', $input, $token);
         $this->assertSame($tripId, $retry['tripId']);
         $this->assertTrue($retry['idempotentReplay']);
+
+        $member = User::factory()->create(['handle' => 'review-member']);
+        $shared = $this->callTool('trip-add-member', [
+            'tripId' => $tripId, 'email' => $member->email, 'role' => 'viewer', 'addToParticipants' => true,
+        ], $token);
+        $this->assertSame(['handle' => 'review-member'], $shared['result']['user']);
+        $updated = $this->callTool('trip-update-member', ['tripId' => $tripId, 'email' => '@review-member', 'role' => 'editor'], $token);
+        $this->assertTrue($updated['result']['ok']);
+        $this->callMcp('tools/call', ['name' => 'trip-update-member', 'arguments' => [
+            'tripId' => $tripId, 'email' => '@oauth-traveller', 'role' => 'viewer',
+        ]], $token)->assertOk()->assertJsonPath('result.isError', true);
+        $snapshot = $this->callTool('trip-open', ['tripId' => $tripId], $token)['trip'];
+        foreach ($snapshot['tripUser'] as $membership) {
+            $this->assertArrayNotHasKey('email', $membership['user']);
+            $this->assertArrayNotHasKey('id', $membership['user']);
+        }
+        $participant = collect($snapshot['people'])->firstWhere('handle', 'review-member');
+        $this->assertNotEmpty($participant['id']);
+        $this->assertArrayNotHasKey('userId', $participant);
+        $this->assertSame(1, $participant['accessRole']);
+        $sections = $this->callTool('trip-update-sections', [
+            'tripId' => $tripId, 'publicShowExpenses' => 'false', 'viewerShowTasks' => 'true',
+        ], $token)['result'];
+        $this->assertFalse($sections['publicShowExpenses']);
+        $this->assertTrue($sections['viewerShowTasks']);
+        $this->assertArrayNotHasKey('email', $sections['tripUser'][0]['user']);
 
         $created = $this->callTool('activity-create', ['tripId' => $tripId, 'title' => 'Temple'], $token);
         $activityId = $created['activityId'];
@@ -214,7 +260,10 @@ class McpOAuthTest extends TestCase
         $this->assertSame('JPY', $this->callTool('expense-get', ['expenseId' => $expenseId], $token)['expense']['currency']);
 
         $this->callTool('comment-add', ['tripId' => $tripId, 'objectType' => 'trip', 'objectId' => $tripId, 'content' => 'Pack lightly'], $token);
-        $this->assertCount(1, $this->callTool('comment-list', ['tripId' => $tripId], $token)['comments']);
+        $comments = $this->callTool('comment-list', ['tripId' => $tripId], $token)['comments'];
+        $this->assertCount(1, $comments);
+        $this->assertSame('oauth-traveller', $comments[0]['comment'][0]['user']['handle']);
+        $this->assertArrayNotHasKey('id', $comments[0]['comment'][0]['user']);
         $batch = $this->callTool('activity-create-many', ['tripId' => $tripId, 'activities' => [
             ['title' => 'Museum'], ['title' => 'Other trip', 'tripId' => (string) Str::uuid()],
         ]], $token);
@@ -238,16 +287,13 @@ class McpOAuthTest extends TestCase
         $this->callMcp('tools/call', ['name' => 'trip-get', 'arguments' => ['tripId' => $tripId]], $token)
             ->assertOk()->assertJsonPath('result.isError', true);
 
-        if ($automatic) {
-            config(['ikuyo_mcp.allowed_user_ids' => []]);
-            Auth::forgetGuards();
-            $this->callMcp('tools/list', bearer: $token)->assertUnauthorized();
-            $this->post('/api/mcp/oauth/token', [
-                'grant_type' => 'refresh_token', 'client_id' => $client->id, 'refresh_token' => $issued->json('refresh_token'),
-            ])->assertBadRequest()->assertJsonPath('error', 'invalid_grant');
-            $this->actingAs(User::factory()->create(), 'web')->get($authorizeUrl)->assertForbidden();
-            config(['ikuyo_mcp.allowed_user_ids' => [$user->id]]);
-        }
+        $user->delete();
+        Auth::forgetGuards();
+        $this->callMcp('tools/list', bearer: $token)->assertUnauthorized();
+        $this->post('/api/mcp/oauth/token', [
+            'grant_type' => 'refresh_token', 'client_id' => $client->id, 'refresh_token' => $issued->json('refresh_token'),
+        ])->assertBadRequest()->assertJsonPath('error', 'invalid_grant');
+        $user->restore();
 
         $refreshed = $this->post('/api/mcp/oauth/token', [
             'grant_type' => 'refresh_token',
@@ -286,7 +332,7 @@ class McpOAuthTest extends TestCase
         return json_decode($result['content'][0]['text'], true, flags: JSON_THROW_ON_ERROR);
     }
 
-    private function enableMcp(?string $clientId, ?string $pilotUserId = null): void
+    private function enableMcp(?string $clientId): void
     {
         $key = openssl_pkey_new(['private_key_bits' => 2048]);
         $this->assertNotFalse($key);
@@ -297,8 +343,7 @@ class McpOAuthTest extends TestCase
             'app.url' => 'https://ikuyo.test',
             'app.key' => 'base64:' . base64_encode(random_bytes(32)),
             'ikuyo_mcp.client_id' => $clientId,
-            'ikuyo_mcp.enabled' => $pilotUserId === null ? null : true,
-            'ikuyo_mcp.allowed_user_ids' => $pilotUserId === null ? [] : [$pilotUserId],
+            'ikuyo_mcp.enabled' => $clientId === null ? true : null,
             'passport.private_key' => $private,
             'passport.public_key' => $details['key'],
         ]);
