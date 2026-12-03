@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\TripRole;
 use App\Http\Controllers\Controller;
 use App\Models\Trip;
 use App\Models\TripUser;
@@ -121,10 +122,18 @@ class UserController extends Controller
         return response()->json(['ok' => true]);
     }
 
-    public function updateMemberByEmail(Request $request, Trip $trip): JsonResponse
+    public function updateMemberByIdentity(Request $request, Trip $trip): JsonResponse
     {
-        $data = $request->validate(['email' => ['required', 'email'], 'role' => ['required', 'integer', 'in:1,2']]);
-        $member = $trip->users()->where('email', $data['email'])->firstOrFail();
+        $data = $request->validate(['email' => ['required', 'string', 'max:255'], 'role' => ['required', 'integer', 'in:1,2']]);
+        $identity = trim($data['email']);
+        $members = $trip->users();
+        if (str_starts_with($identity, '@')) {
+            $member = $members->whereRaw('LOWER(handle) = ?', [mb_strtolower(substr($identity, 1))])->firstOrFail();
+        } else {
+            validator(['email' => $identity], ['email' => ['required', 'email']])->validate();
+            $member = $members->where('email', $identity)->firstOrFail();
+        }
+        abort_if($member->pivot?->getAttribute('role') === TripRole::Owner->value, 409, 'Cannot change the owner through sharing.');
         $trip->users()->updateExistingPivot($member->id, ['role' => $data['role'], 'updated_at_ms' => $this->nowMs()]);
 
         return response()->json(['ok' => true]);

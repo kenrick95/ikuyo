@@ -47,12 +47,6 @@ class OAuth
                 ->where('client_id', $clientId)->exists());
     }
 
-    public static function allowsUser(mixed $id): bool
-    {
-        return ! self::automaticRegistration()
-            || (is_string($id) && in_array($id, config('ikuyo_mcp.allowed_user_ids', []), true));
-    }
-
     public static function url(string $path = ''): string
     {
         return rtrim((string) config('app.url'), '/') . $path;

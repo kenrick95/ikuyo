@@ -183,7 +183,7 @@ Route::middleware(['web', 'trip.lifecycle', 'admin.audit'])->group(function (): 
         ->middleware(['auth', 'trip.access:manage']);
     Route::patch('/trips/{trip}/members/{member}', [UserController::class, 'updateMember'])
         ->middleware(['auth', 'trip.access:manage']);
-    Route::post('/trips/{trip}/members/update', [UserController::class, 'updateMemberByEmail'])
+    Route::post('/trips/{trip}/members/update', [UserController::class, 'updateMemberByIdentity'])
         ->middleware(['auth', 'trip.access:manage']);
     Route::delete('/members/{member}', [UserController::class, 'removeMemberById'])
         ->middleware('auth');

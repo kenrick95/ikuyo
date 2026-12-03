@@ -1,7 +1,7 @@
 [
   {
     "name": "auth-get-current-user",
-    "description": "Returns the currently authenticated user (id, handle, email, account preferences) or authenticated:false when logged out.",
+    "description": "Returns the connected Ikuyo account handle and its region, currency, and time zone preferences.",
     "inputSchema": {
       "type": "object",
       "properties": [],
@@ -263,7 +263,7 @@
   },
   {
     "name": "trip-update-sharing",
-    "description": "Sets the trip sharing level: private (0), public-unlisted (2), or public-listed (3).",
+    "description": "Changes trip visibility. Unlisted public trips are visible to anyone with the link. Listed public trips can also appear in the public directory. Confirm with the user before making a trip public.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -273,6 +273,7 @@
         },
         "sharingLevel": {
           "type": "integer",
+          "enum": [0, 2, 3],
           "description": "Sharing level: 0=private, 2=public (unlisted), 3=public (listed in directory)."
         }
       },
@@ -282,7 +283,7 @@
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": true,
-      "openWorldHint": false
+      "openWorldHint": true
     }
   },
   {
@@ -311,7 +312,7 @@
   },
   {
     "name": "trip-update-sections",
-    "description": "Shows/hides expenses, tasks, and comments for public visitors and for invited viewers.",
+    "description": "Changes who can see expenses, tasks, and comments. Enabling a public field can expose that section to anyone who can open the public trip. Confirm with the user before making a section public.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -356,12 +357,12 @@
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": true,
-      "openWorldHint": false
+      "openWorldHint": true
     }
   },
   {
     "name": "trip-add-member",
-    "description": "Shares a trip with an account by email or exact @username, including guest accounts. Participation changes only when addToParticipants is true.",
+    "description": "Grants viewing or editing access to a trip by email or exact @username. Confirm the recipient and role before sharing. The response identifies the member by handle. Participation changes only when addToParticipants is true.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -389,12 +390,12 @@
     "annotations": {
       "readOnlyHint": false,
       "destructiveHint": true,
-      "openWorldHint": false
+      "openWorldHint": true
     }
   },
   {
     "name": "trip-update-member",
-    "description": "Changes the role of an existing trip member.",
+    "description": "Changes a trip member’s viewing or editing role by exact @username or email.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -404,7 +405,7 @@
         },
         "email": {
           "type": "string",
-          "description": "Email of the member."
+          "description": "Exact @username or email of the existing member."
         },
         "role": {
           "type": "string",
@@ -1784,7 +1785,7 @@
   },
   {
     "name": "expense-create",
-    "description": "Records an expense in a trip. Requires a title and amount; currency defaults to the trip currency. When the expense currency differs from the trip origin currency and no conversion is supplied, first look up the exchange rate online for the incurred date, then provide both conversion values. currencyConversionFactor is expense-currency units per 1 origin-currency unit; amountInOriginCurrency equals amount divided by that factor. Conversion is automatically 1:1 when the currencies match. If a reliable rate cannot be found, conversion may be omitted.",
+    "description": "Records an expense in a trip. Requires a title and amount; currency defaults to the trip currency. If the user supplies a conversion for a different currency, provide both conversion values. currencyConversionFactor is expense-currency units per 1 origin-currency unit; amountInOriginCurrency equals amount divided by that factor. Conversion is automatically 1:1 when the currencies match. If no conversion is available, omit both conversion values.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -2640,7 +2641,7 @@
   },
   {
     "name": "place-search",
-    "description": "Searches for place candidates without modifying trip data. Returns canonical labels, WGS84 coordinates, recommended zoom, and a copy-ready `place` object. Ambiguous results are never chosen automatically; select one candidate and pass candidate.place verbatim to an activity or accommodation tool. If no suitable candidate is found or the result remains ambiguous, search Google Maps to identify and verify the place coordinates before writing.",
+    "description": "Searches for place candidates without modifying trip data. Returns canonical labels, WGS84 coordinates, recommended zoom, and a copy-ready `place` object. If one candidate matches the request, pass candidate.place verbatim to an activity or accommodation tool. If more than one candidate is plausible, ask the user to choose. If no candidate matches, ask for a more specific address or coordinates.",
     "inputSchema": {
       "type": "object",
       "properties": {
