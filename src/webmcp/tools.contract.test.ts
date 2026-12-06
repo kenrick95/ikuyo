@@ -25,7 +25,7 @@ function named(name: string, tools: ReturnType<typeof createTripTools>) {
 }
 
 describe('WebMCP reliability contracts', () => {
-  it('offers the same tools over authenticated MCP, apart from browser sign-in and sign-up', () => {
+  it('offers browser trip tools and the hosted finance and destination tools over authenticated MCP', () => {
     const browserTools = [
       ...createAuthTools(),
       ...createTripTools(),
@@ -38,10 +38,15 @@ describe('WebMCP reliability contracts', () => {
       ...createPlaceTools(),
     ];
     expect(remoteTools.map(({ name }) => name).sort()).toEqual(
-      browserTools
-        .map(({ name }) => name)
-        .filter((name) => name !== 'auth-login' && name !== 'auth-signup')
-        .sort(),
+      [
+        ...browserTools
+          .map(({ name }) => name)
+          .filter((name) => name !== 'auth-login' && name !== 'auth-signup'),
+        'settlement-record',
+        'settlement-void',
+        'trip-participant-create',
+        'trip-update-destinations',
+      ].sort(),
     );
   });
 

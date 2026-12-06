@@ -199,6 +199,31 @@ class TripController extends Controller
         return response()->json($this->serializeTrip($trip->fresh('users')));
     }
 
+    public function updateDestinations(Request $request, Trip $trip): JsonResponse
+    {
+        $data = $request->validate([
+            ...TripDestinations::RULES,
+            'destinations' => ['required', 'array', 'list', 'max:100'],
+            'destinations.*.id' => ['sometimes', 'required', 'uuid', 'distinct'],
+        ]);
+        $destinations = array_column($trip->destinations ?? [], null, 'id');
+        foreach ($data['destinations'] as $destination) {
+            if (isset($destination['id'])) {
+                abort_unless(isset($destinations[$destination['id']]), 422, 'That destination does not belong to this trip.');
+            } else {
+                $this->requireExperimentalFeatures($request->user());
+                $destination['id'] = (string) Str::uuid();
+            }
+            $destinations[$destination['id']] = $destination;
+        }
+        abort_if(count($destinations) > 100, 422, 'A trip can have up to 100 destinations.');
+        $trip->update([
+            'destinations' => TripDestinations::validateAndSort(array_values($destinations), $trip->timestamp_start_ms, $trip->timestamp_end_ms),
+        ]);
+
+        return response()->json(['destinations' => $trip->destinations]);
+    }
+
     public function destroy(Trip $trip): JsonResponse
     {
         $trip->delete();

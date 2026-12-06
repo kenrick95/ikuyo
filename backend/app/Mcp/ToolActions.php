@@ -19,6 +19,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Passport\AccessToken;
 use Laravel\Passport\RefreshToken;
@@ -160,6 +161,7 @@ class ToolActions
             'trip-open', 'trip-get' => ['ok' => true, 'trip' => $this->snapshot($user, $this->id($input, 'tripId'))],
             'trip-create' => $this->created($this->api->call($user, 'POST', '/trips', $this->fields->trip($input)), 'tripId'),
             'trip-update', 'trip-update-sharing', 'trip-update-sections', 'trip-set-archived', 'trip-add-member', 'trip-update-member' => $this->tripWrite($user, $name, $input),
+            'trip-participant-create', 'settlement-record', 'settlement-void', 'trip-update-destinations' => $this->tripDetails($user, $name, $input),
             'task-list-create', 'task-list-create-with-tasks', 'task-list-update', 'task-list-delete', 'task-create', 'task-get', 'task-update', 'task-delete' => $this->task($user, $name, $input),
             'comment-list', 'comment-add', 'comment-update', 'comment-delete', 'comment-resolve' => $this->comment($user, $name, $input),
             'place-search' => $this->place($input),
@@ -255,6 +257,42 @@ class ToolActions
     /**
      * @param  array<string, mixed>  $input
      * @return array<array-key, mixed>
+     */
+    private function tripDetails(User $user, string $name, array $input): array
+    {
+        $tripId = $this->id($input, 'tripId');
+        $base = "/trips/{$tripId}";
+        unset($input['tripId']);
+
+        return match ($name) {
+            'trip-participant-create' => $this->created($this->api->call($user, 'POST', $base . '/people', [
+                'id' => (string) Str::uuid(), 'name' => $input['name'], 'isParticipant' => true,
+            ]), 'participantId'),
+            'settlement-record' => $this->created($this->api->call($user, 'POST', $base . '/expense-payments', [
+                ...$input, 'id' => (string) Str::uuid(),
+            ]), 'paymentId'),
+            'settlement-void' => $this->voidSettlement($user, $base, $input),
+            'trip-update-destinations' => ['ok' => true, ...$this->api->call($user, 'PATCH', $base . '/destinations', [
+                'destinations' => array_map($this->fields->destination(...), $input['destinations']),
+            ])],
+            default => abort(404, 'Unknown trip operation.'),
+        };
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @return array<array-key, mixed>
+     */
+    private function voidSettlement(User $user, string $base, array $input): array
+    {
+        abort_unless(($input['confirmVoid'] ?? false) === true, 422, 'Confirm voiding the recorded settlement first.');
+
+        return $this->api->call($user, 'DELETE', $base . '/expense-payments/' . $this->id($input, 'paymentId'));
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
      */
     private function task(User $user, string $name, array $input): array
     {

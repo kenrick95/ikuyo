@@ -1785,7 +1785,7 @@
   },
   {
     "name": "expense-create",
-    "description": "Records an expense in a trip. Requires a title and amount; currency defaults to the trip currency. If the user supplies a conversion for a different currency, provide both conversion values. currencyConversionFactor is expense-currency units per 1 origin-currency unit; amountInOriginCurrency equals amount divided by that factor. Conversion is automatically 1:1 when the currencies match. If no conversion is available, omit both conversion values.",
+    "description": "Records an expense or a linked refund in a trip. Provide a title and positive amount. For a refund, include the original split expense ID in ledger.refundOf and use the original currency. For other expenses, currency defaults to the trip currency. If the user supplies a conversion for a different currency, provide both conversion values. currencyConversionFactor is expense-currency units per 1 origin-currency unit; amountInOriginCurrency equals amount divided by that factor. Conversion is automatically 1:1 when the currencies match. If no conversion is available, omit both conversion values.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1812,6 +1812,15 @@
           "description": "Optional payer and split. Defaults to paid by you, without splitting. Use participant IDs from trip-open.people; guests are supported. \"me\" means you.",
           "additionalProperties": false,
           "properties": {
+            "kind": {
+              "type": "string",
+              "enum": ["expense", "refund"],
+              "description": "Use refund to record money returned for an existing split expense. The amount is positive. Supply refundOf, a split, and the original expense’s currency."
+            },
+            "refundOf": {
+              "type": "string",
+              "description": "ID of the original split expense in this trip. Required for a linked refund."
+            },
             "paidBy": {
               "type": "string",
               "description": "Participant ID, \"me\" (default), or \"multiple\".",
@@ -1952,6 +1961,15 @@
                 "description": "Optional payer and split. Defaults to paid by you, without splitting. Use participant IDs from trip-open.people; guests are supported. \"me\" means you.",
                 "additionalProperties": false,
                 "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": ["expense", "refund"],
+                    "description": "Use refund to record money returned for an existing split expense. The amount is positive. Supply refundOf, a split, and the original expense’s currency."
+                  },
+                  "refundOf": {
+                    "type": "string",
+                    "description": "ID of the original split expense in this trip. Required for a linked refund."
+                  },
                   "paidBy": {
                     "type": "string",
                     "description": "Participant ID, \"me\" (default), or \"multiple\".",
@@ -2175,6 +2193,15 @@
           "description": "Optional payer and split. Defaults to paid by you, without splitting. Use participant IDs from trip-open.people; guests are supported. \"me\" means you.",
           "additionalProperties": false,
           "properties": {
+            "kind": {
+              "type": "string",
+              "enum": ["expense", "refund"],
+              "description": "Use refund to record money returned for an existing split expense. The amount is positive. Supply refundOf, a split, and the original expense’s currency."
+            },
+            "refundOf": {
+              "type": "string",
+              "description": "ID of the original split expense in this trip. Required for a linked refund."
+            },
             "paidBy": {
               "type": "string",
               "description": "Participant ID, \"me\" (default), or \"multiple\".",
@@ -2631,6 +2658,212 @@
         }
       },
       "required": ["commentGroupId", "resolved"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "trip-participant-create",
+    "description": "Adds an offline participant by display name so they can be included in expense splits. Use trip-add-member to invite someone to access the trip.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tripId": {
+          "type": "string",
+          "description": "Trip ID from trip-list or a trip link."
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name for the offline participant.",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "Optional caller-generated retry key. Reuse it with the same arguments to replay a successful request.",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": ["tripId", "name"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "settlement-record",
+    "description": "Updates the trip ledger for a payment the user confirms already happened. Use participant IDs from trip-open.people and confirm the payer, recipient, and amounts with the user.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tripId": {
+          "type": "string",
+          "description": "Trip ID from trip-list or a trip link."
+        },
+        "senderId": {
+          "type": "string",
+          "description": "ID of the trip participant who paid."
+        },
+        "recipientId": {
+          "type": "string",
+          "description": "ID of the trip participant who received the payment."
+        },
+        "currency": {
+          "type": "string",
+          "description": "ISO 4217 currency of the debt being settled.",
+          "minLength": 3,
+          "maxLength": 3
+        },
+        "amountMinor": {
+          "type": "string",
+          "description": "Amount settled in that currency’s minor units. For SGD 12.50 send \"1250\". For JPY 1,250 send \"1250\".",
+          "pattern": "^[0-9]+$",
+          "maxLength": 13
+        },
+        "paidCurrency": {
+          "type": "string",
+          "description": "ISO 4217 currency actually paid, when different. Supply paidAmountMinor as well.",
+          "minLength": 3,
+          "maxLength": 3
+        },
+        "paidAmountMinor": {
+          "type": "string",
+          "description": "Amount actually paid in paidCurrency’s minor units.",
+          "pattern": "^[0-9]+$",
+          "maxLength": 13
+        },
+        "date": {
+          "type": "string",
+          "description": "Date on which the payment happened.",
+          "format": "date"
+        },
+        "note": {
+          "type": "string",
+          "description": "Optional note about the recorded payment.",
+          "maxLength": 500
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "Optional caller-generated retry key. Reuse it with the same arguments to replay a successful request.",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "tripId",
+        "senderId",
+        "recipientId",
+        "currency",
+        "amountMinor",
+        "date"
+      ],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "settlement-void",
+    "description": "Voids an existing payment record and updates trip balances. The voided payment stays in the trip history. Confirm with the user before voiding a record.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tripId": {
+          "type": "string",
+          "description": "Trip ID from trip-list or a trip link."
+        },
+        "paymentId": {
+          "type": "string",
+          "description": "Payment ID from trip-open.expenseLedger.payments or settlement-record."
+        },
+        "confirmVoid": {
+          "type": "boolean",
+          "description": "Set to true after the user confirms voiding this payment record."
+        }
+      },
+      "required": ["tripId", "paymentId", "confirmVoid"],
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "trip-update-destinations",
+    "description": "Adds or edits destination stops within a trip. Use IDs from trip-open.destinations when editing. Order is determined by each stop’s start time. To swap stops, send both changes in one call. Send just the stops to add or edit. Adding stops requires Experimental features in Ikuyo account settings.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "tripId": {
+          "type": "string",
+          "description": "Trip ID from trip-list or a trip link."
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "description": "Optional caller-generated retry key. Reuse it with the same arguments to replay a successful request.",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "destinations": {
+          "type": "array",
+          "description": "Stops to add or edit. The trip’s original location and time zone apply before the first stop.",
+          "minItems": 1,
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Existing destination ID from trip-open. Omit to add a stop.",
+                "format": "uuid"
+              },
+              "name": {
+                "type": "string",
+                "description": "Name of the destination.",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "region": {
+                "type": "string",
+                "description": "Two-letter ISO country or region code.",
+                "minLength": 2,
+                "maxLength": 2
+              },
+              "timeZone": {
+                "type": "string",
+                "description": "IANA time zone for the destination, such as Asia/Tokyo."
+              },
+              "currency": {
+                "type": "string",
+                "description": "Three-letter ISO 4217 currency code used at the destination.",
+                "minLength": 3,
+                "maxLength": 3
+              },
+              "startsAt": {
+                "type": "string",
+                "description": "ISO date and time at which the destination starts. Include a UTC offset, for example 2027-05-12T10:00:00+09:00. The start must be strictly within the trip bounds.",
+                "format": "date-time"
+              }
+            },
+            "required": ["name", "region", "timeZone", "currency", "startsAt"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["tripId", "destinations"],
       "additionalProperties": false
     },
     "annotations": {

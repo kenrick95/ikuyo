@@ -259,6 +259,9 @@ class McpOAuthTest extends TestCase
         $expenseId = $expense['expenseId'];
         $this->assertSame('JPY', $this->callTool('expense-get', ['expenseId' => $expenseId], $token)['expense']['currency']);
 
+        $this->exerciseTripFinanceTools($tripId, $participant['id'], $token);
+        $this->exerciseDestinationTool($user, $tripId, $token);
+
         $comment = $this->callTool('comment-add', [
             'tripId' => $tripId, 'objectType' => 'trip', 'objectId' => $tripId, 'content' => 'Pack lightly',
         ], $token);
@@ -287,6 +290,8 @@ class McpOAuthTest extends TestCase
 
         $trip = Trip::query()->findOrFail($tripId);
         $trip->users()->updateExistingPivot($user->id, ['role' => 2]);
+        $this->callMcp('tools/call', ['name' => 'trip-participant-create', 'arguments' => ['tripId' => $tripId, 'name' => 'Forbidden edit']], $token)
+            ->assertOk()->assertJsonPath('result.isError', true);
         $this->callMcp('tools/call', ['name' => 'activity-create', 'arguments' => ['tripId' => $tripId, 'title' => 'Viewer edit']], $token)
             ->assertOk()->assertJsonPath('result.isError', true);
         $trip->update(['viewer_show_expenses' => false]);
@@ -330,6 +335,92 @@ class McpOAuthTest extends TestCase
         ])->assertBadRequest()->assertJsonPath('error', 'invalid_grant');
         Auth::forgetGuards();
         $this->callMcp('tools/call', ['name' => 'who_am_i'], $refreshed)->assertUnauthorized();
+    }
+
+    private function exerciseTripFinanceTools(string $tripId, string $recipientId, string $token): void
+    {
+        $personArgs = ['tripId' => $tripId, 'name' => 'Offline traveller', 'idempotencyKey' => 'offline-person'];
+        $person = $this->callTool('trip-participant-create', $personArgs, $token);
+        $senderId = $person['participantId'];
+        $replay = $this->callTool('trip-participant-create', $personArgs, $token);
+        $this->assertSame($senderId, $replay['participantId']);
+        $this->assertTrue($replay['idempotentReplay']);
+        $this->assertDatabaseHas('trip_people', ['id' => $senderId, 'trip_id' => $tripId, 'user_id' => null, 'is_participant' => true]);
+
+        $ledger = ['paidBy' => $recipientId, 'method' => 'equal', 'shares' => [
+            ['participantId' => $recipientId], ['participantId' => $senderId],
+        ]];
+        $original = $this->callTool('expense-create', [
+            'tripId' => $tripId, 'title' => 'Split dinner', 'amount' => 2000, 'ledger' => $ledger,
+        ], $token);
+        $refund = $this->callTool('expense-create', [
+            'tripId' => $tripId, 'title' => 'Dinner refund', 'amount' => 400,
+            'ledger' => [...$ledger, 'kind' => 'refund', 'refundOf' => $original['expenseId']],
+        ], $token);
+        $edited = $this->callTool('expense-update', [
+            'expenseId' => $refund['expenseId'], 'expectedRevision' => 1, 'amount' => 600, 'ledger' => $ledger,
+        ], $token)['expense'];
+        $this->assertSame('refund', $edited['ledger']['kind']);
+        $this->assertSame($original['expenseId'], $edited['ledger']['refundOf']);
+        $this->callMcp('tools/call', ['name' => 'expense-create', 'arguments' => [
+            'tripId' => $tripId, 'title' => 'Excess refund', 'amount' => 8000, 'ledger' => [...$ledger, 'refundOf' => $original['expenseId']],
+        ]], $token)->assertOk()->assertJsonPath('result.isError', true);
+
+        $paymentArgs = [
+            'tripId' => $tripId, 'senderId' => $senderId, 'recipientId' => $recipientId,
+            'currency' => 'JPY', 'amountMinor' => '700', 'paidCurrency' => 'SGD', 'paidAmountMinor' => '600',
+            'date' => '2026-11-02', 'idempotencyKey' => 'dinner-settlement',
+        ];
+        $payment = $this->callTool('settlement-record', $paymentArgs, $token);
+        $replay = $this->callTool('settlement-record', $paymentArgs, $token);
+        $this->assertSame($payment['paymentId'], $replay['paymentId']);
+        $this->assertTrue($replay['idempotentReplay']);
+        $this->assertDatabaseCount('expense_payments', 1);
+        $this->assertDatabaseHas('expense_payments', ['id' => $payment['paymentId'], 'paid_currency' => 'SGD', 'paid_amount_minor' => 600]);
+
+        $void = ['tripId' => $tripId, 'paymentId' => $payment['paymentId']];
+        $this->callMcp('tools/call', ['name' => 'settlement-void', 'arguments' => [...$void, 'confirmVoid' => false]], $token)
+            ->assertOk()->assertJsonPath('result.isError', true);
+        $this->assertDatabaseHas('expense_payments', ['id' => $payment['paymentId'], 'voided_at_ms' => null]);
+        $this->assertTrue($this->callTool('settlement-void', [...$void, 'confirmVoid' => true], $token)['ok']);
+
+        $balance = $this->callTool('trip-open', ['tripId' => $tripId], $token)['trip']['expenseLedger'];
+        $this->assertTrue($balance['payments'][0]['voided']);
+        $this->assertSame('-700', collect($balance['currencies'][0]['balances'])->firstWhere('participantId', $senderId)['amountMinor']);
+    }
+
+    private function exerciseDestinationTool(User $user, string $tripId, string $token): void
+    {
+        $osaka = ['name' => 'Osaka', 'region' => 'JP', 'timeZone' => 'Asia/Tokyo', 'currency' => 'JPY', 'startsAt' => '2026-11-01T16:00+09:00'];
+        $nara = [...$osaka, 'name' => 'Nara', 'startsAt' => '2026-11-02T01:00:00.125Z'];
+        $args = ['tripId' => $tripId, 'destinations' => [$nara, $osaka], 'idempotencyKey' => 'new-stops'];
+        $this->callMcp('tools/call', ['name' => 'trip-update-destinations', 'arguments' => $args], $token)
+            ->assertOk()->assertJsonPath('result.isError', true);
+
+        $user->update(['experimental_features' => true]);
+        $stops = $this->callTool('trip-update-destinations', $args, $token)['destinations'];
+        $this->assertSame(['Osaka', 'Nara'], array_column($stops, 'name'));
+        $this->assertSame('16:00', $stops[0]['startsAtTime']);
+        $this->assertSame('10:00', $stops[1]['startsAtTime']);
+        $this->assertSame(125, $stops[1]['startsAtMs'] % 1000);
+        $replay = $this->callTool('trip-update-destinations', $args, $token);
+        $this->assertSame($stops, $replay['destinations']);
+        $this->assertTrue($replay['idempotentReplay']);
+
+        $user->update(['experimental_features' => false]);
+        $reordered = $this->callTool('trip-update-destinations', [
+            'tripId' => $tripId, 'destinations' => [
+                [...$osaka, 'id' => $stops[0]['id'], 'startsAt' => $nara['startsAt']],
+                [...$nara, 'id' => $stops[1]['id'], 'startsAt' => $osaka['startsAt']],
+            ],
+        ], $token)['destinations'];
+        $this->assertSame(array_reverse(array_column($stops, 'id')), array_column($reordered, 'id'));
+        $this->assertSame(['Nara', 'Osaka'], array_column($reordered, 'name'));
+
+        $renamed = $this->callTool('trip-update-destinations', [
+            'tripId' => $tripId, 'destinations' => [[...$nara, 'id' => $stops[1]['id'], 'name' => 'Nara Park', 'startsAt' => $osaka['startsAt']]],
+        ], $token)['destinations'];
+        $this->assertSame(['Nara Park', 'Osaka'], array_column($renamed, 'name'));
     }
 
     private function callTool(string $name, array $input, string $token): array
