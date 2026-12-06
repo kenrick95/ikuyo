@@ -14,12 +14,15 @@ import { toFormat } from '../../common/dateTime/temporalFormatter';
 import { useParseTextIntoNodes } from '../../common/text/parseTextIntoNodes';
 import type { DialogContentProps } from '../../Dialog/DialogRoute';
 import { useDeepBoundStore } from '../../data/store';
+import { EMPTY_TRIP_PEOPLE } from '../../Trip/people/types';
 import { canModifyTripContent } from '../../Trip/permissions';
 import { useTrip } from '../../Trip/store/hooks';
 import type { TripSliceAccommodation } from '../../Trip/store/types';
+import { accommodationDates } from '../roomPlan';
 import s from './AccommodationDialog.module.css';
 import { AccommodationMap } from './AccommodationDialogMap';
 import { AccommodationDialogMode } from './AccommodationDialogMode';
+import { RoomPlanSummary } from './RoomPlanSummary';
 
 export function AccommodationDialogContentView({
   data: accommodation,
@@ -30,24 +33,26 @@ export function AccommodationDialogContentView({
   loading,
 }: DialogContentProps<TripSliceAccommodation>) {
   const { trip } = useTrip(accommodation?.tripId);
-  const accommodationCheckInStr =
-    accommodation && trip
-      ? `${toFormat(
-          'd LLLL yyyy HH:mm',
-          Temporal.Instant.fromEpochMilliseconds(
-            accommodation.timestampCheckIn,
-          ).toZonedDateTimeISO(accommodation.timeZoneCheckIn ?? trip.timeZone),
-        )} (${accommodation.timeZoneCheckIn ?? trip.timeZone})`
+  const checkInZone = accommodation?.timeZoneCheckIn ?? trip?.timeZone;
+  const checkOutZone = accommodation?.timeZoneCheckOut ?? trip?.timeZone;
+  const checkIn =
+    accommodation && checkInZone
+      ? Temporal.Instant.fromEpochMilliseconds(
+          accommodation.timestampCheckIn,
+        ).toZonedDateTimeISO(checkInZone)
       : undefined;
-  const accommodationCheckOutStr =
-    accommodation && trip
-      ? `${toFormat(
-          'd LLLL yyyy HH:mm',
-          Temporal.Instant.fromEpochMilliseconds(
-            accommodation.timestampCheckOut,
-          ).toZonedDateTimeISO(accommodation.timeZoneCheckOut ?? trip.timeZone),
-        )} (${accommodation.timeZoneCheckOut ?? trip.timeZone})`
+  const checkOut =
+    accommodation && checkOutZone
+      ? Temporal.Instant.fromEpochMilliseconds(
+          accommodation.timestampCheckOut,
+        ).toZonedDateTimeISO(checkOutZone)
       : undefined;
+  const accommodationCheckInStr = checkIn
+    ? `${toFormat('d LLLL yyyy HH:mm', checkIn)} (${checkInZone})`
+    : undefined;
+  const accommodationCheckOutStr = checkOut
+    ? `${toFormat('d LLLL yyyy HH:mm', checkOut)} (${checkOutZone})`
+    : undefined;
   const notes = useParseTextIntoNodes(accommodation?.notes);
   const currentUser = useDeepBoundStore((state) => state.currentUser);
   const userCanEditOrDelete = canModifyTripContent(trip);
@@ -127,6 +132,16 @@ export function AccommodationDialogContentView({
               <Skeleton>2 January 2025 11:00</Skeleton>
             )}
           </Text>
+          {(trip?.isCurrentUserTripMember || trip?.adminAccess) &&
+            checkIn &&
+            checkOut &&
+            !!accommodation?.roomPlan?.length && (
+              <RoomPlanSummary
+                rooms={accommodation.roomPlan}
+                people={trip.people ?? EMPTY_TRIP_PEOPLE}
+                dates={accommodationDates(checkIn, checkOut)}
+              />
+            )}
 
           {accommodation?.address ? (
             <>

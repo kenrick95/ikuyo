@@ -145,6 +145,7 @@ export function AccommodationNewDialog({
         <AccommodationForm
           mode={AccommodationFormMode.New}
           tripId={trip.id}
+          people={trip.people}
           destinations={destinations}
           prefilledSlotInstant={prefilledSlotInstant}
           tripTimeZone={trip.timeZone}

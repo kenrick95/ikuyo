@@ -12,19 +12,25 @@ import { DateTimePicker } from '../../common/DatePicker2/DateTimePicker';
 import { DateTimePickerMode } from '../../common/DatePicker2/DateTimePickerMode';
 import { TimeZoneSelect } from '../../common/TimeZoneSelect/TimeZoneSelect';
 import { dangerToken } from '../../common/ui';
+import { ApiError } from '../../data/apiClient';
 import { useBoundStore } from '../../data/store';
 import {
   DestinationPicker,
   useDestinationDefaults,
 } from '../../Trip/destinations/DestinationDefaults';
 import type { DestinationItinerary } from '../../Trip/destinations/destinations';
+import { EMPTY_TRIP_PEOPLE, type TripPerson } from '../../Trip/people/types';
 import { AccommodationMap } from '../AccommodationDialog/AccommodationDialogMap';
 import { dbAddAccommodation, dbUpdateAccommodation } from '../db';
+import { type AccommodationRoom, accommodationDates } from '../roomPlan';
 import { geocodingRequest } from './AccommodationFormGeocoding';
 import {
   AccommodationFormMode,
   type AccommodationFormModeType,
 } from './AccommodationFormMode';
+import { RoomPlanFields } from './RoomPlanFields';
+
+const EMPTY_ROOM_PLAN: AccommodationRoom[] = [];
 
 interface LocationCoordinateState {
   enabled: boolean;
@@ -84,6 +90,8 @@ export function AccommodationForm({
   tripId,
   destinations,
   prefilledSlotInstant,
+  people = EMPTY_TRIP_PEOPLE,
+  accommodationRoomPlan = EMPTY_ROOM_PLAN,
 
   tripTimeZone,
   tripStartDateTime,
@@ -108,6 +116,8 @@ export function AccommodationForm({
 
   tripId?: string;
   accommodationId?: string;
+  people?: TripPerson[];
+  accommodationRoomPlan?: AccommodationRoom[];
 
   tripTimeZone: string;
   tripStartDateTime: Temporal.PlainDate | undefined;
@@ -143,6 +153,9 @@ export function AccommodationForm({
   const resetToast = useBoundStore((state) => state.resetToast);
 
   const [errorMessage, setErrorMessage] = useState('');
+  const [isSaving, setIsSaving] = useState(false);
+  // Undefined means the room plan hasn't been edited in this form.
+  const [draftRoomPlan, setDraftRoomPlan] = useState<AccommodationRoom[]>();
   const [checkInDateTime, setCheckInDateTime] = useState<
     Temporal.PlainDateTime | undefined
   >(accommodationCheckInDateTime);
@@ -176,6 +189,13 @@ export function AccommodationForm({
     manualCheckOutZone || !destinations ? initialCheckOutZone : checkInTimeZone;
 
   const propertyRegion = defaults.selected?.region ?? tripRegion;
+  const roomDates =
+    checkInDateTime && checkOutDateTime
+      ? accommodationDates(
+          checkInDateTime.toZonedDateTime(checkInTimeZone),
+          checkOutDateTime.toZonedDateTime(checkOutTimeZone),
+        )
+      : undefined;
 
   // Handlers for date changes
   const handleCheckInDateChange = useCallback(
@@ -360,6 +380,7 @@ export function AccommodationForm({
           timeZoneCheckOut: checkOutTimeZone,
           phoneNumber,
           notes,
+          ...(draftRoomPlan && { roomPlan: draftRoomPlan }),
           locationLat: coordinateState.enabled ? coordinateState.lat : null,
           locationLng: coordinateState.enabled ? coordinateState.lng : null,
           locationZoom: coordinateState.enabled ? coordinateState.zoom : null,
@@ -394,6 +415,7 @@ export function AccommodationForm({
             timeZoneCheckOut: checkOutTimeZone,
             phoneNumber,
             notes,
+            ...(draftRoomPlan && { roomPlan: draftRoomPlan }),
             locationLat: coordinateState.enabled ? coordinateState.lat : null,
             locationLng: coordinateState.enabled ? coordinateState.lng : null,
             locationZoom: coordinateState.enabled ? coordinateState.zoom : null,
@@ -441,6 +463,7 @@ export function AccommodationForm({
     checkOutDateTime,
     checkInTimeZone,
     checkOutTimeZone,
+    draftRoomPlan,
   ]);
 
   const handleTimeZoneCheckInChange = useCallback((newTimeZone: string) => {
@@ -464,13 +487,24 @@ export function AccommodationForm({
   }, []);
 
   const onFormSubmit = useCallback(
-    (event: SubmitEvent<HTMLFormElement>) => {
+    async (event: SubmitEvent<HTMLFormElement>) => {
       event.preventDefault();
+      if (isSaving) return;
       if (!manualCheckInZone && !defaults.validate()) return;
-      const elForm = event.currentTarget;
-      void handleSubmit()(elForm);
+      setIsSaving(true);
+      try {
+        await handleSubmit()(event.currentTarget);
+      } catch (error) {
+        setErrorMessage(
+          error instanceof ApiError && error.status === 422
+            ? error.message
+            : 'Could not save the accommodation. Try again.',
+        );
+      } finally {
+        setIsSaving(false);
+      }
     },
-    [handleSubmit, manualCheckInZone, defaults.validate],
+    [handleSubmit, manualCheckInZone, defaults.validate, isSaving],
   );
 
   return (
@@ -591,6 +625,15 @@ export function AccommodationForm({
           min={tripStartDateTime}
           max={tripEndDateTime}
         />
+        <RoomPlanFields
+          rooms={draftRoomPlan ?? accommodationRoomPlan}
+          people={people}
+          dates={roomDates}
+          onChange={(rooms) => {
+            setDraftRoomPlan(rooms);
+            setErrorMessage('');
+          }}
+        />
         <Text as="label" htmlFor={idPhoneNumber}>
           Phone number
         </Text>
@@ -613,7 +656,7 @@ export function AccommodationForm({
         />
       </Flex>
       <Flex mt="5" justify="end">
-        <Text color={dangerToken} size="2">
+        <Text color={dangerToken} size="2" role="status">
           {errorMessage}&nbsp;
         </Text>
       </Flex>
@@ -623,11 +666,12 @@ export function AccommodationForm({
           size="2"
           variant="soft"
           color="gray"
+          disabled={isSaving}
           onClick={onFormCancel}
         >
           Cancel
         </Button>
-        <Button type="submit" size="2" variant="solid">
+        <Button type="submit" size="2" variant="solid" loading={isSaving}>
           Save
         </Button>
       </Flex>

@@ -1,4 +1,5 @@
 import type { DbAccommodationWithTrip } from '../../Accommodation/db';
+import type { AccommodationRoom } from '../../Accommodation/roomPlan';
 import type { DbActivity } from '../../Activity/db';
 import type { DbCommentGroupObjectType } from '../../Comment/db';
 import type { DbExpense } from '../../Expense/db';
@@ -180,6 +181,7 @@ export type DbTripQueryReturnType = {
     locationZoom?: number | null | undefined;
     timeZoneCheckIn?: string | null | undefined;
     timeZoneCheckOut?: string | null | undefined;
+    roomPlan?: AccommodationRoom[];
   }[];
   activity: {
     id: string;

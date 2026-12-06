@@ -14,6 +14,7 @@ use App\Models\CommentGroupObject;
 use App\Models\Expense;
 use App\Models\MacroPlan;
 use App\Models\Trip;
+use App\Services\AccommodationRoomPlan;
 use App\Services\ExpenseLedgerService;
 use App\Services\TripAccessService;
 use Illuminate\Http\JsonResponse;
@@ -151,10 +152,8 @@ class ContentController extends Controller
         if ($record instanceof Expense) {
             return response()->json(app(ExpenseLedgerService::class)->write($request, $trip, $record));
         }
-        $record->fill($this->mapFields($request->except(['id', 'trip_id', 'created_at_ms', 'updated_at_ms'])));
-        $record->save();
 
-        return response()->json($record->fresh());
+        return $this->saveUpdate($request, $trip, $record);
     }
 
     public function byIdDestroy(Request $request, string $entity, string $entityId, TripAccessService $access): JsonResponse
@@ -201,7 +200,12 @@ class ContentController extends Controller
             return response()->json([]);
         }
 
-        return response()->json($trip->{self::RELATIONS[$entity]}()->get());
+        $records = $trip->{self::RELATIONS[$entity]}()->get();
+        if ($entity === 'accommodations' && ($role !== null || $request->user()?->isAdmin())) {
+            $records->makeVisible('room_plan');
+        }
+
+        return response()->json($records);
     }
 
     public function store(Request $request, Trip $trip, string $entity): JsonResponse
@@ -214,13 +218,18 @@ class ContentController extends Controller
             $this->validateActivityPlanning($request, $trip);
         }
         $request->validate(['id' => ['nullable', 'string', 'max:40']]);
-        $data = $this->mapFields($request->except(['trip_id', 'created_at_ms', 'updated_at_ms']));
-        unset($data['id']);
+        $data = $this->contentFields($request);
         $record = new $model($data);
         // Optional client-supplied id (matches the frontend's optimistic insert);
         // falls back to a server-generated id otherwise.
         $record->id = $request->input('id') ?: (string) Str::uuid();
         $record->trip_id = $trip->id;
+        if ($record instanceof Accommodation) {
+            AccommodationRoomPlan::apply($request, $trip, $record);
+            DB::transaction(fn () => $record->save());
+
+            return response()->json($record->fresh()?->makeVisible('room_plan'), 201);
+        }
         $record->save();
 
         return response()->json($record->fresh(), 201);
@@ -235,10 +244,8 @@ class ContentController extends Controller
         if ($record instanceof Expense) {
             return response()->json(app(ExpenseLedgerService::class)->write($request, $trip, $record));
         }
-        $record->fill($this->mapFields($request->except(['id', 'trip_id', 'created_at_ms', 'updated_at_ms'])));
-        $record->save();
 
-        return response()->json($record->fresh());
+        return $this->saveUpdate($request, $trip, $record);
     }
 
     public function destroy(Request $request, Trip $trip, string $entity, string $entityId): JsonResponse
@@ -287,6 +294,33 @@ class ContentController extends Controller
         $group->comments()->delete();
         $object->delete();
         $group->delete();
+    }
+
+    private function saveUpdate(Request $request, Trip $trip, Activity|Accommodation|MacroPlan $record): JsonResponse
+    {
+        $data = $this->contentFields($request);
+        if ($record instanceof Accommodation) {
+            return DB::transaction(function () use ($request, $trip, $record, $data): JsonResponse {
+                // Validate against the latest dates and assignments before saving either.
+                $current = $record->newQuery()->whereKey($record->id)->lockForUpdate()->firstOrFail();
+                $current->fill($data);
+                AccommodationRoomPlan::apply($request, $trip, $current);
+                $current->save();
+
+                return response()->json($current->fresh()?->makeVisible('room_plan'));
+            });
+        }
+
+        $record->fill($data);
+        $record->save();
+
+        return response()->json($record->fresh());
+    }
+
+    /** @return array<string, mixed> */
+    private function contentFields(Request $request): array
+    {
+        return $this->mapFields($request->except(['id', 'trip_id', 'created_at_ms', 'updated_at_ms', 'roomPlan', 'room_plan']));
     }
 
     private function mapFields(array $data): array

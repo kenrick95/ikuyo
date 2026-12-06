@@ -9,6 +9,7 @@ import {
 import { useBoundStore } from '../data/store';
 import type { DbTrip, DbTripWithAccommodation } from '../Trip/db';
 import type { TripSliceAccommodation } from '../Trip/store/types';
+import type { AccommodationRoom } from './roomPlan';
 
 export type DbAccommodationWithTrip = Omit<DbAccommodation, 'trip'> & {
   trip: DbTripWithAccommodation;
@@ -30,6 +31,7 @@ export type DbAccommodation = {
 
   phoneNumber: string;
   notes: string;
+  roomPlan?: AccommodationRoom[];
 
   locationLat: number | null | undefined;
   locationLng: number | null | undefined;

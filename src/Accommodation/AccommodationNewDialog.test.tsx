@@ -1,5 +1,11 @@
 import { Theme } from '@radix-ui/themes';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { useBoundStore } from '../data/store';
@@ -151,6 +157,75 @@ test('opens a new accommodation prefilled from a timetable day', () => {
   expect(
     screen.getByRole('button', { name: /^Accommodation check in time:/ }),
   ).toHaveTextContent('4 November 2026');
+});
+
+test('assigns a guest for part of a stay and saves their local dates', async () => {
+  const user = userEvent.setup();
+  render(
+    <Theme>
+      <AccommodationNewDialog
+        trip={{
+          ...trip,
+          people: [
+            {
+              id: 'maya',
+              name: 'Maya',
+              userId: null,
+              handle: null,
+              hasAccount: false,
+              accountType: null,
+              isParticipant: false,
+              accessRole: null,
+            },
+          ],
+        }}
+      />
+    </Theme>,
+  );
+  await user.type(
+    screen.getByRole('textbox', { name: /Accommodation name/ }),
+    'Cabin',
+  );
+  await user.click(screen.getByRole('button', { name: 'Add room' }));
+  const roomName = screen.getByRole('textbox', { name: /Room name/ });
+  expect(roomName).toHaveFocus();
+  await user.type(roomName, 'Loft');
+  await user.type(screen.getByRole('spinbutton', { name: /Capacity/ }), '1');
+  await user.selectOptions(
+    screen.getByRole('combobox', { name: 'Guest to add' }),
+    'maya',
+  );
+  await user.click(screen.getByRole('button', { name: 'Add guest' }));
+  expect(screen.getByText('Full stay')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Set guest dates' }));
+  fireEvent.change(screen.getByLabelText('Maya check-in'), {
+    target: { value: '2026-11-03' },
+  });
+  fireEvent.change(screen.getByLabelText('Maya checkout'), {
+    target: { value: '2026-11-04' },
+  });
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(dbAddAccommodation).toHaveBeenCalledOnce());
+  expect(dbAddAccommodation).toHaveBeenCalledWith(
+    expect.objectContaining({
+      roomPlan: [
+        {
+          id: expect.any(String),
+          name: 'Loft',
+          capacity: 1,
+          assignments: [
+            {
+              id: expect.any(String),
+              personId: 'maya',
+              checkIn: '2026-11-03',
+              checkOut: '2026-11-04',
+            },
+          ],
+        },
+      ],
+    }),
+    { tripId: trip.id },
+  );
 });
 
 test.each([

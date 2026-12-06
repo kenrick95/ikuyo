@@ -35,13 +35,18 @@ class TripPeopleService
         return $id;
     }
 
-    /** @return list<array<string, mixed>> */
-    public function snapshot(Trip $trip, bool $includeAccounts = false, bool $includeNonParticipants = true): array
+    /**
+     * @param  list<string>  $lodgingPeople
+     * @return list<array<string, mixed>>
+     */
+    public function snapshot(Trip $trip, bool $includeAccounts = false, bool $includeNonParticipants = true, array $lodgingPeople = []): array
     {
         return DB::table('trip_people as p')->leftJoin('users as u', 'p.user_id', '=', 'u.id')
             ->leftJoin('trip_user as m', fn ($join) => $join->on('m.trip_id', '=', 'p.trip_id')->on('m.user_id', '=', 'p.user_id'))
             ->where('p.trip_id', $trip->id)
-            ->when(! $includeNonParticipants, fn ($q) => $q->where('p.is_participant', true)->whereNull('p.archived_at_ms'))
+            ->when(! $includeNonParticipants, fn ($q) => $q->where(fn ($visible) => $visible
+                ->where(fn ($participants) => $participants->where('p.is_participant', true)->whereNull('p.archived_at_ms'))
+                ->orWhereIn('p.id', $lodgingPeople)))
             ->orderBy('p.created_at_ms')->orderBy('p.id')
             ->get(['p.id', 'p.name', 'p.user_id', 'p.is_participant', 'p.archived_at_ms', 'u.handle', 'u.email', 'u.deleted_at', 'm.role'])->map(function ($p) use ($includeAccounts): array {
                 $linked = $p->user_id !== null && $p->deleted_at === null;
