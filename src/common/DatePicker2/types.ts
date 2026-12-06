@@ -26,8 +26,6 @@ export type DatePickerState = {
   focusedDate: Temporal.PlainDate;
   selectedDate: Temporal.PlainDate | undefined;
   hoveredDate: Temporal.PlainDate | undefined;
-  min: Temporal.PlainDate | undefined;
-  max: Temporal.PlainDate | undefined;
   focusedHour: number | undefined;
   focusedMinute: number | undefined;
   selectedHour: number | undefined;

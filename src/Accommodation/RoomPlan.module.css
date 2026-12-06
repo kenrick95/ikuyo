@@ -31,14 +31,45 @@
 }
 
 .roomSummary {
-  border-block-start: 1px solid var(--gray-a6);
+  background: var(--gray-a2);
+  border: 1px solid var(--gray-a6);
+  border-radius: var(--radius-3);
   overflow-wrap: anywhere;
-  padding-block-start: var(--space-3);
+  padding: var(--space-3);
 }
 
-.roomSummary ul {
+.bookingList {
   margin: 0;
-  padding-inline-start: var(--space-5);
+  padding: 0;
+}
+
+.booking::marker {
+  content: "";
+}
+
+.booking + .booking {
+  margin-block-start: var(--space-2);
+}
+
+.nightTrack {
+  background-color: var(--gray-a4);
+  background-image: linear-gradient(
+    to right,
+    var(--gray-a6) 1px,
+    transparent 1px
+  );
+  block-size: var(--space-2);
+  border-radius: var(--radius-1);
+  margin-block-start: var(--space-1);
+  overflow: hidden;
+  position: relative;
+}
+
+.nightBar {
+  background: var(--accent-9);
+  border-radius: var(--radius-1);
+  inset-block: 0;
+  position: absolute;
 }
 
 @media (pointer: coarse) {

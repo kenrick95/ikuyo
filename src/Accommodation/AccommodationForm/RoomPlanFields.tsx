@@ -9,6 +9,8 @@ import {
   useMemo,
   useRef,
 } from 'react';
+import { DateTimePicker } from '../../common/DatePicker2/DateTimePicker';
+import { DateTimePickerMode } from '../../common/DatePicker2/DateTimePickerMode';
 import { id } from '../../data/id';
 import { TripPeopleDialog } from '../../Trip/people/TripPeopleDialog';
 import { EMPTY_TRIP_PEOPLE, type TripPerson } from '../../Trip/people/types';
@@ -275,11 +277,25 @@ const AssignmentFields = memo(function AssignmentFields({
   dates?: AccommodationDates;
   dispatch: Dispatch<RoomPlanAction>;
 }) {
-  const arrivalId = useId();
-  const departureId = useId();
   const dateFieldsId = useId();
   const assignmentId = assignment.id;
   const partialStay = assignment.checkIn != null || assignment.checkOut != null;
+  const canSetGuestDates =
+    dates && Temporal.PlainDate.compare(dates.checkIn, dates.checkOut) < 0;
+  const arrival = useMemo(
+    () =>
+      assignment.checkIn
+        ? Temporal.PlainDate.from(assignment.checkIn)
+        : undefined,
+    [assignment.checkIn],
+  );
+  const departure = useMemo(
+    () =>
+      assignment.checkOut
+        ? Temporal.PlainDate.from(assignment.checkOut)
+        : undefined,
+    [assignment.checkOut],
+  );
   const toggleDates = useCallback(() => {
     dispatch({
       type: 'guest.update',
@@ -297,23 +313,23 @@ const AssignmentFields = memo(function AssignmentFields({
     dispatch({ type: 'guest.remove', roomId, assignmentId });
   }, [dispatch, roomId, assignmentId]);
   const changeArrival = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
+    (date: Temporal.PlainDate | Temporal.PlainDateTime | undefined) => {
       dispatch({
         type: 'guest.update',
         roomId,
         assignmentId,
-        dates: { checkIn: event.currentTarget.value },
+        dates: { checkIn: date?.toString() ?? '' },
       });
     },
     [dispatch, roomId, assignmentId],
   );
   const changeDeparture = useCallback(
-    (event: ChangeEvent<HTMLInputElement>) => {
+    (date: Temporal.PlainDate | Temporal.PlainDateTime | undefined) => {
       dispatch({
         type: 'guest.update',
         roomId,
         assignmentId,
-        dates: { checkOut: event.currentTarget.value },
+        dates: { checkOut: date?.toString() ?? '' },
       });
     },
     [dispatch, roomId, assignmentId],
@@ -331,6 +347,7 @@ const AssignmentFields = memo(function AssignmentFields({
             variant="ghost"
             aria-expanded={partialStay}
             aria-controls={partialStay ? dateFieldsId : undefined}
+            disabled={!partialStay && !canSetGuestDates}
             onClick={toggleDates}
           >
             {partialStay ? 'Use full stay' : 'Set guest dates'}
@@ -350,33 +367,30 @@ const AssignmentFields = memo(function AssignmentFields({
         <Flex
           id={dateFieldsId}
           gap="3"
+          wrap="wrap"
           direction={{ initial: 'column', xs: 'row' }}
         >
           <Flex direction="column" gap="1">
-            <Text as="label" htmlFor={arrivalId} size="2">
-              {name} check-in
-            </Text>
-            <TextField.Root
-              id={arrivalId}
-              type="date"
+            <Text size="2">{name} check-in</Text>
+            <DateTimePicker
+              mode={DateTimePickerMode.Date}
+              aria-label={`${name} check-in`}
               required
-              min={dates?.checkIn.toString()}
-              max={dates?.checkOut.subtract({ days: 1 }).toString()}
-              value={assignment.checkIn ?? ''}
+              min={dates?.checkIn}
+              max={dates?.checkOut.subtract({ days: 1 })}
+              value={arrival}
               onChange={changeArrival}
             />
           </Flex>
           <Flex direction="column" gap="1">
-            <Text as="label" htmlFor={departureId} size="2">
-              {name} checkout
-            </Text>
-            <TextField.Root
-              id={departureId}
-              type="date"
+            <Text size="2">{name} checkout</Text>
+            <DateTimePicker
+              mode={DateTimePickerMode.Date}
+              aria-label={`${name} checkout`}
               required
-              min={dates?.checkIn.add({ days: 1 }).toString()}
-              max={dates?.checkOut.toString()}
-              value={assignment.checkOut ?? ''}
+              min={dates?.checkIn.add({ days: 1 })}
+              max={dates?.checkOut}
+              value={departure}
               onChange={changeDeparture}
             />
           </Flex>

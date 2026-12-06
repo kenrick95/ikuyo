@@ -1,12 +1,10 @@
 import { Theme } from '@radix-ui/themes';
-import { fireEvent, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { render, screen, within } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import type { TripPerson } from '../../Trip/people/types';
 import { RoomPlanSummary } from './RoomPlanSummary';
 
-test('shows only the occupants sleeping in a room on the selected night', async () => {
-  const user = userEvent.setup();
+test('shows the full room schedule with checkout excluded from occupied nights', () => {
   const people: TripPerson[] = ['Maya', 'Sam'].map((name) => ({
     id: name.toLowerCase(),
     name,
@@ -52,12 +50,8 @@ test('shows only the occupants sleeping in a room on the selected night', async 
   expect(screen.getByText('Maya')).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'Room 1' })).toBeInTheDocument();
   expect(screen.getByText('Sam')).toBeInTheDocument();
-  fireEvent.change(screen.getByLabelText('Filter by night'), {
-    target: { value: '2026-06-14' },
-  });
-  expect(screen.queryByText('Maya')).not.toBeInTheDocument();
-  expect(screen.getByText('Sam')).toBeInTheDocument();
-  expect(screen.getByText('1 / 1 guests')).toBeInTheDocument();
-  await user.click(screen.getByRole('button', { name: 'Show all nights' }));
-  expect(screen.getByText('Maya')).toBeInTheDocument();
+  expect(screen.getByText('Sleeps 1')).toBeInTheDocument();
+  const [firstGuest, secondGuest] = screen.getAllByRole('listitem');
+  expect(within(firstGuest).getByText('Jun 12 – Jun 13')).toBeInTheDocument();
+  expect(within(secondGuest).getByText('Jun 14')).toBeInTheDocument();
 });

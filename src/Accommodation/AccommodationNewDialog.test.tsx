@@ -1,11 +1,5 @@
 import { Theme } from '@radix-ui/themes';
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { useBoundStore } from '../data/store';
@@ -198,12 +192,15 @@ test('assigns a guest for part of a stay and saves their local dates', async () 
   await user.click(screen.getByRole('button', { name: 'Add guest' }));
   expect(screen.getByText('Full stay')).toBeInTheDocument();
   await user.click(screen.getByRole('button', { name: 'Set guest dates' }));
-  fireEvent.change(screen.getByLabelText('Maya check-in'), {
-    target: { value: '2026-11-03' },
-  });
-  fireEvent.change(screen.getByLabelText('Maya checkout'), {
-    target: { value: '2026-11-04' },
-  });
+  await user.click(screen.getByRole('button', { name: /^Maya check-in:/ }));
+  expect(
+    screen.getByRole('gridcell', { name: 'November 6, 2026' }),
+  ).toBeDisabled();
+  await user.click(screen.getByRole('gridcell', { name: 'November 3, 2026' }));
+  await user.click(screen.getByRole('button', { name: 'OK' }));
+  await user.click(screen.getByRole('button', { name: /^Maya checkout:/ }));
+  await user.click(screen.getByRole('gridcell', { name: 'November 4, 2026' }));
+  await user.click(screen.getByRole('button', { name: 'OK' }));
   await user.click(screen.getByRole('button', { name: 'Save' }));
   await waitFor(() => expect(dbAddAccommodation).toHaveBeenCalledOnce());
   expect(dbAddAccommodation).toHaveBeenCalledWith(
