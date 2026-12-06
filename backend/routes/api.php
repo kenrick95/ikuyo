@@ -83,6 +83,8 @@ Route::middleware(['web', 'trip.lifecycle', 'admin.audit'])->group(function (): 
 
     Route::put('/trips/{trip}', [TripController::class, 'update'])
         ->middleware(['auth', 'trip.access:edit', 'trip.writable']);
+    Route::patch('/trips/{trip}/destinations', [TripController::class, 'updateDestinations'])
+        ->middleware(['auth', 'trip.access:edit', 'trip.writable']);
     Route::post('/trips/{trip}/duplicate', [TripController::class, 'duplicate'])
         ->middleware(['auth', 'trip.access:edit', 'trip.writable']);
     Route::patch('/trips/{trip}/archive', [TripController::class, 'archive'])

@@ -38,6 +38,35 @@ class ToolFields
      * @param  array<string, mixed>  $input
      * @return array<string, mixed>
      */
+    public function destination(array $input): array
+    {
+        $zone = $input['timeZone'];
+        abort_unless(in_array($zone, DateTimeZone::listIdentifiers(DateTimeZone::ALL_WITH_BC), true), 422, 'Use a valid IANA time zone.');
+        $value = $input['startsAt'];
+        abort_unless(preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/Di', $value), 422, 'Use an ISO date and time with a UTC offset for the destination start.');
+        try {
+            $date = new DateTimeImmutable($value);
+        } catch (Exception) {
+            abort(422, 'Use a valid destination start date and time.');
+        }
+        abort_unless(DateTimeImmutable::getLastErrors() === false, 422, 'Use a valid destination start date and time.');
+        $local = $date->setTimezone(new DateTimeZone($zone));
+
+        return [
+            ...Arr::only($input, ['id', 'name', 'timeZone']),
+            'region' => strtoupper($input['region']),
+            'currency' => strtoupper($input['currency']),
+            'startsOn' => $local->format('Y-m-d'),
+            'startsAtTime' => $local->format('H:i'),
+            'startOffset' => $local->format('P'),
+            'startsAtMs' => (int) $date->format('Uv'),
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     * @return array<string, mixed>
+     */
     public function member(array $input): array
     {
         $input['email'] = strtolower(trim($input['email']));
@@ -186,6 +215,15 @@ class ToolFields
         if ($existing === []) {
             $input += ['currency' => $trip['currency'], 'description' => '', 'timestampIncurred' => now()->getTimestampMs()];
             $input['ledger'] = ($input['ledger'] ?? []) + ['paidBy' => 'me', 'method' => null, 'shares' => []];
+        }
+        if (isset($input['ledger'])) {
+            if (isset($input['ledger']['refundOf'])) {
+                $input['ledger'] += ['kind' => 'refund'];
+                abort_unless($input['ledger']['kind'] === 'refund', 422, 'Use kind refund when linking an original expense.');
+            }
+            if (($existing['ledger']['kind'] ?? null) === 'refund' && ($input['ledger']['kind'] ?? 'refund') === 'refund') {
+                $input['ledger'] += Arr::only($existing['ledger'], ['kind', 'refundOf']);
+            }
         }
         abort_if(isset($input['currencyConversionFactor']) !== isset($input['amountInOriginCurrency']), 422, 'Supply both expense conversion values.');
         if ($existing === [] && ! isset($input['currencyConversionFactor']) && $input['currency'] === $trip['originCurrency']) {
