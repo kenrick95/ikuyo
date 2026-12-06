@@ -64,7 +64,15 @@ export function mapApiTrip(trip: ApiTrip): DbTripQueryReturnType {
     ...map(trip),
     destinations: trip.destinations ?? [],
     activity: (trip.activity ?? trip.activities ?? []).map(map),
-    accommodation: (trip.accommodation ?? trip.accommodations ?? []).map(map),
+    accommodation: (trip.accommodation ?? trip.accommodations ?? []).map(
+      (row: ApiTrip) => {
+        const { room_plan, ...fields } = row;
+        return {
+          ...map(fields),
+          roomPlan: row.roomPlan ?? room_plan ?? undefined,
+        };
+      },
+    ),
     macroplan: (trip.macroplan ?? trip.macroplans ?? []).map(map),
     expense: (trip.expense ?? trip.expenses ?? []).map(map),
     taskList: (trip.taskList ?? trip.taskLists ?? []).map((list: ApiTrip) => ({

@@ -125,8 +125,6 @@ function DateTimePickerInner(
       selectedDate: valueDate,
       hoveredDate: undefined,
       ...ret,
-      min: props.min,
-      max: props.max,
     };
   });
 
@@ -337,8 +335,8 @@ function DateTimePickerInner(
                 onFocusDay={handleFocusDay}
                 onSelectDay={handleSelectDay}
                 onHoverDay={handleHoverDay}
-                max={state.max}
-                min={state.min}
+                max={props.max}
+                min={props.min}
                 disabled={props.disabled}
                 onLiveAnnouncement={setLiveMessage}
               />

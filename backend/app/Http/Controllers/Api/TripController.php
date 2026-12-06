@@ -403,8 +403,12 @@ class TripController extends Controller
     private function copyAccommodation(Accommodation $item, Trip $trip, int $newStartMs): array
     {
         $row = $item->only(['name', 'address', 'phone_number', 'notes', 'tz_check_in', 'tz_check_out', 'location_lat', 'location_lng', 'location_zoom']);
+        $row['id'] = (string) Str::uuid();
         $row['check_in_ms'] = $this->shiftCalendarDays((int) $item->check_in_ms, (int) $trip->timestamp_start_ms, $newStartMs, (string) ($item->tz_check_in ?? $trip->timezone));
         $row['check_out_ms'] = $this->shiftCalendarDays((int) $item->check_out_ms, (int) $trip->timestamp_start_ms, $newStartMs, (string) ($item->tz_check_out ?? $trip->timezone));
+        $row['room_plan'] = $item->room_plan === null
+            ? null
+            : array_map(fn (array $room): array => [...$room, 'assignments' => []], $item->room_plan);
 
         return $row;
     }
@@ -440,6 +444,21 @@ class TripController extends Controller
         $showExpenses = $admin || ($isPublicVisitor ? $trip->public_show_expenses !== false : ($role !== 2 || $trip->viewer_show_expenses !== false));
         $showTasks = $admin || ($isPublicVisitor ? $trip->public_show_tasks !== false : ($role !== 2 || $trip->viewer_show_tasks !== false));
         $showComments = $admin || ($isPublicVisitor ? $trip->public_show_comments !== false : ($role !== 2 || $trip->viewer_show_comments !== false));
+        $accommodations = $trip->accommodations;
+        $lodgingPeople = [];
+        if ($isMemberOrOwner) {
+            $accommodations->makeVisible('room_plan');
+            if (! $showExpenses) {
+                foreach ($accommodations as $stay) {
+                    foreach ($stay->room_plan ?? [] as $room) {
+                        foreach ($room['assignments'] as $assignment) {
+                            $personId = $assignment['personId'];
+                            $lodgingPeople[$personId] = $personId;
+                        }
+                    }
+                }
+            }
+        }
 
         return [
             'id' => $trip->id,
@@ -465,10 +484,10 @@ class TripController extends Controller
             'createdAt' => $trip->created_at_ms,
             'lastUpdatedAt' => $trip->updated_at_ms,
             'activity' => $trip->activities,
-            'accommodation' => $trip->accommodations,
+            'accommodation' => $accommodations,
             'macroplan' => $trip->macroPlans,
             'expense' => $showExpenses ? $trip->expenses : [],
-            'people' => app(TripPeopleService::class)->snapshot($trip, $admin || in_array($role, [0, 1], true), $showExpenses || $admin || in_array($role, [0, 1], true)),
+            'people' => app(TripPeopleService::class)->snapshot($trip, $admin || in_array($role, [0, 1], true), $showExpenses || $admin || in_array($role, [0, 1], true), array_values($lodgingPeople)),
             'expenseLedger' => $showExpenses ? app(ExpenseLedgerService::class)->snapshot($trip) : null,
             'taskList' => $showTasks ? $trip->taskLists->map(fn ($list): array => array_merge($list->toArray(), ['task' => $list->tasks->values()]))->values() : [],
             'tripUser' => $trip->users->map(function ($user) use ($isMemberOrOwner): array {

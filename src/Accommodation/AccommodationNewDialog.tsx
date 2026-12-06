@@ -25,6 +25,7 @@ export function AccommodationNewDialog({
     (state) => state.askToConfirmPopDialog,
   );
   const accommodations = useTripAccommodations(trip.accommodationIds);
+  const updatedTrip = useBoundStore((state) => state.trip[trip.id]);
   const destinations = useMemo(
     () => (trip.destinations?.length ? itinerary(trip) : undefined),
     [trip],
@@ -144,7 +145,7 @@ export function AccommodationNewDialog({
         <Box height="16px" />{' '}
         <AccommodationForm
           mode={AccommodationFormMode.New}
-          tripId={trip.id}
+          trip={updatedTrip ?? trip}
           destinations={destinations}
           prefilledSlotInstant={prefilledSlotInstant}
           tripTimeZone={trip.timeZone}

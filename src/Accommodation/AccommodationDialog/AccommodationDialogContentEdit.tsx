@@ -54,8 +54,9 @@ export function AccommodationDialogContentEdit({
       {accommodation && trip ? (
         <AccommodationForm
           mode={AccommodationFormMode.Edit}
-          tripId={trip.id}
+          trip={trip}
           accommodationId={accommodation.id}
+          accommodationRoomPlan={accommodation.roomPlan}
           tripTimeZone={trip.timeZone}
           tripStartDateTime={tripStartDateTime}
           tripEndDateTime={tripEndDateTime}

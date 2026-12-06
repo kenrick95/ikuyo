@@ -44,3 +44,25 @@ test('the shared calendar exposes cells under semantic rows', async () => {
     screen.getByRole('gridcell', { name: 'November 16, 2026' }),
   ).toHaveAttribute('aria-selected', 'true');
 });
+
+test('the shared calendar applies updated date bounds while open', async () => {
+  const user = userEvent.setup();
+  const value = Temporal.PlainDate.from('2026-11-16');
+  const onChange = vi.fn();
+  const picker = (limit: string) => (
+    <Theme>
+      <DateTimePicker
+        mode={DateTimePickerMode.Date}
+        value={value}
+        max={Temporal.PlainDate.from(limit)}
+        onChange={onChange}
+      />
+    </Theme>
+  );
+  const { rerender } = render(picker('2026-11-20'));
+  await user.click(screen.getByRole('button', { name: /^Select date:/ }));
+  const day = screen.getByRole('gridcell', { name: 'November 20, 2026' });
+  expect(day).toBeEnabled();
+  rerender(picker('2026-11-18'));
+  expect(day).toBeDisabled();
+});

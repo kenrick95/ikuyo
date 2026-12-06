@@ -153,6 +153,78 @@ test('opens a new accommodation prefilled from a timetable day', () => {
   ).toHaveTextContent('4 November 2026');
 });
 
+test('assigns a guest for part of a stay and saves their local dates', async () => {
+  const user = userEvent.setup();
+  render(
+    <Theme>
+      <AccommodationNewDialog
+        trip={{
+          ...trip,
+          people: [
+            {
+              id: 'maya',
+              name: 'Maya',
+              userId: null,
+              handle: null,
+              hasAccount: false,
+              accountType: null,
+              isParticipant: false,
+              accessRole: null,
+            },
+          ],
+        }}
+      />
+    </Theme>,
+  );
+  await user.type(
+    screen.getByRole('textbox', { name: /Accommodation name/ }),
+    'Cabin',
+  );
+  await user.click(screen.getByRole('button', { name: 'Add room' }));
+  const roomName = screen.getByRole('textbox', { name: /Room name/ });
+  expect(roomName).toHaveFocus();
+  await user.type(roomName, 'Loft');
+  await user.type(screen.getByRole('spinbutton', { name: /Capacity/ }), '1');
+  await user.selectOptions(
+    screen.getByRole('combobox', { name: 'Guest to add' }),
+    'maya',
+  );
+  await user.click(screen.getByRole('button', { name: 'Add guest' }));
+  expect(screen.getByText('Full stay')).toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Set guest dates' }));
+  await user.click(screen.getByRole('button', { name: /^Maya check-in:/ }));
+  expect(
+    screen.getByRole('gridcell', { name: 'November 6, 2026' }),
+  ).toBeDisabled();
+  await user.click(screen.getByRole('gridcell', { name: 'November 3, 2026' }));
+  await user.click(screen.getByRole('button', { name: 'OK' }));
+  await user.click(screen.getByRole('button', { name: /^Maya checkout:/ }));
+  await user.click(screen.getByRole('gridcell', { name: 'November 4, 2026' }));
+  await user.click(screen.getByRole('button', { name: 'OK' }));
+  await user.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(dbAddAccommodation).toHaveBeenCalledOnce());
+  expect(dbAddAccommodation).toHaveBeenCalledWith(
+    expect.objectContaining({
+      roomPlan: [
+        {
+          id: expect.any(String),
+          name: 'Loft',
+          capacity: 1,
+          assignments: [
+            {
+              id: expect.any(String),
+              personId: 'maya',
+              checkIn: '2026-11-03',
+              checkOut: '2026-11-04',
+            },
+          ],
+        },
+      ],
+    }),
+    { tripId: trip.id },
+  );
+});
+
 test.each([
   { slot: '2026-11-02T23:30:00+08:00', day: 3 },
   { slot: '2026-11-02T21:00:00+08:00', day: 2 },
