@@ -8,10 +8,14 @@ export type RoomAssignment = {
 
 export type AccommodationRoom = {
   id: string;
-  name: string;
+  name?: string | null;
   capacity?: number | null;
   assignments: RoomAssignment[];
 };
+
+export function roomName(room: AccommodationRoom, index: number) {
+  return room.name?.trim() || `Room ${index + 1}`;
+}
 
 export function accommodationDates(
   checkIn: Temporal.ZonedDateTime,

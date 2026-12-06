@@ -12,7 +12,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * @phpstan-type Assignment array{id: string, personId: string, checkIn?: string|null, checkOut?: string|null}
- * @phpstan-type Room array{id: string, name: string, capacity?: int|null, assignments: list<Assignment>}
+ * @phpstan-type Room array{id: string, name?: string|null, capacity?: int|null, assignments: list<Assignment>}
  */
 class AccommodationRoomPlan
 {
@@ -23,7 +23,7 @@ class AccommodationRoomPlan
                 'roomPlan' => ['present', 'array', 'list', 'max:100'],
                 'roomPlan.*' => ['required', 'array:id,name,capacity,assignments'],
                 'roomPlan.*.id' => ['required', 'string', 'max:40', 'distinct:strict'],
-                'roomPlan.*.name' => ['required', 'string', 'max:120'],
+                'roomPlan.*.name' => ['nullable', 'string', 'max:120'],
                 'roomPlan.*.capacity' => ['nullable', 'integer:strict', 'min:1', 'max:10000'],
                 'roomPlan.*.assignments' => ['present', 'array', 'list', 'max:500'],
                 'roomPlan.*.assignments.*' => ['required', 'array:id,personId,checkIn,checkOut'],
@@ -63,7 +63,8 @@ class AccommodationRoomPlan
         }
 
         $guestRanges = [];
-        foreach ($rooms as $room) {
+        foreach ($rooms as $index => $room) {
+            $name = $room['name'] ?? 'Room ' . ($index + 1);
             $changes = [];
             foreach ($room['assignments'] as $assignment) {
                 $checkIn = $assignment['checkIn'] ?? null;
@@ -74,7 +75,7 @@ class AccommodationRoomPlan
                 $checkIn ??= $arrival;
                 $checkOut ??= $departure;
                 if ($checkIn < $arrival || $checkOut > $departure || $checkIn >= $checkOut) {
-                    self::invalid("Guest dates in {$room['name']} must span at least one night within the accommodation dates.");
+                    self::invalid("Guest dates in $name must span at least one night within the accommodation dates.");
                 }
                 $guestRanges[$assignment['personId']][] = [$checkIn, $checkOut];
                 $changes[$checkIn] = ($changes[$checkIn] ?? 0) + 1;
@@ -86,7 +87,7 @@ class AccommodationRoomPlan
                 foreach ($changes as $night => $change) {
                     $occupancy += $change;
                     if ($occupancy > $room['capacity']) {
-                        self::invalid("{$room['name']} exceeds capacity on $night.");
+                        self::invalid("$name exceeds capacity on $night.");
                     }
                 }
             }

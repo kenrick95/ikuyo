@@ -7,7 +7,7 @@ import {
   TextField,
 } from '@radix-ui/themes';
 import type { ChangeEvent, SubmitEvent } from 'react';
-import { useCallback, useId, useReducer, useState } from 'react';
+import { useCallback, useId, useMemo, useReducer, useState } from 'react';
 import { DateTimePicker } from '../../common/DatePicker2/DateTimePicker';
 import { DateTimePickerMode } from '../../common/DatePicker2/DateTimePickerMode';
 import { TimeZoneSelect } from '../../common/TimeZoneSelect/TimeZoneSelect';
@@ -19,7 +19,7 @@ import {
   useDestinationDefaults,
 } from '../../Trip/destinations/DestinationDefaults';
 import type { DestinationItinerary } from '../../Trip/destinations/destinations';
-import { EMPTY_TRIP_PEOPLE, type TripPerson } from '../../Trip/people/types';
+import type { TripSliceTrip } from '../../Trip/store/types';
 import { AccommodationMap } from '../AccommodationDialog/AccommodationDialogMap';
 import { dbAddAccommodation, dbUpdateAccommodation } from '../db';
 import { type AccommodationRoom, accommodationDates } from '../roomPlan';
@@ -29,6 +29,11 @@ import {
   type AccommodationFormModeType,
 } from './AccommodationFormMode';
 import { RoomPlanFields } from './RoomPlanFields';
+import {
+  initialRoomPlanDraft,
+  type RoomPlanAction,
+  roomPlanDraftReducer,
+} from './roomPlanDraft';
 
 const EMPTY_ROOM_PLAN: AccommodationRoom[] = [];
 
@@ -87,10 +92,9 @@ function coordinateStateReducer(
 export function AccommodationForm({
   mode,
   accommodationId,
-  tripId,
+  trip,
   destinations,
   prefilledSlotInstant,
-  people = EMPTY_TRIP_PEOPLE,
   accommodationRoomPlan = EMPTY_ROOM_PLAN,
 
   tripTimeZone,
@@ -114,9 +118,8 @@ export function AccommodationForm({
 }: {
   mode: AccommodationFormModeType;
 
-  tripId?: string;
+  trip: TripSliceTrip;
   accommodationId?: string;
-  people?: TripPerson[];
   accommodationRoomPlan?: AccommodationRoom[];
 
   tripTimeZone: string;
@@ -144,6 +147,7 @@ export function AccommodationForm({
   onFormSuccess: () => void;
   onFormCancel: () => void;
 }) {
+  const tripId = trip.id;
   const idName = useId();
   const idAddress = useId();
   const idPhoneNumber = useId();
@@ -154,8 +158,19 @@ export function AccommodationForm({
 
   const [errorMessage, setErrorMessage] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const [roomPlan, dispatchRoomPlan] = useReducer(
+    roomPlanDraftReducer,
+    initialRoomPlanDraft,
+  );
   // Undefined means the room plan hasn't been edited in this form.
-  const [draftRoomPlan, setDraftRoomPlan] = useState<AccommodationRoom[]>();
+  const draftRoomPlan = roomPlan.rooms;
+  const handleRoomPlanAction = useCallback(
+    (action: RoomPlanAction) => {
+      dispatchRoomPlan({ savedRooms: accommodationRoomPlan, action });
+      setErrorMessage('');
+    },
+    [accommodationRoomPlan],
+  );
   const [checkInDateTime, setCheckInDateTime] = useState<
     Temporal.PlainDateTime | undefined
   >(accommodationCheckInDateTime);
@@ -189,13 +204,16 @@ export function AccommodationForm({
     manualCheckOutZone || !destinations ? initialCheckOutZone : checkInTimeZone;
 
   const propertyRegion = defaults.selected?.region ?? tripRegion;
-  const roomDates =
-    checkInDateTime && checkOutDateTime
-      ? accommodationDates(
-          checkInDateTime.toZonedDateTime(checkInTimeZone),
-          checkOutDateTime.toZonedDateTime(checkOutTimeZone),
-        )
-      : undefined;
+  const roomDates = useMemo(
+    () =>
+      checkInDateTime && checkOutDateTime
+        ? accommodationDates(
+            checkInDateTime.toZonedDateTime(checkInTimeZone),
+            checkOutDateTime.toZonedDateTime(checkOutTimeZone),
+          )
+        : undefined,
+    [checkInDateTime, checkInTimeZone, checkOutDateTime, checkOutTimeZone],
+  );
 
   // Handlers for date changes
   const handleCheckInDateChange = useCallback(
@@ -488,6 +506,8 @@ export function AccommodationForm({
 
   const onFormSubmit = useCallback(
     async (event: SubmitEvent<HTMLFormElement>) => {
+      // A form in the portaled People dialog can bubble through this form in React.
+      if (event.target !== event.currentTarget) return;
       event.preventDefault();
       if (isSaving) return;
       if (!manualCheckInZone && !defaults.validate()) return;
@@ -627,12 +647,10 @@ export function AccommodationForm({
         />
         <RoomPlanFields
           rooms={draftRoomPlan ?? accommodationRoomPlan}
-          people={people}
+          trip={trip}
           dates={roomDates}
-          onChange={(rooms) => {
-            setDraftRoomPlan(rooms);
-            setErrorMessage('');
-          }}
+          selectedGuests={roomPlan.selectedGuests}
+          dispatch={handleRoomPlanAction}
         />
         <Text as="label" htmlFor={idPhoneNumber}>
           Phone number

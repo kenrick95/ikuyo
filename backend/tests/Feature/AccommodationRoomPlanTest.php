@@ -66,7 +66,7 @@ class AccommodationRoomPlanTest extends TestCase
                 ['id' => 'first', 'personId' => $maya, 'checkIn' => '2026-03-07', 'checkOut' => '2026-03-09'],
                 ['id' => 'second', 'personId' => $sam, 'checkIn' => '2026-03-09', 'checkOut' => '2026-03-10'],
             ]],
-            ['id' => 'twin', 'name' => 'Twin', 'assignments' => [
+            ['id' => 'twin', 'assignments' => [
                 ['id' => 'third', 'personId' => $maya, 'checkIn' => '2026-03-09', 'checkOut' => '2026-03-10'],
             ]],
         ];

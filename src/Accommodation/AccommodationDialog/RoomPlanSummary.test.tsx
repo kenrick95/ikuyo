@@ -28,7 +28,6 @@ test('shows only the occupants sleeping in a room on the selected night', async 
         rooms={[
           {
             id: 'loft',
-            name: 'Loft',
             capacity: 1,
             assignments: [
               {
@@ -51,6 +50,7 @@ test('shows only the occupants sleeping in a room on the selected night', async 
   );
 
   expect(screen.getByText('Maya')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Room 1' })).toBeInTheDocument();
   expect(screen.getByText('Sam')).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText('Filter by night'), {
     target: { value: '2026-06-14' },

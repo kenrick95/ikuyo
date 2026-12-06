@@ -1,8 +1,12 @@
 import { Button, Flex, Heading, Text, TextField } from '@radix-ui/themes';
-import { useId, useState } from 'react';
+import { type ChangeEvent, useCallback, useId, useMemo, useState } from 'react';
 import type { TripPerson } from '../../Trip/people/types';
 import s from '../RoomPlan.module.css';
-import type { AccommodationDates, AccommodationRoom } from '../roomPlan';
+import {
+  type AccommodationDates,
+  type AccommodationRoom,
+  roomName,
+} from '../roomPlan';
 
 function formatDate(date: string) {
   return Temporal.PlainDate.from(date).toLocaleString(undefined, {
@@ -26,7 +30,14 @@ export function RoomPlanSummary({
   const firstNight = dates.checkIn.toString();
   const checkout = dates.checkOut.toString();
   const night = filter >= firstNight && filter < checkout ? filter : '';
-  const names = new Map(people.map((person) => [person.id, person.name]));
+  const names = useMemo(
+    () => new Map(people.map((person) => [person.id, person.name])),
+    [people],
+  );
+  const changeNight = useCallback((event: ChangeEvent<HTMLInputElement>) => {
+    setFilter(event.currentTarget.value);
+  }, []);
+  const showAllNights = useCallback(() => setFilter(''), []);
   return (
     <Flex asChild direction="column" gap="3">
       <section aria-labelledby={headingId}>
@@ -45,7 +56,7 @@ export function RoomPlanSummary({
                 min={firstNight}
                 max={dates.checkOut.subtract({ days: 1 }).toString()}
                 value={filter}
-                onChange={(event) => setFilter(event.currentTarget.value)}
+                onChange={changeNight}
               />
             </Flex>
             {filter && (
@@ -53,14 +64,14 @@ export function RoomPlanSummary({
                 type="button"
                 variant="soft"
                 color="gray"
-                onClick={() => setFilter('')}
+                onClick={showAllNights}
               >
                 Show all nights
               </Button>
             )}
           </Flex>
         )}
-        {rooms.map((room) => {
+        {rooms.map((room, index) => {
           const assignments = night
             ? room.assignments.filter(
                 (assignment) =>
@@ -77,7 +88,7 @@ export function RoomPlanSummary({
             >
               <Flex align="baseline" justify="between" gap="2" wrap="wrap">
                 <Heading as="h3" size="3">
-                  {room.name}
+                  {roomName(room, index)}
                 </Heading>
                 {room.capacity != null && (
                   <Text size="2" color="gray">
