@@ -58,7 +58,7 @@
     },
     "annotations": {
       "readOnlyHint": false,
-      "destructiveHint": false,
+      "destructiveHint": true,
       "openWorldHint": false
     }
   },
@@ -219,7 +219,7 @@
   },
   {
     "name": "trip-update",
-    "description": "Updates the basic details of an existing trip (title, dates, timezone, region, currency). Only provided fields are changed.",
+    "description": "Edits the title, dates, time zone, region, or currency of an existing trip. Changing its time zone recalculates the start and end timestamps.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -257,7 +257,7 @@
     },
     "annotations": {
       "readOnlyHint": false,
-      "destructiveHint": false,
+      "destructiveHint": true,
       "openWorldHint": false
     }
   },
@@ -938,7 +938,7 @@
     },
     "annotations": {
       "readOnlyHint": false,
-      "destructiveHint": false,
+      "destructiveHint": true,
       "openWorldHint": false
     }
   },
@@ -1352,7 +1352,7 @@
     },
     "annotations": {
       "readOnlyHint": false,
-      "destructiveHint": false,
+      "destructiveHint": true,
       "openWorldHint": false
     }
   },
@@ -1555,7 +1555,7 @@
     },
     "annotations": {
       "readOnlyHint": false,
-      "destructiveHint": false,
+      "destructiveHint": true,
       "openWorldHint": false
     }
   },
@@ -1730,7 +1730,7 @@
   },
   {
     "name": "task-update",
-    "description": "Updates an existing task (title, description, status, due date). Only provided fields are changed.",
+    "description": "Edits an existing task's title, description, status, or due date. Reopening a completed task clears its completion timestamp.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -1779,7 +1779,7 @@
     },
     "annotations": {
       "readOnlyHint": false,
-      "destructiveHint": false,
+      "destructiveHint": true,
       "openWorldHint": false
     }
   },
@@ -2129,7 +2129,7 @@
   },
   {
     "name": "expense-update",
-    "description": "Updates an existing expense (amount, title, description, date, currency, or conversion). Conversion values must be provided together. Only provided fields are changed. Supply ledger details and expectedRevision when changing the amount or currency of an allocated expense.",
+    "description": "Edits an existing expense or its split. Supply both conversion values together. Supply ledger details and expectedRevision when changing the amount or currency of an allocated expense.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -2263,7 +2263,7 @@
     },
     "annotations": {
       "readOnlyHint": false,
-      "destructiveHint": false,
+      "destructiveHint": true,
       "openWorldHint": false
     }
   },
@@ -2422,7 +2422,7 @@
   },
   {
     "name": "day-plan-update",
-    "description": "Updates a day plan's name, overview notes, or covered dates. Only provided fields are changed.",
+    "description": "Edits a day plan's name, overview notes, dates, or time zone. Changing its time zone recalculates the start and end timestamps.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -2456,7 +2456,7 @@
     },
     "annotations": {
       "readOnlyHint": false,
-      "destructiveHint": false,
+      "destructiveHint": true,
       "openWorldHint": false
     }
   },
@@ -2619,7 +2619,7 @@
   },
   {
     "name": "comment-update",
-    "description": "Edits the text of an existing comment.",
+    "description": "Replaces the full text of an existing comment.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -2637,7 +2637,7 @@
     },
     "annotations": {
       "readOnlyHint": false,
-      "destructiveHint": false,
+      "destructiveHint": true,
       "openWorldHint": false
     }
   },
@@ -2803,7 +2803,7 @@
   },
   {
     "name": "trip-update-destinations",
-    "description": "Adds or edits destination stops within a trip. Use IDs from trip-open.destinations when editing. Order is determined by each stop’s start time. To swap stops, send both changes in one call. Send just the stops to add or edit. Adding stops requires Experimental features in Ikuyo account settings.",
+    "description": "Adds destination stops or replaces the details of existing stops. Use IDs from trip-open.destinations when editing. Stops omitted from the request stay as they are. Stops are ordered by start time. To swap stops, send both changes in one call. Adding stops requires Experimental features in Ikuyo account settings.",
     "inputSchema": {
       "type": "object",
       "properties": {
@@ -2868,7 +2868,7 @@
     },
     "annotations": {
       "readOnlyHint": false,
-      "destructiveHint": false,
+      "destructiveHint": true,
       "openWorldHint": false
     }
   },
