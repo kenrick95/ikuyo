@@ -183,12 +183,18 @@ class McpOAuthTest extends TestCase
         Auth::forgetGuards();
         $this->callMcp('server/discover', bearer: $token)
             ->assertOk()->assertJsonPath('result.supportedVersions.0', '2026-07-28');
-        $tools = $this->callMcp('tools/list', bearer: $token)
+        $page = $this->callMcp('tools/list', bearer: $token)
             ->assertOk()
             ->assertHeader('Cache-Control', 'no-store, private')
             ->assertJsonPath('result.tools.0.name', 'who_am_i')
             ->assertJsonPath('result.tools.0.securitySchemes.0.scopes.0', 'mcp:use')
-            ->json('result.tools');
+            ->json('result');
+        $tools = $page['tools'];
+        while (isset($page['nextCursor'])) {
+            $page = $this->callMcp('tools/list', ['cursor' => $page['nextCursor']], $token)
+                ->assertOk()->json('result');
+            array_push($tools, ...$page['tools']);
+        }
         foreach ($tools as $tool) {
             foreach (['readOnlyHint', 'destructiveHint', 'openWorldHint'] as $hint) {
                 $this->assertIsBool($tool['annotations'][$hint] ?? null, "{$tool['name']} {$hint}");
@@ -200,6 +206,13 @@ class McpOAuthTest extends TestCase
         foreach (['trip-update-sharing', 'trip-update-sections', 'trip-add-member'] as $tool) {
             $this->assertTrue($annotations[$tool]['openWorldHint']);
             $this->assertTrue($annotations[$tool]['destructiveHint']);
+        }
+        foreach ([
+            'account-update-preferences', 'trip-update', 'activity-update', 'accommodation-update',
+            'task-list-update', 'task-update', 'expense-update', 'day-plan-update', 'comment-update',
+            'trip-update-destinations',
+        ] as $tool) {
+            $this->assertTrue($annotations[$tool]['destructiveHint'], $tool);
         }
         $this->callMcp('tools/call', ['name' => 'who_am_i'], $token)
             ->assertOk()
