@@ -1,6 +1,10 @@
 import './polyfills/temporal';
 import './index.css';
-import { reactErrorHandler, init as sentryInit } from '@sentry/react';
+import {
+  browserTracingIntegration,
+  reactErrorHandler,
+  init as sentryInit,
+} from '@sentry/react';
 // import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
@@ -15,6 +19,11 @@ if (process.env.SENTRY_DSN && process.env.SENTRY_ENABLED) {
     dataCollection: { userInfo: true },
     allowUrls: ['https://ikuyo.kenrick95.org'],
     release: SENTRY_RELEASE,
+    ...(process.env.SENTRY_TRACES_SAMPLE_RATE > 0 && {
+      integrations: [browserTracingIntegration()],
+      tracesSampleRate: process.env.SENTRY_TRACES_SAMPLE_RATE,
+      tracePropagationTargets: [/^\/api(?:\/|$)/],
+    }),
   });
 }
 

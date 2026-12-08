@@ -19,12 +19,16 @@ const {
   SENTRY_ENABLED,
   SENTRY_DSN,
   SENTRY_RELEASE,
+  SENTRY_TRACES_SAMPLE_RATE,
   MAPTILER_API_KEY,
   MAPTILER_MAP_STYLE_LIGHT,
   MAPTILER_MAP_STYLE_DARK,
   GOATCOUNTER_HOSTNAME,
 } = process.env;
 const isSentryEnabled = !!JSON.parse(SENTRY_ENABLED || 'true');
+const sentryTracesSampleRate = Number(
+  SENTRY_TRACES_SAMPLE_RATE?.trim() || '0.1',
+);
 const isProduction = NODE_ENV === 'production';
 const isDevelopment = NODE_ENV === 'development';
 
@@ -58,6 +62,14 @@ if (!MAPTILER_API_KEY) {
 }
 if (isSentryEnabled && !SENTRY_DSN && isProduction) {
   throw new Error('process.env.SENTRY_DSN is not set');
+}
+if (
+  isSentryEnabled &&
+  (!Number.isFinite(sentryTracesSampleRate) ||
+    sentryTracesSampleRate < 0 ||
+    sentryTracesSampleRate > 1)
+) {
+  throw new Error('SENTRY_TRACES_SAMPLE_RATE must be a number from 0 to 1');
 }
 
 export default defineConfig({
@@ -145,6 +157,9 @@ export default defineConfig({
       'process.env.SENTRY_ENABLED': JSON.stringify(isSentryEnabled),
       'process.env.SENTRY_DSN': JSON.stringify(SENTRY_DSN),
       'process.env.SENTRY_RELEASE': JSON.stringify(SENTRY_RELEASE),
+      'process.env.SENTRY_TRACES_SAMPLE_RATE': JSON.stringify(
+        isSentryEnabled ? sentryTracesSampleRate : 0,
+      ),
       'process.env.MAPTILER_API_KEY': JSON.stringify(MAPTILER_API_KEY),
       'process.env.MAPTILER_MAP_STYLE_LIGHT': JSON.stringify(
         MAPTILER_MAP_STYLE_LIGHT || 'BASIC.LIGHT',
