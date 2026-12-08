@@ -23,9 +23,8 @@ class ValidateOAuthRequest
             return response()->json(['error' => 'invalid_client'], 400);
         }
 
-        $resource = $input['resource'] ?? null;
-        // A refresh token is already bound to this client and its sole resource.
-        if ($resource !== OAuth::url(OAuth::ENDPOINT) && ! ($grant === 'refresh_token' && ! $authorize && $resource === null)) {
+        // Ikuyo always issues tokens for its sole MCP resource, even when the client omits it.
+        if (array_key_exists('resource', $input) && $input['resource'] !== OAuth::url(OAuth::ENDPOINT)) {
             return response()->json(['error' => 'invalid_target'], 400);
         }
 

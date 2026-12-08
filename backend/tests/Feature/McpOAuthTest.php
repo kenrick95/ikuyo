@@ -65,14 +65,18 @@ class McpOAuthTest extends TestCase
         $this->assertDatabaseCount('mcp_oauth_clients', 1);
     }
 
-    /** @return array<string, array{bool}> */
-    public static function clientTypes(): array
+    /** @return array<string, array{bool, bool}> */
+    public static function oauthFlows(): array
     {
-        return ['pre-registered' => [false], 'automatic registration' => [true]];
+        return [
+            'pre-registered' => [false, true],
+            'automatic registration' => [true, true],
+            'submission portal without resource' => [true, false],
+        ];
     }
 
-    #[DataProvider('clientTypes')]
-    public function test_chatgpt_can_discover_the_resource_and_use_a_pkce_grant_without_a_browser_session(bool $automatic): void
+    #[DataProvider('oauthFlows')]
+    public function test_chatgpt_can_discover_the_resource_and_use_a_pkce_grant_without_a_browser_session(bool $automatic, bool $includeResource): void
     {
         $user = User::factory()->create([
             'handle' => 'oauth-traveller',
@@ -108,16 +112,21 @@ class McpOAuthTest extends TestCase
             ->assertHeader('WWW-Authenticate', 'Bearer error="invalid_token", resource_metadata="https://ikuyo.test/.well-known/oauth-protected-resource/api/mcp", scope="mcp:use mcp:itinerary"');
 
         $verifier = str_repeat('a', 64);
+        $resourceParameter = $includeResource ? ['resource' => OAuth::url(OAuth::ENDPOINT)] : [];
         $query = [
             'client_id' => $client->id,
             'redirect_uri' => $client->redirect_uris[0],
             'response_type' => 'code',
-            'resource' => OAuth::url(OAuth::ENDPOINT),
+            ...$resourceParameter,
             'scope' => OAuth::SCOPE . ' ' . OAuth::TOOLS_SCOPE,
             'state' => 'oauth-test-state',
             'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '='),
             'code_challenge_method' => 'S256',
         ];
+        foreach (['https://other.test/mcp', ''] as $invalidResource) {
+            $invalidQuery = http_build_query([...$query, 'resource' => $invalidResource], '', '&', PHP_QUERY_RFC3986);
+            $this->get('/api/mcp/oauth/authorize?' . $invalidQuery)->assertBadRequest()->assertJsonPath('error', 'invalid_target');
+        }
         $authorizeUrl = '/api/mcp/oauth/authorize?' . http_build_query($query, '', '&', PHP_QUERY_RFC3986);
         $this->get($authorizeUrl)->assertRedirect('/login?mcp=1');
         $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'oauth-test-password'])->assertOk();
@@ -158,12 +167,14 @@ class McpOAuthTest extends TestCase
             'grant_type' => 'authorization_code',
             'client_id' => $client->id,
             'redirect_uri' => $query['redirect_uri'],
-            'resource' => $query['resource'],
+            ...$resourceParameter,
             'code' => $redirect['code'],
             'code_verifier' => $verifier,
         ];
-        $this->post('/api/mcp/oauth/token', [...$exchange, 'resource' => 'https://other.test/mcp'])
-            ->assertBadRequest()->assertJsonPath('error', 'invalid_target');
+        foreach (['https://other.test/mcp', ''] as $invalidResource) {
+            $this->post('/api/mcp/oauth/token', [...$exchange, 'resource' => $invalidResource])
+                ->assertBadRequest()->assertJsonPath('error', 'invalid_target');
+        }
         $this->post('/api/mcp/oauth/token', [...$exchange, 'code_verifier' => str_repeat('z', 64)])
             ->assertBadRequest();
         $issued = $this->post('/api/mcp/oauth/token', $exchange)->assertOk();
@@ -313,7 +324,7 @@ class McpOAuthTest extends TestCase
             'grant_type' => 'refresh_token',
             'scope' => OAuth::SCOPE,
             'client_id' => $client->id,
-            'resource' => $query['resource'],
+            ...$resourceParameter,
             'refresh_token' => $issued->json('refresh_token'),
         ])->assertOk()->json();
         $refreshToken = $refreshed['refresh_token'];
