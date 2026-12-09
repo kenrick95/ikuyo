@@ -10,7 +10,8 @@
     "laravel/framework": "^13.17",
     "laravel/mcp": "^1.3",
     "laravel/passport": "^13.12",
-    "laravel/tinker": "^3.0"
+    "laravel/tinker": "^3.0",
+    "sentry/sentry-laravel": "^4.31"
   },
   "require-dev": {
     "fakerphp/faker": "^1.23",

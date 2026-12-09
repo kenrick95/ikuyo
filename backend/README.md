@@ -67,6 +67,25 @@ These map directly onto the Instant graph:
 
 For the current React app, deploy its static build separately and route `/api/*` to Laravel. Keep the existing SEO front-controller behavior for non-API SPA routes until that code is repointed to MySQL.
 
+### Sentry distributed tracing
+
+Create a Laravel project in the same Sentry organization as the React project.
+Set `SENTRY_LARAVEL_DSN` and `SENTRY_TRACES_SAMPLE_RATE=0.1` in the server's
+`backend/.env`. If Laravel uses cached config, rebuild it after updating the
+environment. Optionally set `SENTRY_RELEASE` to the same release as the frontend.
+
+The frontend build uses its existing `SENTRY_ENABLED` and `SENTRY_DSN` settings.
+Set `SENTRY_TRACES_SAMPLE_RATE` in the frontend `.env` for local builds or as a
+GitHub Actions variable. The frontend defaults to `0.1` when Sentry is enabled.
+Laravel follows the incoming trace's sampling decision and uses its own rate
+for requests that start a new trace.
+
+To verify on staging, temporarily use a sample rate of `1` on both sides, rebuild
+the frontend, and open the public trips page. In the browser's Network panel,
+inspect the `GET /api/trips/public` request for `sentry-trace` and `baggage`.
+Look up the trace ID (the first part of `sentry-trace`) in Sentry and check that
+the Laravel `http.server` span is a child of the browser's HTTP span.
+
 ### Staging verification checklist
 
 Run these on a staging database, not the local SQLite playground:
