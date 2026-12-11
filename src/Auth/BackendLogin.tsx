@@ -298,7 +298,7 @@ export function BackendLogin({ onSignedIn }: { onSignedIn?: () => void }) {
             Sign in with a passkey
           </Button>
           {passkeyError && (
-            <Text role="status" size="2">
+            <Text role="alert" size="2">
               {passkeyError}
             </Text>
           )}

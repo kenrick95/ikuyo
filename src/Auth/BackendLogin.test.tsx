@@ -124,9 +124,9 @@ test('keeps password login available if the browser cannot select a passkey', as
   fireEvent.click(
     await screen.findByRole('button', { name: 'Sign in with a passkey' }),
   );
-  expect(
-    await screen.findByText(/No passkey was selected/),
-  ).toBeInTheDocument();
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    /No passkey was selected/,
+  );
   expect(screen.getByRole('button', { name: 'Log in' })).toBeEnabled();
 });
 

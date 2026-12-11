@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\TaskController;
 use App\Http\Controllers\Api\TripController;
 use App\Http\Controllers\Api\TripPeopleController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Middleware\SerializePasskeySignIn;
 use Illuminate\Support\Facades\Route;
 
 // The `/api` prefix is applied by bootstrap/app.php.
@@ -44,7 +45,7 @@ Route::middleware(['web', 'throttle:60,1', 'auth.lifecycle'])->prefix('auth')->g
 
 Route::middleware(['web', 'throttle:60,1'])->prefix('auth')->group(function (): void {
     Route::post('/passkeys/login/options', [PasskeyController::class, 'loginOptions'])->block();
-    Route::post('/passkeys/login', [PasskeyController::class, 'login'])->block();
+    Route::post('/passkeys/login', [PasskeyController::class, 'login'])->middleware(SerializePasskeySignIn::class)->block();
     Route::middleware('auth:web')->prefix('passkeys')->group(function (): void {
         Route::get('/', [PasskeyController::class, 'index']);
         Route::post('/registration/options', [PasskeyController::class, 'registrationOptions'])->block();

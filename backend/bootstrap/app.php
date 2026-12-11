@@ -5,12 +5,14 @@ use App\Http\Middleware\AuthorizeTripAccess;
 use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureTripContentWritable;
 use App\Http\Middleware\SerializeAuthMutations;
+use App\Http\Middleware\SerializePasskeySignIn;
 use App\Http\Middleware\SerializeTripLifecycle;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Foundation\Http\Middleware\ConvertEmptyStringsToNull;
 use Illuminate\Http\Request;
+use Illuminate\Session\Middleware\StartSession;
 use Sentry\Laravel\Integration;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -21,6 +23,8 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prependToPriorityList(StartSession::class, SerializePasskeySignIn::class);
+
         // Initial auth requests cannot carry a session CSRF token yet.
         // All authenticated mutations remain CSRF-protected.
         $middleware->alias([

@@ -39,7 +39,7 @@ class PasskeyController extends Controller
             // Match the email typed on the options request and serialize with account
             // deletion, passkey removal and sign-in counter updates.
             $user = User::where('email', $flow->subject)->lockForUpdate()->first();
-            $passkey = $user?->passkeys()->where('credential_hash', hash('sha256', $credential->rawId))->first();
+            $passkey = $user?->passkeys()->where('credential_hash', hash('sha256', $credential->rawId))->lockForUpdate()->first();
             abort_unless($user && $passkey, 422, PasskeyWebAuthn::FAILURE);
 
             $record = $this->webauthn->loadRecord($passkey->credential);
@@ -77,7 +77,7 @@ class PasskeyController extends Controller
     public function register(Request $request): JsonResponse
     {
         $flow = $this->takeOptions($request, 'registration', self::REGISTRATION_FAILED);
-        $actor = $this->enrollingUser($request);
+        $actor = $request->user();
         abort_unless($flow->subject === $actor->id, 422, self::REGISTRATION_FAILED);
 
         $credential = $this->webauthn->decodeCredential($this->credentialJson($request), self::REGISTRATION_FAILED);
@@ -133,20 +133,24 @@ class PasskeyController extends Controller
 
     private function rememberOptions(Request $request, string $kind, string $options, string $subject): void
     {
+        /** @var array{challenge: string} $publicKey */
+        $publicKey = json_decode($options, true, flags: JSON_THROW_ON_ERROR);
         DB::table('passkey_challenges')->where('expires_at', '<=', now()->timestamp)->delete();
-        DB::table('passkey_challenges')->upsert([
-            'key' => $this->challengeKey($request, $kind),
+        DB::table('passkey_challenges')->insert([
+            'key' => $this->challengeKey($request, $kind, $publicKey['challenge']),
             'options' => $options,
             'subject' => $subject,
             'expires_at' => now()->addMinutes(3)->timestamp,
-        ], ['key'], ['options', 'subject', 'expires_at']);
+        ]);
     }
 
     /** @return object{options: string, subject: string, expires_at: int} */
     private function takeOptions(Request $request, string $kind, string $failure): object
     {
-        $flow = DB::transaction(function () use ($request, $kind): ?object {
-            $query = DB::table('passkey_challenges')->where('key', $this->challengeKey($request, $kind));
+        $challenge = $request->validate(['challenge' => ['required', 'string', 'size:43']])['challenge'];
+        $key = $this->challengeKey($request, $kind, $challenge);
+        $flow = DB::transaction(function () use ($key): ?object {
+            $query = DB::table('passkey_challenges')->where('key', $key);
             $flow = $query->lockForUpdate()->first();
             if ($flow) {
                 $query->delete();
@@ -160,9 +164,9 @@ class PasskeyController extends Controller
         return $flow;
     }
 
-    private function challengeKey(Request $request, string $kind): string
+    private function challengeKey(Request $request, string $kind, string $challenge): string
     {
-        return hash('sha256', $kind . ':' . $request->session()->getId());
+        return hash('sha256', $kind . ':' . $request->session()->getId() . ':' . $challenge);
     }
 
     /** @return array{rpId: string, userId: string, data: list<array{id: int, credentialId: string, name: string, createdAt: string, lastUsedAt: ?string}>} */

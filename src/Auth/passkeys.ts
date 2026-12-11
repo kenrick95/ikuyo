@@ -36,7 +36,10 @@ export async function signInWithPasskey(email: string, signal: AbortSignal) {
   }
   await mutate(`${passkeysEndpoint}/login`, {
     method: 'POST',
-    body: JSON.stringify({ credential: JSON.stringify(credential.toJSON()) }),
+    body: JSON.stringify({
+      challenge: options.challenge,
+      credential: JSON.stringify(credential.toJSON()),
+    }),
     signal,
   });
 }
@@ -68,6 +71,7 @@ export async function addPasskey() {
     throw new DOMException('No passkey was created.', 'NotAllowedError');
   }
   return postMutation<PasskeyList>(`${passkeysEndpoint}/registration`, {
+    challenge: options.challenge,
     credential: JSON.stringify(credential.toJSON()),
   });
 }

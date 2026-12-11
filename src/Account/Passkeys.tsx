@@ -13,6 +13,7 @@ import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -271,6 +272,20 @@ const PasskeyEntry = memo(function PasskeyEntry({
   onRemove: (passkey: Passkey, button: HTMLButtonElement) => void;
 }) {
   const nameId = useId();
+  const renameButton = useRef<HTMLButtonElement>(null);
+  const wasRenaming = useRef(false);
+
+  useLayoutEffect(() => {
+    if (
+      wasRenaming.current &&
+      !renaming &&
+      document.activeElement === document.body
+    ) {
+      renameButton.current?.focus();
+    }
+    wasRenaming.current = renaming;
+  }, [renaming]);
+
   const { createdAt, lastUsedAt } = passkey;
   const dateSummary = useMemo(() => {
     const added = `Added ${dateFormat.format(new Date(createdAt))}`;
@@ -321,6 +336,7 @@ const PasskeyEntry = memo(function PasskeyEntry({
         ) : (
           <Flex gap="4" wrap="wrap" mt="auto" pt="2">
             <Button
+              ref={renameButton}
               type="button"
               size="2"
               variant="ghost"
