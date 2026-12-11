@@ -96,34 +96,37 @@ export function BackendLogin({ onSignedIn }: { onSignedIn?: () => void }) {
     }
   }, [onSignedIn, setLocation, subscribeUser]);
 
-  const handlePasskey = async (event: React.MouseEvent<HTMLButtonElement>) => {
-    if (passkeyRequest.current || loading) return;
-    const email = String(
-      new FormData(event.currentTarget.form ?? undefined).get('email') ?? '',
-    )
-      .trim()
-      .toLowerCase();
-    if (!email) return;
-    const request = new AbortController();
-    passkeyRequest.current = request;
-    setPasskeyLoading(true);
-    setPasskeyError('');
-    try {
-      await signInWithPasskey(email, request.signal);
-      if (!request.signal.aborted) finishSignIn();
-    } catch (error) {
-      if (!request.signal.aborted) {
-        setPasskeyError(
-          error instanceof DOMException && error.name === 'NotAllowedError'
-            ? 'No passkey was selected. Try again or use another sign-in method.'
-            : 'Passkey sign-in failed. Try again or use another sign-in method.',
-        );
+  const handlePasskey = useCallback(
+    async (event: React.MouseEvent<HTMLButtonElement>) => {
+      if (passkeyRequest.current || loading) return;
+      const email = String(
+        new FormData(event.currentTarget.form ?? undefined).get('email') ?? '',
+      )
+        .trim()
+        .toLowerCase();
+      if (!email) return;
+      const request = new AbortController();
+      passkeyRequest.current = request;
+      setPasskeyLoading(true);
+      setPasskeyError('');
+      try {
+        await signInWithPasskey(email, request.signal);
+        if (!request.signal.aborted) finishSignIn();
+      } catch (error) {
+        if (!request.signal.aborted) {
+          setPasskeyError(
+            error instanceof DOMException && error.name === 'NotAllowedError'
+              ? 'No passkey was selected. Try again or use another sign-in method.'
+              : 'Passkey sign-in failed. Try again or use another sign-in method.',
+          );
+        }
+      } finally {
+        passkeyRequest.current = null;
+        if (!request.signal.aborted) setPasskeyLoading(false);
       }
-    } finally {
-      passkeyRequest.current = null;
-      if (!request.signal.aborted) setPasskeyLoading(false);
-    }
-  };
+    },
+    [finishSignIn, loading],
+  );
 
   const submit = useCallback(
     async (event: React.FormEvent<HTMLFormElement>) => {
@@ -262,29 +265,46 @@ export function BackendLogin({ onSignedIn }: { onSignedIn?: () => void }) {
     ],
   );
 
-  const returnToLogin = () => {
+  const returnToLogin = useCallback(() => {
     setPasskeyError('');
     setMode('login');
     setLoginStep('email');
-  };
+  }, []);
 
-  const passkeyButton = supportsPasskeys() && (
-    <>
-      <Button
-        type="button"
-        variant="soft"
-        loading={passkeyLoading}
-        disabled={loading}
-        onClick={handlePasskey}
-      >
-        Sign in with a passkey
-      </Button>
-      {passkeyError && (
-        <Text role="status" size="2">
-          {passkeyError}
-        </Text>
-      )}
-    </>
+  const showPasswordRecovery = useCallback(() => {
+    setPrefillEmail(loginEmail.trim().toLowerCase());
+    setMode('forgot');
+  }, [loginEmail]);
+
+  const handleDifferentEmail = useCallback(() => {
+    setPasskeyError('');
+    setLoginStep('email');
+    setLoginEmail('');
+  }, []);
+
+  const tryGuest = useCallback(() => setMode('guest'), []);
+  const passkeysSupported = supportsPasskeys();
+  const passkeyButton = useMemo(
+    () =>
+      passkeysSupported && (
+        <>
+          <Button
+            type="button"
+            variant="soft"
+            loading={passkeyLoading}
+            disabled={loading}
+            onClick={handlePasskey}
+          >
+            Sign in with a passkey
+          </Button>
+          {passkeyError && (
+            <Text role="status" size="2">
+              {passkeyError}
+            </Text>
+          )}
+        </>
+      ),
+    [handlePasskey, loading, passkeyError, passkeyLoading, passkeysSupported],
   );
 
   return (
@@ -305,13 +325,8 @@ export function BackendLogin({ onSignedIn }: { onSignedIn?: () => void }) {
             email={loginEmail}
             loading={loading}
             onEmailChange={setLoginEmail}
-            onForgotPassword={() => {
-              setPrefillEmail(loginEmail.trim().toLowerCase());
-              setMode('forgot');
-            }}
-            onTryGuest={
-              registrationEnabled ? () => setMode('guest') : undefined
-            }
+            onForgotPassword={showPasswordRecovery}
+            onTryGuest={registrationEnabled ? tryGuest : undefined}
           />
         )}
         {mode === 'login' && loginStep === 'password' && (
@@ -320,14 +335,8 @@ export function BackendLogin({ onSignedIn }: { onSignedIn?: () => void }) {
             loading={loading}
             passkeyLoading={passkeyLoading}
             passkeyButton={passkeyButton}
-            onUseDifferentEmail={() => {
-              setPasskeyError('');
-              setLoginStep('email');
-              setLoginEmail('');
-            }}
-            onTryGuest={
-              registrationEnabled ? () => setMode('guest') : undefined
-            }
+            onUseDifferentEmail={handleDifferentEmail}
+            onTryGuest={registrationEnabled ? tryGuest : undefined}
           />
         )}
         {mode === 'signup' && (
