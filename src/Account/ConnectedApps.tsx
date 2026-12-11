@@ -1,6 +1,7 @@
-import { Button, Flex, Heading, Spinner, Text } from '@radix-ui/themes';
+import { Button, Flex, Heading, Link, Spinner, Text } from '@radix-ui/themes';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { apiRequest, mutate } from '../data/apiClient';
+import { CHATGPT_PLUGIN_URL } from '../Nav/externalLinks';
 import styles from './ConnectedApps.module.css';
 
 type ConnectedApp = {
@@ -77,6 +78,15 @@ export function ConnectedApps() {
         <Heading as="h2" id={title} ref={heading} tabIndex={-1}>
           Connected apps
         </Heading>
+        <Flex direction="column" align="start" gap="1">
+          <Link href={CHATGPT_PLUGIN_URL} size="2">
+            Use Ikuyo in ChatGPT
+          </Link>
+          <Text as="p" size="2" color="gray">
+            Plan trips, update your itinerary, and track shared expenses from
+            ChatGPT.
+          </Text>
+        </Flex>
         {loadError ? (
           <Flex align="center" gap="2" wrap="wrap">
             <Text role="alert" size="2">

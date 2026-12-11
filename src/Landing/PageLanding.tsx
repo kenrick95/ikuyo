@@ -29,6 +29,7 @@ import { Link } from 'wouter';
 import { useCurrentUser } from '../Auth/hooks';
 import imgUrl from '../logo/ikuyo.svg';
 import { DocTitle } from '../Nav/DocTitle';
+import { CHATGPT_PLUGIN_URL } from '../Nav/externalLinks';
 import { pageTitle } from '../Nav/pageMeta';
 import {
   RouteLanding,
@@ -522,6 +523,11 @@ export function PageLanding() {
             </Flex>
 
             <Flex gap="4" wrap="wrap">
+              <Text size="2" asChild>
+                <a href={CHATGPT_PLUGIN_URL} className={s.footerLink}>
+                  Use Ikuyo in ChatGPT
+                </a>
+              </Text>
               <Text size="2" asChild>
                 <Link to="/privacy" className={s.footerLink}>
                   Privacy Policy
