@@ -11,7 +11,8 @@
     "laravel/mcp": "^1.3",
     "laravel/passport": "^13.12",
     "laravel/tinker": "^3.0",
-    "sentry/sentry-laravel": "^4.31"
+    "sentry/sentry-laravel": "^4.31",
+    "web-auth/webauthn-lib": "^5.3"
   },
   "require-dev": {
     "fakerphp/faker": "^1.23",

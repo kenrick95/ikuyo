@@ -4,6 +4,8 @@ import { BackendLogin } from './BackendLogin';
 
 const mocks = vi.hoisted(() => ({
   registrationEnabled: false,
+  passkeysSupported: false,
+  signInWithPasskey: vi.fn(),
   mutate: vi.fn(),
   postMutation: vi.fn(),
   publishToast: vi.fn(),
@@ -22,10 +24,15 @@ vi.mock('../data/apiClient', () => ({
 vi.mock('../data/backendConfig', () => ({ assertWritable: vi.fn() }));
 vi.mock('wouter', () => ({ useLocation: () => ['/login', mocks.setLocation] }));
 vi.mock('./GoogleLogin', () => ({ GoogleLogin: () => null }));
+vi.mock('./passkeys', () => ({
+  supportsPasskeys: () => mocks.passkeysSupported,
+  signInWithPasskey: mocks.signInWithPasskey,
+}));
 
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.registrationEnabled = false;
+  mocks.passkeysSupported = false;
   window.history.replaceState(null, '', '/login');
 });
 
@@ -94,4 +101,51 @@ test('hands OAuth sign-in back to the browser without refreshing the SPA session
   await waitFor(() => expect(onSignedIn).toHaveBeenCalledTimes(1));
   expect(mocks.subscribeUser).not.toHaveBeenCalled();
   expect(mocks.setLocation).not.toHaveBeenCalled();
+});
+
+test('hides the passkey option when the browser does not support it', async () => {
+  mocks.mutate.mockResolvedValue({ known: true, needsPasswordSetup: false });
+  render(<BackendLogin />);
+  await enterEmail();
+  await screen.findByRole('button', { name: 'Log in' });
+  expect(
+    screen.queryByRole('button', { name: 'Sign in with a passkey' }),
+  ).not.toBeInTheDocument();
+});
+
+test('keeps password login available if the browser cannot select a passkey', async () => {
+  mocks.passkeysSupported = true;
+  mocks.mutate.mockResolvedValue({ known: true, needsPasswordSetup: false });
+  mocks.signInWithPasskey.mockRejectedValueOnce(
+    new DOMException('', 'NotAllowedError'),
+  );
+  render(<BackendLogin />);
+  await enterEmail();
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Sign in with a passkey' }),
+  );
+  expect(
+    await screen.findByText(/No passkey was selected/),
+  ).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Log in' })).toBeEnabled();
+});
+
+test('resumes OAuth directly when a legacy user signs in with a passkey', async () => {
+  mocks.passkeysSupported = true;
+  mocks.mutate.mockResolvedValue({ known: true, needsPasswordSetup: true });
+  mocks.signInWithPasskey.mockResolvedValueOnce(undefined);
+  const onSignedIn = vi.fn();
+  render(<BackendLogin onSignedIn={onSignedIn} />);
+  await enterEmail();
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Sign in with a passkey' }),
+  );
+
+  await waitFor(() => expect(onSignedIn).toHaveBeenCalledOnce());
+  expect(mocks.signInWithPasskey).toHaveBeenCalledWith(
+    'person@example.com',
+    expect.any(AbortSignal),
+  );
+  expect(mocks.mutate).toHaveBeenCalledTimes(1);
+  expect(mocks.postMutation).not.toHaveBeenCalled();
 });
