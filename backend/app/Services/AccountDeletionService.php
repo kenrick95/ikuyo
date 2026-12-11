@@ -97,6 +97,7 @@ class AccountDeletionService
             foreach ($trips as $trip) {
                 app(TripPeopleService::class)->notify($trip);
             }
+            $target->passkeys()->delete();
             $target->delete();
             DB::table((string) config('session.table', 'sessions'))->where('user_id', $target->id)->delete();
 

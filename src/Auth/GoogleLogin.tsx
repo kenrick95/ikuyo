@@ -17,7 +17,13 @@ const errors: Record<string, string> = {
     'This email already has an Ikuyo account. Sign in with your password or use password recovery.',
 };
 
-export function GoogleLogin({ upgrade = false }: { upgrade?: boolean }) {
+export function GoogleLogin({
+  upgrade = false,
+  disabled,
+}: {
+  upgrade?: boolean;
+  disabled?: boolean;
+}) {
   const [enabled, setEnabled] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(() => {
@@ -68,6 +74,7 @@ export function GoogleLogin({ upgrade = false }: { upgrade?: boolean }) {
           type="button"
           variant="outline"
           loading={loading}
+          disabled={disabled}
           onClick={start}
         >
           {upgrade ? 'Link Google account' : 'Continue with Google'}

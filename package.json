@@ -37,6 +37,7 @@
     "react-fast-compare": "^3.2.4",
     "temporal-polyfill": "^1.0.9",
     "url-regex-safe": "^4.0.0",
+    "webauthn-polyfills": "^0.1.7",
     "wouter": "~3.13.0",
     "zustand": "~5.1.0"
   },

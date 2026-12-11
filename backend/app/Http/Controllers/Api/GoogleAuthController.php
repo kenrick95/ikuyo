@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Mcp\OAuth;
 use App\Models\User;
+use App\Services\BrowserSignIn;
 use App\Services\UserHandleGenerator;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Client\ConnectionException;
@@ -12,7 +13,6 @@ use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -163,8 +163,7 @@ class GoogleAuthController extends Controller
         if (is_string($result)) {
             return $this->failure($destination, $result);
         }
-        Auth::login($result);
-        $request->session()->regenerate();
+        BrowserSignIn::start($request, $result);
 
         return redirect()->away($this->frontendUrl(match (true) {
             $upgrade => '/account/edit',

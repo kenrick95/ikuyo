@@ -1,6 +1,6 @@
 import { Button, Flex, Heading, Text, TextField } from '@radix-ui/themes';
 import type React from 'react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'wouter';
 import { ApiError, mutate, postMutation } from '../data/apiClient';
 import { assertWritable } from '../data/backendConfig';
@@ -9,8 +9,9 @@ import imgUrl from '../logo/ikuyo.svg';
 import { RouteTrips } from '../Routes/routes';
 import s from './Auth.module.css';
 import { GoogleLogin } from './GoogleLogin';
+import { signInWithPasskey, supportsPasskeys } from './passkeys';
 
-type Mode = 'login' | 'signup' | 'guest' | 'forgot' | 'reset';
+type Mode = 'login' | 'signup' | 'guest' | 'forgot' | 'setup' | 'reset';
 type LoginStep = 'email' | 'password';
 
 type LookupResult = { known: boolean; needsPasswordSetup: boolean };
@@ -41,6 +42,10 @@ export function BackendLogin({ onSignedIn }: { onSignedIn?: () => void }) {
   const [loginStep, setLoginStep] = useState<LoginStep>('email');
   const [loginEmail, setLoginEmail] = useState('');
   const [loading, setLoading] = useState(false);
+  const [passkeyLoading, setPasskeyLoading] = useState(false);
+  const [passkeyError, setPasskeyError] = useState('');
+  const passkeyRequest = useRef<AbortController>(null);
+  useEffect(() => () => passkeyRequest.current?.abort(), []);
   const [, setLocation] = useLocation();
   // Remember the email across the login → recovery/signup transitions.
   const [prefillEmail, setPrefillEmail] = useState('');
@@ -52,7 +57,8 @@ export function BackendLogin({ onSignedIn }: { onSignedIn?: () => void }) {
   const goToPasswordSetup = useCallback(
     (email: string) => {
       setPrefillEmail(email);
-      setMode('forgot');
+      setLoginEmail(email);
+      setMode('setup');
       publishToast({
         root: {},
         title: { children: 'Set up your password' },
@@ -80,9 +86,52 @@ export function BackendLogin({ onSignedIn }: { onSignedIn?: () => void }) {
     [publishToast],
   );
 
+  const finishSignIn = useCallback(() => {
+    if (onSignedIn) {
+      // OAuth resumes through a full navigation that reads the new session.
+      onSignedIn();
+    } else {
+      subscribeUser();
+      setLocation(RouteTrips.asRootRoute());
+    }
+  }, [onSignedIn, setLocation, subscribeUser]);
+
+  const handlePasskey = useCallback(
+    async (event: React.MouseEvent<HTMLButtonElement>) => {
+      if (passkeyRequest.current || loading) return;
+      const email = String(
+        new FormData(event.currentTarget.form ?? undefined).get('email') ?? '',
+      )
+        .trim()
+        .toLowerCase();
+      if (!email) return;
+      const request = new AbortController();
+      passkeyRequest.current = request;
+      setPasskeyLoading(true);
+      setPasskeyError('');
+      try {
+        await signInWithPasskey(email, request.signal);
+        if (!request.signal.aborted) finishSignIn();
+      } catch (error) {
+        if (!request.signal.aborted) {
+          setPasskeyError(
+            error instanceof DOMException && error.name === 'NotAllowedError'
+              ? 'No passkey was selected. Try again or use another sign-in method.'
+              : 'Passkey sign-in failed. Try again or use another sign-in method.',
+          );
+        }
+      } finally {
+        passkeyRequest.current = null;
+        if (!request.signal.aborted) setPasskeyLoading(false);
+      }
+    },
+    [finishSignIn, loading],
+  );
+
   const submit = useCallback(
     async (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault();
+      if (loading || passkeyRequest.current) return;
       const form = new FormData(event.currentTarget);
       const email =
         String(form.get('email') ?? '')
@@ -154,7 +203,7 @@ export function BackendLogin({ onSignedIn }: { onSignedIn?: () => void }) {
               password: String(form.get('password') ?? ''),
             }),
           });
-        } else if (mode === 'forgot') {
+        } else if (mode === 'forgot' || mode === 'setup') {
           await postMutation('/api/auth/forgot', {
             email,
           });
@@ -168,6 +217,7 @@ export function BackendLogin({ onSignedIn }: { onSignedIn?: () => void }) {
             close: {},
           });
           setMode('login');
+          setLoginStep('email');
           return;
         } else {
           await postMutation('/api/auth/reset', {
@@ -181,13 +231,7 @@ export function BackendLogin({ onSignedIn }: { onSignedIn?: () => void }) {
             close: {},
           });
         }
-        if (onSignedIn) {
-          // OAuth resumes through a full navigation that reads the new session.
-          onSignedIn();
-        } else {
-          subscribeUser();
-          setLocation(RouteTrips.asRootRoute());
-        }
+        finishSignIn();
       } catch (error) {
         // A legacy account reached the password step somehow still without a
         // password: fall back to the setup flow rather than failing.
@@ -214,18 +258,54 @@ export function BackendLogin({ onSignedIn }: { onSignedIn?: () => void }) {
       loginEmail,
       publishToast,
       resetToken,
-      onSignedIn,
-      setLocation,
-      subscribeUser,
+      loading,
+      finishSignIn,
       goToPasswordSetup,
       toastError,
     ],
   );
 
-  const returnToLogin = () => {
+  const returnToLogin = useCallback(() => {
+    setPasskeyError('');
     setMode('login');
     setLoginStep('email');
-  };
+  }, []);
+
+  const showPasswordRecovery = useCallback(() => {
+    setPrefillEmail(loginEmail.trim().toLowerCase());
+    setMode('forgot');
+  }, [loginEmail]);
+
+  const handleDifferentEmail = useCallback(() => {
+    setPasskeyError('');
+    setLoginStep('email');
+    setLoginEmail('');
+  }, []);
+
+  const tryGuest = useCallback(() => setMode('guest'), []);
+  const passkeysSupported = supportsPasskeys();
+  const passkeyButton = useMemo(
+    () =>
+      passkeysSupported && (
+        <>
+          <Button
+            type="button"
+            variant="soft"
+            loading={passkeyLoading}
+            disabled={loading}
+            onClick={handlePasskey}
+          >
+            Sign in with a passkey
+          </Button>
+          {passkeyError && (
+            <Text role="alert" size="2">
+              {passkeyError}
+            </Text>
+          )}
+        </>
+      ),
+    [handlePasskey, loading, passkeyError, passkeyLoading, passkeysSupported],
+  );
 
   return (
     <form onSubmit={submit}>
@@ -237,32 +317,26 @@ export function BackendLogin({ onSignedIn }: { onSignedIn?: () => void }) {
             in.
           </Text>
         )}
-        {(mode === 'login' || mode === 'signup') && <GoogleLogin />}
+        {(mode === 'login' || mode === 'signup' || mode === 'setup') && (
+          <GoogleLogin disabled={passkeyLoading} />
+        )}
         {mode === 'login' && loginStep === 'email' && (
           <EmailScreen
             email={loginEmail}
             loading={loading}
             onEmailChange={setLoginEmail}
-            onForgotPassword={() => {
-              setPrefillEmail(loginEmail.trim().toLowerCase());
-              setMode('forgot');
-            }}
-            onTryGuest={
-              registrationEnabled ? () => setMode('guest') : undefined
-            }
+            onForgotPassword={showPasswordRecovery}
+            onTryGuest={registrationEnabled ? tryGuest : undefined}
           />
         )}
         {mode === 'login' && loginStep === 'password' && (
           <PasswordScreen
             email={loginEmail}
             loading={loading}
-            onUseDifferentEmail={() => {
-              setLoginStep('email');
-              setLoginEmail('');
-            }}
-            onTryGuest={
-              registrationEnabled ? () => setMode('guest') : undefined
-            }
+            passkeyLoading={passkeyLoading}
+            passkeyButton={passkeyButton}
+            onUseDifferentEmail={handleDifferentEmail}
+            onTryGuest={registrationEnabled ? tryGuest : undefined}
           />
         )}
         {mode === 'signup' && (
@@ -272,10 +346,12 @@ export function BackendLogin({ onSignedIn }: { onSignedIn?: () => void }) {
             onBack={returnToLogin}
           />
         )}
-        {mode === 'forgot' && (
+        {(mode === 'forgot' || mode === 'setup') && (
           <ForgotPasswordScreen
             email={prefillEmail || loginEmail}
             loading={loading}
+            passkeyLoading={passkeyLoading}
+            passkeyButton={mode === 'setup' && passkeyButton}
             onBack={returnToLogin}
           />
         )}
@@ -359,9 +435,13 @@ function PasswordScreen({
   loading,
   onUseDifferentEmail,
   onTryGuest,
+  passkeyLoading,
+  passkeyButton,
 }: {
   email: string;
   loading: boolean;
+  passkeyLoading: boolean;
+  passkeyButton: React.ReactNode;
   onUseDifferentEmail: () => void;
   onTryGuest?: () => void;
 }) {
@@ -387,14 +467,25 @@ function PasswordScreen({
         autoComplete="current-password"
         autoFocus
       />
-      <Button type="submit" loading={loading}>
+      <Button type="submit" loading={loading} disabled={passkeyLoading}>
         Log in
       </Button>
-      <Button type="button" variant="ghost" onClick={onUseDifferentEmail}>
+      {passkeyButton}
+      <Button
+        type="button"
+        variant="ghost"
+        disabled={loading || passkeyLoading}
+        onClick={onUseDifferentEmail}
+      >
         Use a different email
       </Button>
       {onTryGuest && (
-        <Button type="button" variant="ghost" onClick={onTryGuest}>
+        <Button
+          type="button"
+          variant="ghost"
+          disabled={loading || passkeyLoading}
+          onClick={onTryGuest}
+        >
           Try as guest
         </Button>
       )}
@@ -446,10 +537,14 @@ function ForgotPasswordScreen({
   email,
   loading,
   onBack,
+  passkeyLoading,
+  passkeyButton,
 }: {
   email: string;
   loading: boolean;
   onBack: () => void;
+  passkeyLoading: boolean;
+  passkeyButton: React.ReactNode;
 }) {
   return (
     <>
@@ -466,10 +561,19 @@ function ForgotPasswordScreen({
       <Text size="1" color="gray">
         Enter your email and we'll send you a link to reset your password.
       </Text>
-      <Button type="submit" loading={loading} autoFocus={Boolean(email)}>
+      <Button
+        type="submit"
+        loading={loading}
+        disabled={passkeyLoading}
+        autoFocus={Boolean(email)}
+      >
         Send reset link
       </Button>
-      <BackToLoginButton onClick={onBack} />
+      {passkeyButton}
+      <BackToLoginButton
+        onClick={onBack}
+        disabled={loading || passkeyLoading}
+      />
     </>
   );
 }
@@ -523,9 +627,15 @@ function GuestScreen({
   );
 }
 
-function BackToLoginButton({ onClick }: { onClick: () => void }) {
+function BackToLoginButton({
+  onClick,
+  disabled,
+}: {
+  onClick: () => void;
+  disabled?: boolean;
+}) {
   return (
-    <Button type="button" variant="ghost" onClick={onClick}>
+    <Button type="button" variant="ghost" onClick={onClick} disabled={disabled}>
       Back to login
     </Button>
   );

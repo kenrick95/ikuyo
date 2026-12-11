@@ -8,11 +8,13 @@ use App\Http\Controllers\Api\ExpenseLedgerController;
 use App\Http\Controllers\Api\GoogleAuthController;
 use App\Http\Controllers\Api\McpConnectionController;
 use App\Http\Controllers\Api\MetadataController;
+use App\Http\Controllers\Api\PasskeyController;
 use App\Http\Controllers\Api\SyncController;
 use App\Http\Controllers\Api\TaskController;
 use App\Http\Controllers\Api\TripController;
 use App\Http\Controllers\Api\TripPeopleController;
 use App\Http\Controllers\Api\UserController;
+use App\Http\Middleware\SerializePasskeySignIn;
 use Illuminate\Support\Facades\Route;
 
 // The `/api` prefix is applied by bootstrap/app.php.
@@ -39,6 +41,18 @@ Route::middleware(['web', 'throttle:60,1', 'auth.lifecycle'])->prefix('auth')->g
     Route::post('/send-email-verification', [AuthController::class, 'sendEmailVerification'])->middleware('auth');
     Route::post('/confirm-email', [AuthController::class, 'confirmEmail']);
     Route::post('/change-email', [AuthController::class, 'changeEmail'])->middleware('auth');
+});
+
+Route::middleware(['web', 'throttle:60,1'])->prefix('auth')->group(function (): void {
+    Route::post('/passkeys/login/options', [PasskeyController::class, 'loginOptions'])->block();
+    Route::post('/passkeys/login', [PasskeyController::class, 'login'])->middleware(SerializePasskeySignIn::class)->block();
+    Route::middleware('auth:web')->prefix('passkeys')->group(function (): void {
+        Route::get('/', [PasskeyController::class, 'index']);
+        Route::post('/registration/options', [PasskeyController::class, 'registrationOptions'])->block();
+        Route::post('/registration', [PasskeyController::class, 'register'])->block();
+        Route::patch('/{id}', [PasskeyController::class, 'rename'])->whereNumber('id')->middleware('auth.lifecycle');
+        Route::delete('/{id}', [PasskeyController::class, 'destroy'])->whereNumber('id')->middleware('auth.lifecycle');
+    });
 });
 
 Route::middleware(['web', 'trip.lifecycle', 'admin.audit'])->group(function (): void {

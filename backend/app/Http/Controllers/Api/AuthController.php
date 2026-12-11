@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Mail\PasswordResetMail;
 use App\Mail\VerifyEmailMail;
 use App\Models\User;
+use App\Services\BrowserSignIn;
 use App\Services\UserHandleGenerator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -50,8 +51,7 @@ class AuthController extends Controller
             return response()->json(['message' => 'Invalid credentials.'], 422);
         }
 
-        Auth::login($user);
-        $request->session()->regenerate();
+        BrowserSignIn::start($request, $user);
         $user->forceFill(['last_login_at' => now()->getTimestampMs()])->save();
 
         return response()->json(['user' => $this->user($user)]);
@@ -92,8 +92,7 @@ class AuthController extends Controller
             'activated' => true,
         ]);
 
-        Auth::login($user);
-        $request->session()->regenerate();
+        BrowserSignIn::start($request, $user);
         $user->forceFill(['last_login_at' => now()->getTimestampMs()])->save();
 
         return response()->json(['user' => $this->user($user)], 201);
@@ -242,8 +241,7 @@ class AuthController extends Controller
             'reset_token' => null,
             'reset_token_at' => null,
         ])->save();
-        Auth::login($user);
-        $request->session()->regenerate();
+        BrowserSignIn::start($request, $user);
 
         return response()->json(['user' => $this->user($user)]);
     }
