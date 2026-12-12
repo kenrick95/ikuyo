@@ -12,7 +12,12 @@ import { UserAvatarMenu } from '../../Auth/UserAvatarMenu';
 import { postMutation } from '../../data/apiClient';
 import { useBoundStore } from '../../data/store';
 import { MacroplanNewDialog } from '../../Macroplan/MacroplanNewDialog';
-import { RouteAccount, RouteLogin, RouteTrips } from '../../Routes/routes';
+import {
+  RouteAccount,
+  RouteInbox,
+  RouteLogin,
+  RouteTrips,
+} from '../../Routes/routes';
 import { canModifyTripContent, isTripOwner } from '../permissions';
 import { useCurrentTrip } from '../store/hooks';
 import { TripArchiveDialog } from '../TripDialog/TripArchiveDialog';
@@ -254,6 +259,11 @@ export function TripMenu() {
           >
             View trips
           </DropdownMenu.Item>
+          {user && (
+            <DropdownMenu.Item asChild>
+              <Link to={RouteInbox.asRootRoute()}>Inbox</Link>
+            </DropdownMenu.Item>
+          )}
 
           {/* Help */}
           <DropdownMenu.Separator className={s.onlyForXs} />

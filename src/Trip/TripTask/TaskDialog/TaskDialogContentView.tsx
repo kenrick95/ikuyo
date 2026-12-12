@@ -11,12 +11,18 @@ import {
 import { useCallback } from 'react';
 import { CommentGroupWithForm } from '../../../Comment/CommentGroupWithForm';
 import { COMMENT_GROUP_OBJECT_TYPE } from '../../../Comment/db';
-import { toFormat } from '../../../common/dateTime/temporalFormatter';
 import { useParseTextIntoNodes } from '../../../common/text/parseTextIntoNodes';
 import type { DialogContentProps } from '../../../Dialog/DialogRoute';
 import { useDeepBoundStore } from '../../../data/store';
-import { getStatusColor, getStatusLabel } from '../../../Task/TaskStatus';
+import { formatReminderDate } from '../../../Inbox/formatReminderDate';
+import { TaskReminderSetting } from '../../../Inbox/TaskReminderSetting';
+import {
+  getStatusColor,
+  getStatusLabel,
+  TaskStatus,
+} from '../../../Task/TaskStatus';
 import { canModifyTripContent } from '../../permissions';
+import { getSectionVisibility } from '../../sectionVisibility';
 import { useTrip, useTripTaskList } from '../../store/hooks';
 import type { TripSliceTask } from '../../store/types';
 import s from './TaskDialog.module.css';
@@ -37,17 +43,20 @@ export function TaskDialogContentView({
   const descriptions = useParseTextIntoNodes(task?.description);
   const currentUser = useDeepBoundStore((state) => state.currentUser);
 
-  const taskDueDateTime =
-    task && trip && task.dueAt != null
-      ? Temporal.Instant.fromEpochMilliseconds(task.dueAt).toZonedDateTimeISO(
-          trip.timeZone,
-        )
+  const taskDueDateStr =
+    task?.dueAt != null && trip
+      ? formatReminderDate(task.dueAt, trip.timeZone)
       : undefined;
 
-  const taskDueDateStr =
-    taskDueDateTime && trip
-      ? `${toFormat('d MMMM yyyy HH:mm', taskDueDateTime)} (${trip.timeZone})`
-      : undefined;
+  const dueAt = task?.dueAt;
+  const showReminder =
+    currentUser &&
+    trip?.isCurrentUserTripMember &&
+    trip.archivedAt == null &&
+    getSectionVisibility(trip).tasks &&
+    dueAt != null &&
+    task &&
+    (task.status === TaskStatus.Todo || task.status === TaskStatus.InProgress);
 
   const goToEditMode = useCallback(() => {
     setMode(TaskDialogMode.Edit);
@@ -126,6 +135,15 @@ export function TaskDialogContentView({
               </Heading>
               <Text>{taskDueDateStr}</Text>
             </>
+          )}
+
+          {showReminder && (
+            <TaskReminderSetting
+              key={`${currentUser.id}:${task.id}:${task.dueAt}`}
+              taskId={task.id}
+              dueAt={dueAt}
+              timeZone={trip.timeZone}
+            />
           )}
 
           {task?.description ? (

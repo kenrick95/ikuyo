@@ -69,6 +69,7 @@ export function TripNavbar() {
   return (
     <Navbar
       wrapLastLeftItem={hasZoneSelector}
+      showInbox={false}
       leftItems={[
         <Heading
           as="h1"

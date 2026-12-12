@@ -1,21 +1,28 @@
-import { Box, Container, Flex, Heading } from '@radix-ui/themes';
+import { ArchiveIcon } from '@radix-ui/react-icons';
+import { Box, Button, Container, Flex, Heading } from '@radix-ui/themes';
 import clsx from 'clsx';
 import type React from 'react';
 import { Link } from 'wouter';
+import { useCurrentUser } from '../Auth/hooks';
 import imgUrl from '../logo/ikuyo.svg';
 import { RouteTransition } from '../Routes/RouteTransition';
-import { RouteTrips } from '../Routes/routes';
+import { RouteInbox, RouteTrips } from '../Routes/routes';
 import s from './Navbar.module.css';
 
 export function Navbar({
   leftItems,
   rightItems,
   wrapLastLeftItem = false,
+  showInbox = true,
 }: {
   leftItems: Array<React.ReactElement>;
   rightItems: Array<React.ReactElement>;
   wrapLastLeftItem?: boolean;
+  showInbox?: boolean;
 }) {
+  const user = useCurrentUser();
+  const showInboxLink = showInbox && !!user;
+
   return (
     <RouteTransition name="navbar" default="vt-chrome">
       <Container
@@ -46,16 +53,28 @@ export function Navbar({
               </Box>
             );
           })}
-          {rightItems.map((item, index) => {
-            return (
-              <Box
-                key={item.key}
-                className={clsx(s.boxRight, index === 0 ? s.boxRightFirst : '')}
-              >
-                {item}
-              </Box>
-            );
-          })}
+          {(showInboxLink || rightItems.length > 0) && (
+            <Flex
+              gap={{ initial: '1', xs: '3' }}
+              align="center"
+              className={s.boxRight}
+            >
+              {showInboxLink && (
+                <Button
+                  asChild
+                  variant="ghost"
+                  color="gray"
+                  className={s.inboxLink}
+                >
+                  <Link to={RouteInbox.asRootRoute()} aria-label="Inbox">
+                    <ArchiveIcon aria-hidden="true" width="18" height="18" />
+                    <span className={s.inboxLabel}>Inbox</span>
+                  </Link>
+                </Button>
+              )}
+              {rightItems}
+            </Flex>
+          )}
         </Flex>
       </Container>
     </RouteTransition>
