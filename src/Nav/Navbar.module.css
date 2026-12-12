@@ -64,11 +64,25 @@
 }
 .boxRight {
   flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-}
-.boxRight.boxRightFirst {
   margin-left: auto;
+}
+
+.inboxLink {
+  min-inline-size: 32px;
+  margin: 0;
+}
+
+@media (width < 550px) {
+  .inboxLabel {
+    display: none;
+  }
+}
+
+@media (pointer: coarse) {
+  .inboxLink {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
 }
 @media print {
   .container {
@@ -95,7 +109,7 @@
     overflow: visible;
   }
 
-  .container[data-wrap-last-left-item] .boxRightFirst {
+  .container[data-wrap-last-left-item] .boxRight {
     grid-area: 1 / 3;
   }
 }

@@ -21,6 +21,7 @@ import {
   RouteAccount,
   RouteAccountUpgrade,
   RouteAdmin,
+  RouteInbox,
   RouteLanding,
   RouteLogin,
   RouteMcpConsent,
@@ -42,6 +43,7 @@ const PagePrivacy = React.lazy(() => import('./Docs/Privacy'));
 const PageLogin = React.lazy(() => import('./Auth/Auth'));
 const PageMcpConsent = React.lazy(() => import('./Auth/PageMcpConsent'));
 const PageTrips = React.lazy(() => import('./Trips/PageTrips'));
+const PageInbox = React.lazy(() => import('./Inbox/PageInbox'));
 const PageTripsArchived = React.lazy(() => import('./Trips/PageTripsArchived'));
 const PageTripsPublic = React.lazy(
   () => import('./TripsPublic/PageTripsPublic'),
@@ -114,6 +116,7 @@ function App() {
                 />
                 <Route path={RouteAdmin.routePath} component={PageAdmin} nest />
                 <Route path={RouteTrips.routePath} component={PageTrips} />
+                <Route path={RouteInbox.routePath} component={PageInbox} />
                 <Route
                   path={RouteTripsArchived.routePath}
                   component={PageTripsArchived}

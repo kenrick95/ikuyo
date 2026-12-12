@@ -29,6 +29,11 @@
     "description": "Plan a new trip on Ikuyo.",
     "noindex": true
   },
+  "/inbox": {
+    "title": "Inbox",
+    "description": "Your task reminders on Ikuyo.",
+    "noindex": true
+  },
   "/account/edit": {
     "title": "Account",
     "description": "Manage your Ikuyo account.",

@@ -1,0 +1,43 @@
+.entries {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  border-block-start: 1px solid var(--gray-6);
+}
+
+.entry {
+  padding-block: var(--space-3);
+  border-block-end: 1px solid var(--gray-6);
+}
+
+.entryText {
+  flex: 1 1 15rem;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.taskLink {
+  color: var(--accent-11);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+}
+
+.reminderSelect {
+  font: inherit;
+  font-size: var(--font-size-3);
+  min-block-size: var(--space-5);
+  max-inline-size: 100%;
+  padding-inline: var(--space-2);
+  color: var(--gray-12);
+  background-color: var(--color-surface);
+  border: 1px solid var(--gray-8);
+  border-radius: var(--radius-2);
+}
+
+@media (pointer: coarse) {
+  .reminderSelect,
+  .reminderSelect + button,
+  .entry button {
+    min-block-size: 44px;
+  }
+}

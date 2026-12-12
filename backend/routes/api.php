@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\CommentController;
 use App\Http\Controllers\Api\ContentController;
 use App\Http\Controllers\Api\ExpenseLedgerController;
 use App\Http\Controllers\Api\GoogleAuthController;
+use App\Http\Controllers\Api\InboxController;
 use App\Http\Controllers\Api\McpConnectionController;
 use App\Http\Controllers\Api\MetadataController;
 use App\Http\Controllers\Api\PasskeyController;
@@ -73,6 +74,12 @@ Route::middleware(['web', 'trip.lifecycle', 'admin.audit'])->group(function (): 
     Route::get('/trips/public', [TripController::class, 'publicIndex']);
     Route::get('/metadata/trips/{trip}', [MetadataController::class, 'trip'])->middleware('throttle:120,1');
     Route::get('/sync', SyncController::class)->middleware('throttle:120,1');
+    Route::middleware('auth')->group(function (): void {
+        Route::get('/inbox', [InboxController::class, 'index']);
+        Route::get('/tasks/{task}/reminder', [InboxController::class, 'taskReminder']);
+        Route::put('/tasks/{task}/reminder', [InboxController::class, 'updateTaskReminder']);
+        Route::patch('/inbox/task-reminders/{task}/dismiss', [InboxController::class, 'dismissTaskReminder']);
+    });
     Route::get('/trips', [TripController::class, 'index'])->middleware('auth');
     Route::get('/trips/{trip}', [TripController::class, 'show'])
         ->middleware('trip.access:view');
