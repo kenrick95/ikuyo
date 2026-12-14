@@ -129,6 +129,7 @@ export const createUserSlice: StateCreator<
         sessionEpoch: state.sessionEpoch + 1,
         currentUser: undefined,
         authUser: undefined,
+        toasts: [],
         dialogs: [],
         isConfirmingPopDialogActive: false,
         confirmingDialogProps: undefined,
