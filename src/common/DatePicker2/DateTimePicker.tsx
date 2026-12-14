@@ -308,6 +308,7 @@ function DateTimePickerInner(
 
           {props.clearable && (
             <Button
+              type="button"
               variant="outline"
               color="gray"
               className={s.clearButton}

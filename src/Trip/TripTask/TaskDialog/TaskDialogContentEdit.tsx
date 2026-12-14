@@ -1,10 +1,14 @@
-import { Box, Dialog, Spinner } from '@radix-ui/themes';
+import { Dialog, Spinner, Text } from '@radix-ui/themes';
 import { useCallback } from 'react';
 import type { DialogContentProps } from '../../../Dialog/DialogRoute';
+import { isOpenTaskStatus } from '../../../Task/TaskStatus';
+import {
+  canConfigureTaskReminders,
+  canModifyTripContent,
+} from '../../permissions';
 import { useTrip, useTripTaskList } from '../../store/hooks';
 import type { TripSliceTask } from '../../store/types';
 import { TaskForm } from '../TaskForm/TaskForm';
-import { TaskFormMode } from '../TaskForm/TaskFormMode';
 import { TaskDialogMode } from './TaskDialogMode';
 
 export function TaskDialogContentEdit({
@@ -15,40 +19,36 @@ export function TaskDialogContentEdit({
 }: DialogContentProps<TripSliceTask>) {
   const taskList = useTripTaskList(task?.taskListId ?? '');
   const { trip } = useTrip(taskList?.tripId);
+  const canEditTask = canModifyTripContent(trip);
+  const canConfigureReminder = canConfigureTaskReminders(trip);
+  const canEditReminderOnly =
+    canConfigureReminder &&
+    task?.dueAt != null &&
+    isOpenTaskStatus(task.status);
 
   const backToViewMode = useCallback(() => {
     setMode(TaskDialogMode.View);
   }, [setMode]);
 
   return (
-    <Dialog.Content {...dialogContentProps}>
-      <DialogTitleSection title="Edit Task" />
-      <Dialog.Description size="2">
-        Edit your task details...
-      </Dialog.Description>
-      <Box height="16px" />
-      {task && trip ? (
+    <Dialog.Content {...dialogContentProps} aria-describedby={undefined}>
+      <DialogTitleSection
+        title={canEditTask ? 'Edit Task' : 'Edit Task Reminder'}
+      />
+      {!task || !trip ? (
+        <Spinner />
+      ) : canEditTask || canEditReminderOnly ? (
         <TaskForm
-          taskId={task.id}
-          taskListId={task.taskListId}
-          mode={TaskFormMode.Edit}
+          key={`${task.id}:${canEditTask}:${canConfigureReminder}`}
+          task={task}
           tripTimeZone={trip.timeZone}
-          taskTitle={task.title}
-          taskDescription={task.description}
-          taskStatus={task.status}
-          taskDueAtDateTime={
-            task.dueAt
-              ? Temporal.Instant.fromEpochMilliseconds(task.dueAt)
-                  .toZonedDateTimeISO(trip.timeZone)
-                  .toPlainDateTime()
-              : undefined
-          }
-          taskIndex={task.index}
+          canConfigureReminder={canConfigureReminder}
+          reminderOnly={!canEditTask}
           onFormCancel={backToViewMode}
           onFormSuccess={backToViewMode}
         />
       ) : (
-        <Spinner />
+        <Text size="2">This task is read-only.</Text>
       )}
     </Dialog.Content>
   );

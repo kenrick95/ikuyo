@@ -8,6 +8,10 @@ export const TaskStatus = {
 } as const;
 export type TaskStatusType = keyof typeof TaskStatus;
 
+export function isOpenTaskStatus(status: number | undefined) {
+  return status === TaskStatus.Todo || status === TaskStatus.InProgress;
+}
+
 export function getStatusColor(status: number) {
   switch (status) {
     case TaskStatus.Done:
