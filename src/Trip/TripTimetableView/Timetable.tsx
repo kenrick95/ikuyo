@@ -829,7 +829,12 @@ function TimetableDayHeaderInner({
   }, [gridColumnStart, gridColumnEnd]);
 
   const handleSwapDay = useCallback(() => {
-    if (!trip || tripDays.length < 2) return;
+    if (!trip || tripDays.length < 2) {
+      return;
+    }
+    if (activities.length === 0) {
+      return;
+    }
     const sourceDay = tripDays.find((day) => day.dayIndex === dayIndex);
     if (!sourceDay) return;
     pushDialog(SwapDayDialog, {
