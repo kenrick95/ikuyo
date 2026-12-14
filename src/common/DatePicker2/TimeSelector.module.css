@@ -1,3 +1,7 @@
+.container {
+  --time-option-height: 32px;
+}
+
 .hourList,
 .minuteList {
   max-height: 300px;
@@ -8,6 +12,16 @@
   padding: var(--space-1);
   scrollbar-width: thin;
 }
+
+.compact {
+  .hourList,
+  .minuteList {
+    flex: 1 1 0;
+    min-inline-size: 0;
+    max-block-size: calc(5 * var(--time-option-height) + 6 * var(--space-1));
+  }
+}
+
 .hourItem,
 .minuteItem {
   all: unset;
@@ -20,7 +34,7 @@
   line-height: var(--line-height-2);
   letter-spacing: var(--letter-spacing-2);
   font-weight: var(--font-weight-medium);
-  height: 32px;
+  height: var(--time-option-height);
   flex: none;
   padding-left: var(--space-3);
   padding-right: var(--space-3);

@@ -305,7 +305,7 @@ function DateTimePickerInner(
             className={s.pickerDialog}
             align="start"
             onEscapeKeyDown={closePopoverContent}
-            minWidth={timeOnly ? '10rem' : '330px'}
+            minWidth={timeOnly ? undefined : '330px'}
             maxWidth="min(480px, 95vw)"
             avoidCollisions={true}
           >
@@ -326,6 +326,7 @@ function DateTimePickerInner(
               )}
               {props.mode !== DateTimePickerMode.Date && (
                 <TimeSelector
+                  compact={timeOnly}
                   disabled={props.disabled}
                   focusedHour={state.focusedHour}
                   focusedMinute={state.focusedMinute}

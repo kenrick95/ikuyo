@@ -21,6 +21,7 @@ const standardMinutes = Array.from(
 );
 
 export interface TimeSelectorProps {
+  compact?: boolean;
   disabled?: boolean;
   className?: string;
   onSelectHour: (hour: number) => void;
@@ -34,6 +35,7 @@ export interface TimeSelectorProps {
 }
 
 export function TimeSelector({
+  compact,
   disabled,
   className,
   onSelectHour,
@@ -385,7 +387,11 @@ export function TimeSelector({
   );
 
   return (
-    <Flex className={clsx(s.container, className)} gap="1" align="start">
+    <Flex
+      className={clsx(s.container, className, { [s.compact]: compact })}
+      gap="1"
+      align="start"
+    >
       <div
         className={s.hourList}
         tabIndex={-1}
