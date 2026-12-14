@@ -602,6 +602,7 @@ export function TripForm({
                   currency: currentCurrency,
                   startDate: currentStartDate,
                 }}
+                endDate={currentEndDate}
                 onEditFirst={handleEditFirstDestination}
                 destinations={editedDestinations ?? tripDestinations ?? []}
                 issue={destinationIssue}

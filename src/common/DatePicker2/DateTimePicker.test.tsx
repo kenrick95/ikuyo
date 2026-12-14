@@ -66,3 +66,58 @@ test('the shared calendar applies updated date bounds while open', async () => {
   rerender(picker('2026-11-18'));
   expect(day).toBeDisabled();
 });
+
+test('an empty calendar opens within its allowed date range', async () => {
+  const user = userEvent.setup();
+  const min = Temporal.Now.plainDateISO().add({ months: 3 }).with({ day: 10 });
+  render(
+    <Theme>
+      <DateTimePicker
+        mode={DateTimePickerMode.Date}
+        value={undefined}
+        min={min}
+        max={min.add({ days: 3 })}
+        onChange={vi.fn()}
+      />
+    </Theme>,
+  );
+
+  await user.click(screen.getByRole('button', { name: /^Select date:/ }));
+  expect(
+    screen.getByRole('grid', { name: `Calendar for ${min.with({ day: 1 })}` }),
+  ).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Previous month' })).toBeDisabled();
+});
+
+test('time mode selects exact minutes and discards cancelled choices', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(
+    <Theme>
+      <DateTimePicker
+        mode={DateTimePickerMode.Time}
+        value={undefined}
+        placeholder="Start of day"
+        onChange={onChange}
+      />
+    </Theme>,
+  );
+  const trigger = screen.getByRole('button', {
+    name: 'Select time: Start of day',
+  });
+  await user.click(trigger);
+  expect(screen.queryByRole('grid')).not.toBeInTheDocument();
+  await user.click(screen.getByRole('option', { name: "9 o'clock" }));
+  await user.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(onChange).not.toHaveBeenCalled();
+
+  await user.click(trigger);
+  expect(screen.getByRole('option', { name: "9 o'clock" })).toHaveAttribute(
+    'aria-selected',
+    'false',
+  );
+  await user.click(screen.getByRole('option', { name: "15 o'clock" }));
+  await user.click(screen.getByRole('option', { name: '43 minutes' }));
+  await user.click(screen.getByRole('button', { name: 'OK' }));
+  expect(onChange).toHaveBeenCalledWith(Temporal.PlainTime.from('15:43'));
+});

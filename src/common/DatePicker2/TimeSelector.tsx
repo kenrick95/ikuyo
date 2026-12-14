@@ -5,6 +5,7 @@ import {
   type MouseEvent,
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -22,6 +23,7 @@ export interface TimeSelectorProps {
   focusedMinute?: number;
   selectedHour?: number;
   selectedMinute?: number;
+  minuteStep?: 1 | 5;
 }
 
 export function TimeSelector({
@@ -35,17 +37,18 @@ export function TimeSelector({
   focusedMinute,
   selectedHour,
   selectedMinute,
+  minuteStep = 5,
 }: TimeSelectorProps) {
+  const prefix = useId();
   const hours = useMemo(() => {
     return Array.from({ length: 24 })
       .fill(null)
       .map((_, i) => i);
   }, []);
   const minutes = useMemo(() => {
-    return Array.from({ length: 12 })
-      .fill(null)
-      .map((_, i) => i * 5);
-  }, []);
+    return Array.from({ length: 60 / minuteStep }, (_, i) => i * minuteStep);
+  }, [minuteStep]);
+  const lastMinute = 60 - minuteStep;
 
   const hourListRef = useRef<HTMLDivElement>(null);
   const minuteListRef = useRef<HTMLDivElement>(null);
@@ -283,13 +286,8 @@ export function TimeSelector({
           clearTimeout(typedMinuteTimeoutRef.current);
         }
 
-        // Find the closest valid minute (multiples of 5: 0, 5, 10, 15, ..., 55)
-        const findClosestMinute = (value: number): number => {
-          if (value >= 55) return 55;
-          if (value <= 0) return 0;
-          // Round to nearest multiple of 5
-          return Math.round(value / 5) * 5;
-        };
+        const findClosestMinute = (value: number) =>
+          Math.min(lastMinute, Math.round(value / minuteStep) * minuteStep);
 
         // Handle typed input based on length
         if (newTypedMinute.length === 1) {
@@ -331,22 +329,22 @@ export function TimeSelector({
 
       switch (e.key) {
         case 'ArrowUp':
-          minute = Math.max(0, minute - 5);
+          minute = Math.max(0, minute - minuteStep);
           break;
         case 'ArrowDown':
-          minute = Math.min(55, minute + 5);
+          minute = Math.min(lastMinute, minute + minuteStep);
           break;
         case 'PageUp':
-          minute = Math.max(0, minute - 25);
+          minute = Math.max(0, minute - 5 * minuteStep);
           break;
         case 'PageDown':
-          minute = Math.min(55, minute + 25);
+          minute = Math.min(lastMinute, minute + 5 * minuteStep);
           break;
         case 'Home':
           minute = 0;
           break;
         case 'End':
-          minute = 55;
+          minute = lastMinute;
           break;
         case 'ArrowLeft':
           // Move focus to hour list
@@ -370,7 +368,14 @@ export function TimeSelector({
       onFocusMinute?.(minute);
       e.preventDefault();
     },
-    [onFocusMinute, typedMinute, clearTypedMinute, focusedHour],
+    [
+      onFocusMinute,
+      typedMinute,
+      clearTypedMinute,
+      focusedHour,
+      lastMinute,
+      minuteStep,
+    ],
   );
 
   return (
@@ -382,7 +387,9 @@ export function TimeSelector({
         role="listbox"
         aria-label="Select hour"
         aria-activedescendant={
-          focusedHour !== undefined ? `hour-${focusedHour}` : undefined
+          focusedHour !== undefined
+            ? `${prefix}-hour-${focusedHour}`
+            : undefined
         }
       >
         {hours.map((hour) => {
@@ -407,7 +414,7 @@ export function TimeSelector({
               role="option"
               aria-selected={isSelected}
               aria-label={`${hour} o'clock`}
-              id={`hour-${hour}`}
+              id={`${prefix}-hour-${hour}`}
             >
               {hour.toString().padStart(2, '0')}
             </button>
@@ -421,7 +428,9 @@ export function TimeSelector({
         role="listbox"
         aria-label="Select minute"
         aria-activedescendant={
-          focusedMinute !== undefined ? `minute-${focusedMinute}` : undefined
+          focusedMinute !== undefined
+            ? `${prefix}-minute-${focusedMinute}`
+            : undefined
         }
       >
         {minutes.map((minute) => {
@@ -448,7 +457,7 @@ export function TimeSelector({
               role="option"
               aria-selected={isSelected}
               aria-label={`${minute} minutes`}
-              id={`minute-${minute}`}
+              id={`${prefix}-minute-${minute}`}
             >
               {minute.toString().padStart(2, '0')}
             </button>

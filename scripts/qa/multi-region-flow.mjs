@@ -205,10 +205,11 @@ await page.route('**/*', async (route) => {
   return respond({ data: [] });
 });
 
-const shot = (filename) =>
+const shot = (filename, clip) =>
   page.screenshot({
     path: path.join(output, filename),
     animations: 'disabled',
+    clip,
   });
 const select = async (label, option) => {
   await page.getByRole('combobox', { name: label }).click();
@@ -232,8 +233,8 @@ const destinationName = page.getByLabel('Destination name (optional)', {
 const destinationStartDate = page.getByRole('button', {
   name: /Destination start date:/,
 });
-const destinationStartTime = page.getByLabel('Start time (optional)', {
-  exact: true,
+const destinationStartTime = page.getByRole('button', {
+  name: /^Destination start time:/,
 });
 
 try {
@@ -301,7 +302,16 @@ try {
   await select(/^Region$/, 'Taiwan');
   await destinationName.fill('Taipei');
   await pickDate(destinationStartDate, '2026-05-06');
-  await destinationStartTime.fill('15:40');
+  await destinationStartTime.click();
+  await page.getByRole('option', { name: "15 o'clock" }).click();
+  await page.getByRole('option', { name: '40 minutes' }).click();
+  await shot('07-destination-time-picker.png', {
+    x: 396,
+    y: 85,
+    width: 488,
+    height: 697,
+  });
+  await page.getByRole('button', { name: 'OK', exact: true }).click();
   await shot('01-destination-editor.png');
   await page.getByRole('button', { name: 'Done', exact: true }).click();
   await shot('02-wizard-destinations.png');
@@ -427,13 +437,7 @@ try {
   await select(/^Region$/, 'Japan');
   await destinationName.fill('Osaka');
   await pickDate(destinationStartDate, '2026-05-07');
-  assert.equal(await destinationStartTime.inputValue(), '');
-  assert.equal(
-    await destinationStartTime.getAttribute('aria-describedby'),
-    await editTripDialog
-      .getByText('Leave blank for the start of the day.')
-      .getAttribute('id'),
-  );
+  assert.equal(await destinationStartTime.textContent(), 'Start of day');
   await page.getByRole('button', { name: 'Done', exact: true }).click();
   const editStops = editTripDialog.getByRole('button', {
     name: /^Edit (Taipei|Osaka)$/,
@@ -442,6 +446,20 @@ try {
     await editStops.first().getAttribute('aria-label'),
     'Edit Taipei',
   );
+  await editTripDialog
+    .getByRole('button', { name: 'Move Osaka earlier' })
+    .press('Enter');
+  assert.equal(
+    await editStops.first().getAttribute('aria-label'),
+    'Edit Osaka',
+  );
+  await editTripDialog
+    .getByText('Destinations', { exact: true })
+    .locator('..')
+    .screenshot({
+      path: path.join(output, '09-destination-reorder.png'),
+      animations: 'disabled',
+    });
   const editOsaka = editTripDialog.getByRole('button', { name: 'Edit Osaka' });
   await editOsaka.click();
   await pickDate(destinationStartDate, '2026-05-04');
@@ -455,7 +473,7 @@ try {
 
   await page.getByRole('button', { name: 'Edit Taipei' }).click();
   await select('Use arrival', /Flight to Taipei · Taipei Songshan/);
-  assert.equal(await destinationStartTime.inputValue(), '15:40');
+  assert.equal(await destinationStartTime.textContent(), '15:40');
   await destinationStartTime.scrollIntoViewIfNeeded();
   await page
     .getByRole('combobox', { name: 'Use arrival' })
@@ -467,21 +485,20 @@ try {
   await page.getByRole('button', { name: 'Done', exact: true }).click();
   const editTaipei = page.getByRole('button', { name: 'Edit Taipei' });
   await editTaipei.press('Enter');
-  await pickDate(destinationStartDate, '2026-05-02');
-  await page.getByRole('button', { name: 'Done', exact: true }).press('Enter');
-  await page.getByRole('button', { name: 'Save', exact: true }).press('Enter');
-  const rangeError = page.getByText(/Taipei must start after/);
-  await rangeError.waitFor();
-  assert.equal(
-    await editTaipei.evaluate((el) => document.activeElement === el),
-    true,
-  );
-  assert.equal(
-    await editTaipei.getAttribute('aria-describedby'),
-    await rangeError.getAttribute('id'),
-  );
-  await editTaipei.press('Enter');
-  await select('Use arrival', /Flight to Taipei · Taipei Songshan/);
+  await destinationStartDate.click();
+  assert.ok(await page.locator('button[data-date="2026-05-01"]').isDisabled());
+  assert.ok(await page.locator('button[data-date="2026-05-02"]').isEnabled());
+  assert.ok(await page.locator('button[data-date="2026-05-09"]').isDisabled());
+  await shot('08-destination-date-bounds.png', {
+    x: 215,
+    y: 448,
+    width: 850,
+    height: 470,
+  });
+  await page
+    .getByRole('button', { name: 'Cancel', exact: true })
+    .last()
+    .click();
   await page.getByRole('button', { name: 'Done', exact: true }).press('Enter');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('dialog').waitFor({ state: 'hidden' });
@@ -648,10 +665,9 @@ try {
   await page.goto(`${base + tripUrl}/timetable`);
   await page.getByText('New York and Chicago', { exact: true }).waitFor();
   const narrowChange = page.getByRole('button', {
-    name: /01:00.*Chicago.*\+1/,
+    name: /01:00.*Chicago.*1\+/,
   });
-  await narrowChange.focus();
-  await page.getByRole('tooltip').filter({ hasText: chicago }).waitFor();
+  await narrowChange.scrollIntoViewIfNeeded();
   const nameWidths = await narrowChange
     .getByText(chicago, { exact: true })
     .evaluate((name) => ({
@@ -670,6 +686,12 @@ try {
     .getByText(`01:00 → ${chicago}`, { exact: true })
     .waitFor();
   await changeDetails.getByText('15:00 → Milwaukee', { exact: true }).waitFor();
+  await shot('10-timetable-destination-details.png', {
+    x: 0,
+    y: 0,
+    width: 320,
+    height: 310,
+  });
   await page.keyboard.press('Escape');
   await changeDetails.waitFor({ state: 'hidden' });
   await page.setViewportSize({ width: 1280, height: 940 });

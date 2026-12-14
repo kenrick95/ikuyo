@@ -1,5 +1,22 @@
-import { Button, Card, Flex, Select, Text, TextField } from '@radix-ui/themes';
-import { type ReactNode, useEffect, useId, useState } from 'react';
+import { ArrowDownIcon, ArrowUpIcon } from '@radix-ui/react-icons';
+import {
+  Button,
+  Card,
+  Flex,
+  IconButton,
+  Select,
+  Text,
+  TextField,
+  Tooltip,
+} from '@radix-ui/themes';
+import {
+  type ReactNode,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { CurrencySelect } from '../../common/CurrencySelect/CurrencySelect';
 import { DateTimePicker } from '../../common/DatePicker2/DateTimePicker';
 import { DateTimePickerMode } from '../../common/DatePicker2/DateTimePickerMode';
@@ -14,9 +31,11 @@ import {
 import {
   type DestinationDraft,
   regionName,
+  rescheduleDestination,
   resolveDestination,
   startCandidates,
   type TripDestination,
+  validateDestinations,
 } from './destinations';
 
 export type DestinationArrival = { id: string; label: string; instant: number };
@@ -27,11 +46,17 @@ const destinationDateFormat = {
   day: 'numeric',
 } as const;
 
+const moveActions = [
+  { direction: 'earlier', offset: -1, Icon: ArrowUpIcon },
+  { direction: 'later', offset: 1, Icon: ArrowDownIcon },
+] as const;
+
 export function DestinationEditor({
   destinations,
   onChange,
   onDraftChange,
   first,
+  endDate,
   firstFields,
   onEditFirst,
   arrivals = [],
@@ -51,6 +76,7 @@ export function DestinationEditor({
     currency: string;
     startDate?: Temporal.PlainDate;
   };
+  endDate?: Temporal.PlainDate;
   arrivals?: DestinationArrival[];
   dayPlans?: { id: string; name: string; date: string }[];
   initialAdd?: boolean;
@@ -63,12 +89,15 @@ export function DestinationEditor({
   function setDraft(value: DestinationDraft | undefined) {
     setDraftValue(value);
     setZoneEdited(Boolean(value?.region));
+    setMoveError(undefined);
     onDraftChange?.(value !== undefined);
   }
   const [zoneEdited, setZoneEdited] = useState(false);
   const [editFirst, setEditFirst] = useState(false);
   const [arrival, setArrival] = useState('');
+  const [moveError, setMoveError] = useState<string>();
   const prefix = useId();
+  const moveFocus = useRef<{ preferred: string; fallback: string }>(null);
   const draftId = draft?.id;
   useEffect(() => {
     if (draftId) document.getElementById(`${prefix}-region`)?.focus();
@@ -76,18 +105,79 @@ export function DestinationEditor({
   useEffect(() => {
     if (issue) document.getElementById(`${prefix}-edit-${issue.id}`)?.focus();
   }, [issue, prefix]);
+  useLayoutEffect(() => {
+    if (moveFocus.current) {
+      const { preferred, fallback } = moveFocus.current;
+      moveFocus.current = null;
+      const button = document.getElementById(preferred);
+      if (button instanceof HTMLButtonElement && !button.disabled) {
+        button.focus();
+      } else {
+        document.getElementById(fallback)?.focus();
+      }
+    }
+  });
   function change(patch: Partial<DestinationDraft>) {
     setDraftValue((current) => current && { ...current, ...patch });
   }
   const candidates = draft ? startCandidates(draft) : [];
   const resolved = draft ? resolveDestination(draft, candidates) : undefined;
   const sorted = destinations.toSorted((a, b) => a.startsAtMs - b.startsAtMs);
+  const tripStart = first.timeZone
+    ? first.startDate?.toZonedDateTime(first.timeZone).epochMilliseconds
+    : undefined;
+  const tripEnd = first.timeZone
+    ? endDate?.add({ days: 1 }).toZonedDateTime(first.timeZone)
+        .epochMilliseconds
+    : undefined;
+  // The trip bounds are exclusive instants. A destination can use any local
+  // date that contains an instant between them.
+  const dateAt = (ms: number) =>
+    Temporal.Instant.fromEpochMilliseconds(ms)
+      .toZonedDateTimeISO(draft?.timeZone || first.timeZone)
+      .toPlainDate();
+  const min =
+    draft && tripStart !== undefined ? dateAt(tripStart + 1) : undefined;
+  const max = draft && tripEnd !== undefined ? dateAt(tripEnd - 1) : undefined;
+  const startIssue =
+    resolved?.region && resolved.currency
+      ? validateDestinations([resolved], tripStart, tripEnd)
+      : undefined;
+
+  function moveDestination(
+    destination: TripDestination,
+    neighbour: TripDestination,
+    direction: 'earlier' | 'later',
+  ) {
+    const moved = rescheduleDestination(destination, neighbour.startsAtMs);
+    const swapped = rescheduleDestination(neighbour, destination.startsAtMs);
+    if (!moved || !swapped) {
+      setMoveError('Edit the start dates or times to move these destinations.');
+      return;
+    }
+    const invalid = validateDestinations([moved, swapped], tripStart, tripEnd);
+    if (invalid) {
+      setMoveError(invalid.message);
+      return;
+    }
+    setMoveError(undefined);
+    moveFocus.current = {
+      preferred: `${prefix}-move-${direction}-${destination.id}`,
+      fallback: `${prefix}-edit-${destination.id}`,
+    };
+    onChange(
+      destinations.map((item) => {
+        if (item.id === moved.id) return moved;
+        if (item.id === swapped.id) return swapped;
+        return item;
+      }),
+    );
+  }
 
   return (
     <Flex direction="column" gap="3">
       <Text size="2" color="gray">
         Each destination ends when the next one starts, or when the trip ends.
-        Change start dates or times to reorder.
       </Text>
       <Card size="1">
         <Flex direction="column" gap="2">
@@ -132,7 +222,7 @@ export function DestinationEditor({
           {editFirst ? firstFields : null}
         </Flex>
       </Card>
-      {sorted.map((destination) => (
+      {sorted.map((destination, index) => (
         <Card key={destination.id} size="1">
           <Flex align="center" justify="between" gap="3" wrap="wrap">
             <Flex direction="column" gap="1">
@@ -150,23 +240,51 @@ export function DestinationEditor({
                 {destination.currency}
               </Text>
             </Flex>
-            <Button
-              type="button"
-              variant="outline"
-              size="2"
-              disabled={!!draft}
-              id={`${prefix}-edit-${destination.id}`}
-              aria-describedby={
-                issue?.id === destination.id ? `${prefix}-issue` : undefined
-              }
-              aria-label={`Edit ${destination.name}`}
-              onClick={() => {
-                setDraft(destination);
-                setArrival('');
-              }}
-            >
-              Edit
-            </Button>
+            <Flex align="center" gap="2">
+              {sorted.length > 1 &&
+                moveActions.map(({ direction, offset, Icon }) => {
+                  const neighbour = sorted[index + offset];
+                  return (
+                    <Tooltip
+                      key={direction}
+                      content={`Move ${direction} by swapping starts`}
+                    >
+                      <IconButton
+                        type="button"
+                        size="2"
+                        variant="ghost"
+                        color="gray"
+                        disabled={!!draft || !neighbour}
+                        id={`${prefix}-move-${direction}-${destination.id}`}
+                        aria-label={`Move ${destination.name} ${direction}`}
+                        onClick={() => {
+                          if (neighbour)
+                            moveDestination(destination, neighbour, direction);
+                        }}
+                      >
+                        <Icon aria-hidden="true" />
+                      </IconButton>
+                    </Tooltip>
+                  );
+                })}
+              <Button
+                type="button"
+                variant="outline"
+                size="2"
+                disabled={!!draft}
+                id={`${prefix}-edit-${destination.id}`}
+                aria-describedby={
+                  issue?.id === destination.id ? `${prefix}-issue` : undefined
+                }
+                aria-label={`Edit ${destination.name}`}
+                onClick={() => {
+                  setDraft(destination);
+                  setArrival('');
+                }}
+              >
+                Edit
+              </Button>
+            </Flex>
           </Flex>
           {issue?.id === destination.id && (
             <Text as="p" color="red" size="2" id={`${prefix}-issue`}>
@@ -175,6 +293,11 @@ export function DestinationEditor({
           )}
         </Card>
       ))}
+      {moveError && (
+        <Text size="2" color="red" role="alert">
+          {moveError}
+        </Text>
+      )}
       {draft ? (
         <Card size="2">
           <Flex direction="column" gap="3">
@@ -254,14 +377,18 @@ export function DestinationEditor({
                 <DateTimePicker
                   name={`${prefix}-date`}
                   aria-label="Destination start date"
+                  aria-invalid={!!startIssue}
+                  aria-describedby={
+                    startIssue ? `${prefix}-start-issue` : undefined
+                  }
                   mode={DateTimePickerMode.Date}
                   value={
                     draft.startsOn
                       ? Temporal.PlainDate.from(draft.startsOn)
                       : undefined
                   }
-                  // TODO: the min/max should be bounded by the trip start/end date
-                  // TODO: then how do we reorder?
+                  min={min}
+                  max={max}
                   onChange={(date) => {
                     change({
                       startsOn:
@@ -276,30 +403,28 @@ export function DestinationEditor({
                 />
               </Flex>
               <Flex direction="column" gap="1">
-                <Text
-                  as="label"
-                  htmlFor={`${prefix}-time`}
-                  size="2"
-                  weight="medium"
-                >
-                  Start time (optional)
+                <Text size="2" weight="medium">
+                  Start time
                 </Text>
-                <TextField.Root
-                  id={`${prefix}-time`}
-                  type="time"
-                  aria-describedby={`${prefix}-time-hint`}
-                  value={draft.startsAtTime ?? ''}
-                  onChange={(event) => {
+                <DateTimePicker
+                  mode={DateTimePickerMode.Time}
+                  aria-label="Destination start time"
+                  placeholder="Start of day"
+                  clearable
+                  value={
+                    draft.startsAtTime
+                      ? Temporal.PlainTime.from(draft.startsAtTime)
+                      : undefined
+                  }
+                  onChange={(time) => {
                     change({
-                      startsAtTime: event.currentTarget.value || null,
+                      startsAtTime:
+                        time?.toString({ smallestUnit: 'minute' }) ?? null,
                       startOffset: null,
                     });
                     setArrival('');
                   }}
                 />
-                <Text id={`${prefix}-time-hint`} size="1" color="gray">
-                  Leave blank for the start of the day.
-                </Text>
               </Flex>
             </Flex>
             {arrivals.length > 0 && draft.region ? (
@@ -415,6 +540,16 @@ export function DestinationEditor({
                 Choose a start that exists in this time zone.
               </Text>
             )}
+            {startIssue && (
+              <Text
+                size="2"
+                color="red"
+                role="alert"
+                id={`${prefix}-start-issue`}
+              >
+                {startIssue.message}
+              </Text>
+            )}
             <Flex justify="between" gap="2" wrap="wrap">
               {destinations.some(
                 (destination) => destination.id === draft.id,
@@ -446,7 +581,12 @@ export function DestinationEditor({
                 </Button>
                 <Button
                   type="button"
-                  disabled={!draft.region || !draft.currency || !resolved}
+                  disabled={
+                    !draft.region ||
+                    !draft.currency ||
+                    !resolved ||
+                    !!startIssue
+                  }
                   onClick={() => {
                     if (!resolved) return;
                     onChange([

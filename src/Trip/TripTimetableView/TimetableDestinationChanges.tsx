@@ -67,17 +67,15 @@ export function TimetableDestinationChanges({
           onKeyDown={handleKeyDown}
           onKeyUp={handleKeyUp}
         >
-          <Text as="div" size={responsiveTextSize} weight="bold">
-            {first.time} →{' '}
-            <Text
-              size={responsiveTextSize}
-              weight="bold"
-              className={s.destinationChangeName}
-              // TODO: this doesn't ellipsis nicely
-            >
-              {first.name}
-            </Text>{' '}
-            {more > 0 ? <>{more}+</> : null}
+          <Text
+            as="div"
+            size={responsiveTextSize}
+            weight="bold"
+            className={s.destinationChangeLabel}
+          >
+            <span>{first.time} →</span>
+            <span className={s.destinationChangeName}>{first.name}</span>
+            {more > 0 ? <span>{more}+</span> : null}
           </Text>
         </Box>
       </Popover.Trigger>

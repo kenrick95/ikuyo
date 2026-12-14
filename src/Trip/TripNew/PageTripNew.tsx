@@ -704,6 +704,7 @@ export default function PageTripNew() {
                 currency: state.currency,
                 startDate: state.startDate,
               }}
+              endDate={state.endDate}
               firstFields={firstFields}
               destinations={destinations}
               onChange={setDestinations}

@@ -80,6 +80,27 @@ export function resolveDestination(
   }
 }
 
+/** Assigns an existing start to a destination, using its own local date and time. */
+export function rescheduleDestination(
+  destination: TripDestination,
+  startsAtMs: number,
+): TripDestination | undefined {
+  const local = Temporal.Instant.fromEpochMilliseconds(
+    startsAtMs,
+  ).toZonedDateTimeISO(destination.timeZone);
+  const moved = resolveDestination({
+    ...destination,
+    startsOn: local.toPlainDate().toString(),
+    startsAtTime:
+      !destination.startsAtTime && local.equals(local.startOfDay())
+        ? null
+        : local.toPlainTime().toString({ smallestUnit: 'minute' }),
+    startOffset: local.offset,
+  });
+  // A historical offset with seconds can make the exact instant unrepresentable.
+  return moved?.startsAtMs === startsAtMs ? moved : undefined;
+}
+
 /**
  * Returns the first incomplete, out-of-range, or duplicate destination as a
  * form error, or undefined if all starts pass. Bounds are exclusive and use

@@ -70,11 +70,9 @@ test('sharing with a guest account does not imply joining unless explicitly sele
   );
   expect(screen.getByText('Guest account')).toBeInTheDocument();
   expect(
-    screen.getByRole('checkbox', { name: 'guest_account is joining the trip' }),
+    screen.getByRole('switch', { name: 'guest_account is joining the trip' }),
   ).not.toBeChecked();
-  const joining = screen.getByRole('checkbox', {
-    name: 'Also add to participants',
-  });
+  const joining = screen.getByRole('switch', { name: 'Joining' });
   expect(joining).not.toBeChecked();
   await user.click(screen.getByRole('button', { name: 'Add' }));
   expect(mocks.add).toHaveBeenLastCalledWith({

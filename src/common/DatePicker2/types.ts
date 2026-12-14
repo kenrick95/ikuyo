@@ -1,5 +1,9 @@
-import type { DateTimePickerModeType } from './DateTimePickerMode';
-export type DatePickerProps = {
+import type { DateTimePickerMode } from './DateTimePickerMode';
+
+type DatePickerValue = Temporal.PlainDate | Temporal.PlainDateTime;
+export type PickerValue = DatePickerValue | Temporal.PlainTime;
+
+type CommonPickerProps = {
   clearable?: boolean;
   disabled?: boolean;
 
@@ -9,17 +13,25 @@ export type DatePickerProps = {
   'aria-invalid'?: boolean; // For validation state
   'aria-label'?: string; // Custom label for trigger button
   placeholder?: string; // Custom placeholder text
-
-  mode: DateTimePickerModeType;
-  /** value will be PlainDate if mode is 'date'; value will be PlainDateTime if mode is 'datetime'; value will be undefined if it is cleared */
-  value: Temporal.PlainDate | Temporal.PlainDateTime | undefined;
   min?: Temporal.PlainDate | undefined;
   max?: Temporal.PlainDate | undefined;
-  onChange: (
-    /** value will be PlainDate if mode is 'date'; value will be PlainDateTime if mode is 'datetime'; value will be undefined if it is cleared */
-    value: Temporal.PlainDate | Temporal.PlainDateTime | undefined,
-  ) => void;
 };
+
+export type DatePickerProps = CommonPickerProps &
+  (
+    | {
+        mode:
+          | typeof DateTimePickerMode.Date
+          | typeof DateTimePickerMode.DateTime;
+        value: DatePickerValue | undefined;
+        onChange: (value: DatePickerValue | undefined) => void;
+      }
+    | {
+        mode: typeof DateTimePickerMode.Time;
+        value: Temporal.PlainTime | undefined;
+        onChange: (value: Temporal.PlainTime | undefined) => void;
+      }
+  );
 
 export type DatePickerState = {
   isOpen: boolean;
@@ -32,6 +44,7 @@ export type DatePickerState = {
   selectedMinute: number | undefined;
 };
 export type DatePickerAction =
+  | { type: 'setValue'; value: PickerValue | undefined }
   | {
       type: 'setFocusedDate';
       date: Temporal.PlainDate;
