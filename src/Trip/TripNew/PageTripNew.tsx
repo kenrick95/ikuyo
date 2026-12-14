@@ -746,13 +746,14 @@ export default function PageTripNew() {
           <Button variant="ghost" color="gray" onClick={handleBackToTripSetup}>
             ← Back
           </Button>
-          <Flex gap="2" wrap="wrap">
+          <Flex gap="2" wrap="wrap" align="center">
             {multiRegion && (
               <Button
                 type="button"
                 variant="ghost"
                 color="gray"
                 onClick={handleUseOneDestination}
+                mx="2"
               >
                 Use one destination
               </Button>
@@ -890,7 +891,7 @@ export default function PageTripNew() {
         </>
       )}
 
-      <Flex justify="between" mt="5">
+      <Flex justify="between" align="center" mt="5">
         <Button
           variant="ghost"
           color="gray"
@@ -899,11 +900,12 @@ export default function PageTripNew() {
           ← Back
         </Button>
         {state.travelMode === null ? (
-          <Flex gap="2">
+          <Flex gap="2" align="center">
             <Button
               variant="ghost"
               loading={isSubmitting}
               onClick={handleCreateTrip}
+              mx="2"
             >
               Skip — I'll add transport later
             </Button>

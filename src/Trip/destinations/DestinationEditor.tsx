@@ -106,7 +106,7 @@ export function DestinationEditor({
             {onEditFirst ? (
               <Button
                 type="button"
-                variant="soft"
+                variant="outline"
                 size="2"
                 onClick={onEditFirst}
               >
@@ -115,7 +115,7 @@ export function DestinationEditor({
             ) : firstFields ? (
               <Button
                 type="button"
-                variant="soft"
+                variant="outline"
                 size="2"
                 aria-label={
                   editFirst
@@ -152,7 +152,7 @@ export function DestinationEditor({
             </Flex>
             <Button
               type="button"
-              variant="soft"
+              variant="outline"
               size="2"
               disabled={!!draft}
               id={`${prefix}-edit-${destination.id}`}
@@ -260,6 +260,8 @@ export function DestinationEditor({
                       ? Temporal.PlainDate.from(draft.startsOn)
                       : undefined
                   }
+                  // TODO: the min/max should be bounded by the trip start/end date
+                  // TODO: then how do we reorder?
                   onChange={(date) => {
                     change({
                       startsOn:
@@ -468,7 +470,7 @@ export function DestinationEditor({
         <Flex gap="3" align="center" wrap="wrap">
           <Button
             type="button"
-            variant="soft"
+            variant="outline"
             onClick={() => {
               setArrival('');
               setDraft(makeDraft());
