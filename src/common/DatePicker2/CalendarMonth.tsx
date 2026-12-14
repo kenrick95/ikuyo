@@ -338,7 +338,7 @@ export function CalendarMonth({
   );
 }
 
-function isDateInRange(
+export function isDateInRange(
   date: Temporal.PlainDate,
   start?: Temporal.PlainDate,
   end?: Temporal.PlainDate,
@@ -359,7 +359,7 @@ function isDateInRange(
   }
   return true;
 }
-function getDateInRange(
+export function getDateInRange(
   date: Temporal.PlainDate,
   start?: Temporal.PlainDate,
   end?: Temporal.PlainDate,

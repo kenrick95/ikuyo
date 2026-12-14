@@ -19,7 +19,6 @@
   min-inline-size: 0;
   inline-size: 100%;
   white-space: nowrap;
-  justify-content: flex-start;
 }
 .destinationChanges:focus-visible {
   outline-style: solid;
@@ -29,11 +28,21 @@
   z-index: 3;
 }
 
+.destinationChangeLabel {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25em;
+}
+
 .destinationChangeName {
+  flex: 0 1 auto;
   min-inline-size: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+.destinationChangeLabel > :not(.destinationChangeName) {
+  flex: none;
 }
 
 .destinationChangeDetail {

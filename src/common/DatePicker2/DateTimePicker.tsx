@@ -13,7 +13,7 @@ import {
   useState,
 } from 'react';
 import { toFormat } from '../dateTime/temporalFormatter';
-import { CalendarMonth } from './CalendarMonth';
+import { CalendarMonth, getDateInRange, isDateInRange } from './CalendarMonth';
 import s from './DateTimePicker.module.css';
 import { DateTimePickerMode } from './DateTimePickerMode';
 import { LiveRegion } from './LiveRegion';
@@ -22,7 +22,29 @@ import type {
   DatePickerAction,
   DatePickerProps,
   DatePickerState,
+  PickerValue,
 } from './types';
+
+function selectionFromValue(value: PickerValue | undefined) {
+  const date =
+    value instanceof Temporal.PlainDateTime
+      ? value.toPlainDate()
+      : value instanceof Temporal.PlainDate
+        ? value
+        : undefined;
+  const time =
+    value instanceof Temporal.PlainDateTime ||
+    value instanceof Temporal.PlainTime
+      ? value
+      : undefined;
+  return {
+    selectedDate: date,
+    focusedHour: time?.hour,
+    focusedMinute: time?.minute,
+    selectedHour: time?.hour,
+    selectedMinute: time?.minute,
+  };
+}
 
 function datePickerReducer(
   state: DatePickerState,
@@ -34,6 +56,14 @@ function datePickerReducer(
   //   'date' in action ? action.date?  : null,
   // );
   switch (action.type) {
+    case 'setValue': {
+      const selection = selectionFromValue(action.value);
+      return {
+        ...state,
+        ...selection,
+        focusedDate: selection.selectedDate ?? state.focusedDate,
+      };
+    }
     case 'setFocusedDate': {
       return { ...state, focusedDate: action.date };
     }
@@ -79,9 +109,7 @@ function datePickerReducer(
     case 'clear': {
       return {
         ...state,
-        selectedDate: undefined,
-        selectedHour: undefined,
-        selectedMinute: undefined,
+        ...selectionFromValue(undefined),
       };
     }
     default:
@@ -94,62 +122,19 @@ function DateTimePickerInner(
   ref: React.ForwardedRef<HTMLButtonElement>,
 ) {
   const [state, dispatch] = useReducer(datePickerReducer, props, (props) => {
-    const mode = props.mode;
-    const ret =
-      mode === DateTimePickerMode.DateTime
-        ? {
-            focusedHour: (props.value as Temporal.PlainDateTime | undefined)
-              ?.hour,
-            focusedMinute: (props.value as Temporal.PlainDateTime | undefined)
-              ?.minute,
-            selectedHour: (props.value as Temporal.PlainDateTime | undefined)
-              ?.hour,
-            selectedMinute: (props.value as Temporal.PlainDateTime | undefined)
-              ?.minute,
-          }
-        : {
-            focusedHour: undefined,
-            focusedMinute: undefined,
-            selectedHour: undefined,
-            selectedMinute: undefined,
-          };
-
-    const valueDate =
-      props.value instanceof Temporal.PlainDateTime
-        ? props.value.toPlainDate()
-        : (props.value as Temporal.PlainDate | undefined);
+    const selection = selectionFromValue(props.value);
     return {
       isOpen: false,
-      // We need at least focusedDate to decide which month to show, else we can't show anything
-      focusedDate: valueDate ?? Temporal.Now.plainDateISO(),
-      selectedDate: valueDate,
+      focusedDate: selection.selectedDate ?? Temporal.Now.plainDateISO(),
       hoveredDate: undefined,
-      ...ret,
+      ...selection,
     };
   });
 
-  // Handle props.value change from outside
+  const timeOnly = props.mode === DateTimePickerMode.Time;
   useEffect(() => {
-    if (props.value) {
-      if (props.mode === DateTimePickerMode.DateTime) {
-        const dateTime = props.value as Temporal.PlainDateTime;
-        dispatch({
-          type: 'setSelectedDate',
-          date: dateTime.toPlainDate(),
-        });
-        dispatch({ type: 'setSelectedHour', hour: dateTime.hour });
-        dispatch({ type: 'setSelectedMinute', minute: dateTime.minute });
-      } else {
-        const date = props.value as Temporal.PlainDate;
-        dispatch({
-          type: 'setSelectedDate',
-          date: date,
-        });
-      }
-    } else {
-      dispatch({ type: 'clear' });
-    }
-  }, [props.value, props.mode]);
+    dispatch({ type: 'setValue', value: props.value });
+  }, [props.value]);
 
   const [liveMessage, setLiveMessage] = useState('');
   const handleFocusDay = useCallback((date: Temporal.PlainDate) => {
@@ -188,50 +173,21 @@ function DateTimePickerInner(
     props.onChange(undefined);
   }, [props.onChange, props.clearable]);
   const handleCancelButtonClicked = useCallback(() => {
-    // Change selected to previous value (original value in props)
-    const value = props.value;
-    if (value) {
-      if (props.mode === DateTimePickerMode.DateTime) {
-        // Because props.mode === 'datetime', originalDate must be Temporal.PlainDateTime
-        const dateTime = value as Temporal.PlainDateTime;
-        dispatch({
-          type: 'setSelectedDate',
-          date: dateTime.toPlainDate(),
-        });
-        dispatch({
-          type: 'setSelectedHour',
-          hour: dateTime.hour,
-        });
-        dispatch({
-          type: 'setSelectedMinute',
-          minute: dateTime.minute,
-        });
-      } else {
-        const date = value as Temporal.PlainDate;
-        dispatch({
-          type: 'setSelectedDate',
-          date,
-        });
-      }
-    }
-
+    dispatch({ type: 'setValue', value: props.value });
     dispatch({ type: 'close' });
-  }, [props.value, props.mode]);
+  }, [props.value]);
 
   const handleSubmit = useCallback(() => {
-    if (state.selectedDate && props.onChange) {
-      if (props.mode === DateTimePickerMode.DateTime) {
-        props.onChange(
-          Temporal.PlainDateTime.from(state.selectedDate).withPlainTime({
-            hour: state.selectedHour ?? 0,
-            minute: state.selectedMinute ?? 0,
-            second: 0,
-            millisecond: 0,
-          }),
-        );
-      } else {
-        props.onChange(state.selectedDate);
-      }
+    const hour = state.selectedHour ?? 0;
+    const minute = state.selectedMinute ?? 0;
+    if (props.mode === DateTimePickerMode.Time) {
+      props.onChange(new Temporal.PlainTime(hour, minute));
+    } else if (state.selectedDate) {
+      props.onChange(
+        props.mode === DateTimePickerMode.DateTime
+          ? state.selectedDate.toPlainDateTime({ hour, minute })
+          : state.selectedDate,
+      );
     }
     dispatch({ type: 'close' });
   }, [
@@ -250,23 +206,48 @@ function DateTimePickerInner(
     dispatch({ type: 'close' });
   }, []);
 
-  const handleOpenChange = useCallback((open: boolean) => {
-    if (open) {
-      dispatch({ type: 'open' });
-    } else {
-      dispatch({ type: 'close' });
-    }
-  }, []);
+  const handleOpenChange = useCallback(
+    (open: boolean) => {
+      if (open) {
+        if (timeOnly) {
+          dispatch({ type: 'setValue', value: props.value });
+        } else {
+          dispatch({
+            type: 'setFocusedDate',
+            date: getDateInRange(state.focusedDate, props.min, props.max),
+          });
+        }
+        dispatch({ type: 'open' });
+      } else {
+        dispatch({ type: 'close' });
+      }
+    },
+    [timeOnly, props.value, state.focusedDate, props.min, props.max],
+  );
 
-  const formattedValue = props.value?.toString() || '';
-  const visibleValue = props.value
-    ? props.mode === DateTimePickerMode.DateTime
-      ? toFormat('d LLLL yyyy HH:mm', props.value as Temporal.PlainDateTime)
-      : toFormat('d LLLL yyyy', props.value as Temporal.PlainDate)
-    : props.placeholder ||
-      (props.mode === DateTimePickerMode.DateTime
-        ? 'Select date & time'
-        : 'Select date');
+  const selectedDateInRange =
+    !state.selectedDate ||
+    isDateInRange(state.selectedDate, props.min, props.max);
+
+  const prompts = {
+    [DateTimePickerMode.Date]: 'Select date',
+    [DateTimePickerMode.DateTime]: 'Select date & time',
+    [DateTimePickerMode.Time]: 'Select time',
+  };
+  const prompt = prompts[props.mode];
+  const formattedValue = timeOnly
+    ? (props.value?.toString({ smallestUnit: 'minute' }) ?? '')
+    : (props.value?.toString() ?? '');
+  const visibleValue = timeOnly
+    ? formattedValue || props.placeholder || prompt
+    : props.value
+      ? toFormat(
+          props.mode === DateTimePickerMode.DateTime
+            ? 'd LLLL yyyy HH:mm'
+            : 'd LLLL yyyy',
+          props.value,
+        )
+      : props.placeholder || prompt;
 
   return (
     <>
@@ -292,7 +273,7 @@ function DateTimePickerInner(
               variant="outline"
               color="gray"
               className={s.triggerButton}
-              aria-label={`${props['aria-label'] || (props.mode === DateTimePickerMode.DateTime ? 'Select date & time' : 'Select date')}: ${visibleValue}`}
+              aria-label={`${props['aria-label'] || prompt}: ${visibleValue}`}
               aria-describedby={props['aria-describedby']}
               aria-invalid={props['aria-invalid']}
               disabled={props.disabled}
@@ -313,7 +294,7 @@ function DateTimePickerInner(
               color="gray"
               className={s.clearButton}
               onClick={handleClearButtonClicked}
-              aria-label="Clear date"
+              aria-label={timeOnly ? 'Clear time' : 'Clear date'}
               disabled={props.disabled || !props.value}
             >
               <Cross1Icon aria-hidden="true" />
@@ -324,25 +305,28 @@ function DateTimePickerInner(
             className={s.pickerDialog}
             align="start"
             onEscapeKeyDown={closePopoverContent}
-            minWidth="330px"
+            minWidth={timeOnly ? '10rem' : '330px'}
             maxWidth="min(480px, 95vw)"
             avoidCollisions={true}
           >
-            <div className={s.calendarAndTime}>
-              <CalendarMonth
-                yearMonth={state.focusedDate}
-                focusedDate={state.focusedDate}
-                selectedDate={state.selectedDate}
-                onFocusDay={handleFocusDay}
-                onSelectDay={handleSelectDay}
-                onHoverDay={handleHoverDay}
-                max={props.max}
-                min={props.min}
-                disabled={props.disabled}
-                onLiveAnnouncement={setLiveMessage}
-              />
-              {props.mode === DateTimePickerMode.DateTime && (
+            <div className={timeOnly ? undefined : s.calendarAndTime}>
+              {!timeOnly && (
+                <CalendarMonth
+                  yearMonth={state.focusedDate}
+                  focusedDate={state.focusedDate}
+                  selectedDate={state.selectedDate}
+                  onFocusDay={handleFocusDay}
+                  onSelectDay={handleSelectDay}
+                  onHoverDay={handleHoverDay}
+                  max={props.max}
+                  min={props.min}
+                  disabled={props.disabled}
+                  onLiveAnnouncement={setLiveMessage}
+                />
+              )}
+              {props.mode !== DateTimePickerMode.Date && (
                 <TimeSelector
+                  minuteStep={timeOnly ? 1 : 5}
                   disabled={props.disabled}
                   focusedHour={state.focusedHour}
                   focusedMinute={state.focusedMinute}
@@ -358,7 +342,7 @@ function DateTimePickerInner(
 
             <div className={s.dialogButtons}>
               <Button
-                type="reset"
+                type="button"
                 variant="outline"
                 disabled={props.disabled}
                 onClick={handleCancelButtonClicked}
@@ -367,7 +351,7 @@ function DateTimePickerInner(
               </Button>
               <Button
                 type="button"
-                disabled={props.disabled}
+                disabled={props.disabled || !selectedDateInRange}
                 variant="solid"
                 onClick={handleOkButtonClicked}
               >
