@@ -326,7 +326,6 @@ function DateTimePickerInner(
               )}
               {props.mode !== DateTimePickerMode.Date && (
                 <TimeSelector
-                  minuteStep={timeOnly ? 1 : 5}
                   disabled={props.disabled}
                   focusedHour={state.focusedHour}
                   focusedMinute={state.focusedMinute}
