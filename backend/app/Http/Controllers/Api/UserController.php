@@ -53,6 +53,7 @@ class UserController extends Controller
             'currency' => ['sometimes', 'nullable', 'string', 'max:8'],
             'timeZone' => ['sometimes', 'nullable', 'string', 'max:64'],
             'experimentalFeatures' => ['sometimes', 'boolean'],
+            'reminderEmailsEnabled' => ['sometimes', 'boolean'],
         ]);
         $user = $request->user();
         $preferences = [
@@ -62,6 +63,9 @@ class UserController extends Controller
         ];
         if (array_key_exists('experimentalFeatures', $data)) {
             $preferences['experimental_features'] = $data['experimentalFeatures'];
+        }
+        if (array_key_exists('reminderEmailsEnabled', $data)) {
+            $preferences['reminder_emails_enabled'] = $data['reminderEmailsEnabled'];
         }
         $user->update($preferences);
 
@@ -77,7 +81,16 @@ class UserController extends Controller
         if (isset($data['handle'])) {
             $data['handle_key'] = strtolower($data['handle']);
         }
-        $request->user()->update($data);
+        $user = $request->user();
+        if (array_key_exists('email', $data) && $data['email'] !== $user->email) {
+            $data += [
+                'email_verified' => false,
+                'email_verify_token_hash' => null,
+                'email_verify_token_at' => null,
+                'pending_email' => null,
+            ];
+        }
+        $user->update($data);
 
         return $this->accountResponse($request->user()->fresh());
     }
@@ -170,6 +183,10 @@ class UserController extends Controller
 
     private function accountResponse(User $user): JsonResponse
     {
-        return response()->json($this->serialize($user) + ['experimentalFeatures' => (bool) $user->experimental_features]);
+        return response()->json($this->serialize($user) + [
+            'emailAddressVerified' => (bool) $user->email_verified,
+            'experimentalFeatures' => (bool) $user->experimental_features,
+            'reminderEmailsEnabled' => $user->reminder_emails_enabled ?? true,
+        ]);
     }
 }
