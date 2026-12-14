@@ -16,6 +16,8 @@ return [
 
     'default' => env('MAIL_MAILER', 'log'),
 
+    'reminder_mailer' => env('MAIL_REMINDER_MAILER'),
+
     /*
     |--------------------------------------------------------------------------
     | Mailer Configurations

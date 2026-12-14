@@ -16,6 +16,10 @@ Schedule::call(fn () => DB::table('mcp_tool_retries')->where('created_at', '<', 
     ->daily()
     ->when(OAuth::enabled(...));
 
+Schedule::command('inbox:send-reminder-emails')
+    ->everyMinute()
+    ->withoutOverlapping(15);
+
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');

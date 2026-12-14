@@ -27,6 +27,7 @@ import { dbUpdateUser, dbUpdateUserPreferences } from '../User/db';
 import { AccountDeleteDialog } from './AccountDeleteDialog';
 import { ConnectedApps } from './ConnectedApps';
 import { Passkeys } from './Passkeys';
+import { ReminderEmailPreferences } from './ReminderEmailPreferences';
 
 export default PageAccount;
 export function PageAccount(_props: RouteComponentProps) {
@@ -323,6 +324,9 @@ export function PageAccount(_props: RouteComponentProps) {
             </Button>
           </Flex>
         </form>
+        {currentUser && (
+          <ReminderEmailPreferences key={currentUser.id} user={currentUser} />
+        )}
         {currentUser?.email && <Passkeys key={currentUser.id} />}
         {currentUser ? <ConnectedApps key={currentUser.id} /> : null}
         {currentUser ? (

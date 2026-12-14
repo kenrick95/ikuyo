@@ -173,24 +173,26 @@ class AuthController extends Controller
 
     public function sendEmailVerification(Request $request): JsonResponse
     {
-        $user = $request->user();
-        abort_unless($user, 401);
-        $target = $user->pending_email ?: $user->email;
-        if (! $target) {
-            abort(422, 'No email address to verify.');
-        }
+        $userId = $request->user()?->id;
+        abort_if($userId === null, 401);
 
-        $token = Str::random(64);
-        $user->forceFill([
-            'email_verify_token_hash' => hash('sha256', $token),
-            'email_verify_token_at' => now()->addHour()->getTimestampMs(),
-        ])->save();
+        DB::transaction(function () use ($userId): void {
+            $user = User::lockForUpdate()->findOrFail($userId);
+            $target = $user->pending_email ?: $user->email;
+            abort_if($target === null || $target === '', 422, 'No email address to verify.');
 
-        $frontendUrl = rtrim((string) config('app.url'), '/');
-        DB::afterCommit(fn () => Mail::to($target)->send(new VerifyEmailMail(
-            $user,
-            $frontendUrl . '/login?verify_token=' . urlencode($token),
-        )));
+            $token = Str::random(64);
+            $user->forceFill([
+                'email_verify_token_hash' => hash('sha256', $token),
+                'email_verify_token_at' => now()->addHour()->getTimestampMs(),
+            ])->save();
+
+            $frontendUrl = rtrim((string) config('app.url'), '/');
+            DB::afterCommit(fn () => Mail::to($target)->send(new VerifyEmailMail(
+                $user,
+                $frontendUrl . '/login?verify_token=' . urlencode($token),
+            )));
+        }, 3);
 
         return response()->json(['ok' => true]);
     }
@@ -198,17 +200,22 @@ class AuthController extends Controller
     public function confirmEmail(Request $request): JsonResponse
     {
         $data = $request->validate(['token' => ['required', 'string']]);
-        $user = User::where('email_verify_token_hash', hash('sha256', $data['token']))
-            ->where('email_verify_token_at', '>', now()->getTimestampMs())
-            ->lockForUpdate()
-            ->firstOrFail();
-        $user->forceFill([
-            'email_verified' => true,
-        ])->save();
-        if ($user->pending_email) {
-            $user->forceFill(['email' => $user->pending_email, 'pending_email' => null])->save();
-        }
-        $user->forceFill(['email_verify_token_hash' => null, 'email_verify_token_at' => null])->save();
+        $user = DB::transaction(function () use ($data): User {
+            $user = User::where('email_verify_token_hash', hash('sha256', $data['token']))
+                ->where('email_verify_token_at', '>', now()->getTimestampMs())
+                ->lockForUpdate()
+                ->firstOrFail();
+            $user->forceFill([
+                'email' => $user->pending_email ?: $user->email,
+                'pending_email' => null,
+                'email_verified' => true,
+                'activated' => true,
+                'email_verify_token_hash' => null,
+                'email_verify_token_at' => null,
+            ])->save();
+
+            return $user;
+        }, 3);
 
         return response()->json(['user' => $this->user($user), 'ok' => true]);
     }
@@ -220,7 +227,12 @@ class AuthController extends Controller
         $data = $request->validate([
             'email' => ['required', 'email', 'unique:users,email'],
         ]);
-        $user->forceFill(['pending_email' => $data['email'], 'email_verified' => false])->save();
+        $user->forceFill([
+            'pending_email' => $data['email'],
+            'email_verified' => false,
+            'email_verify_token_hash' => null,
+            'email_verify_token_at' => null,
+        ])->save();
 
         return $this->sendEmailVerification($request);
     }
@@ -260,6 +272,7 @@ class AuthController extends Controller
             'handle' => $user->handle,
             'email' => $user->email,
             'emailVerified' => (bool) $user->email_verified || $this->isImportedEmail($user),
+            'emailAddressVerified' => (bool) $user->email_verified,
             'pendingEmail' => $user->pending_email,
             'activated' => (bool) $user->activated,
             'createdAt' => $user->created_at_ms,
@@ -269,6 +282,7 @@ class AuthController extends Controller
             'preferredCurrency' => $user->preferred_currency,
             'preferredTimeZone' => $user->preferred_timezone,
             'experimentalFeatures' => (bool) $user->experimental_features,
+            'reminderEmailsEnabled' => $user->reminder_emails_enabled ?? true,
         ];
     }
 }

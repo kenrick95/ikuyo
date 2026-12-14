@@ -5,6 +5,7 @@ export type DbUser = {
   role?: 'user' | 'admin';
   handle: string;
   email: string | undefined;
+  emailAddressVerified?: boolean;
   createdAt: number;
   lastUpdatedAt: number;
   activated: boolean;
@@ -13,6 +14,7 @@ export type DbUser = {
   preferredCurrency?: string;
   preferredTimeZone?: string;
   experimentalFeatures?: boolean;
+  reminderEmailsEnabled?: boolean;
 };
 
 export async function dbUpdateUserPreferences({
@@ -20,18 +22,21 @@ export async function dbUpdateUserPreferences({
   currency,
   timeZone,
   experimentalFeatures,
+  reminderEmailsEnabled,
 }: {
   id?: string;
   region?: string;
   currency?: string;
   timeZone?: string;
   experimentalFeatures?: boolean;
+  reminderEmailsEnabled?: boolean;
 }) {
   return putMutation(`/api/users/me/preferences`, {
     region,
     currency,
     timeZone,
     experimentalFeatures,
+    reminderEmailsEnabled,
   });
 }
 
