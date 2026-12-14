@@ -1,4 +1,3 @@
-import { ArchiveIcon } from '@radix-ui/react-icons';
 import {
   Button,
   Container,
@@ -209,14 +208,13 @@ function InboxList({ view }: { view: InboxView }) {
 function EmptyInbox({ view }: { view: InboxView }) {
   return (
     <Flex direction="column" gap="2" align="start" py="2">
-      <ArchiveIcon aria-hidden="true" width="22" height="22" />
       <Heading as="h2" size="4">
         {view === 'active'
           ? 'No reminders right now'
           : 'No dismissed reminders'}
       </Heading>
       {view === 'active' && (
-        <Button asChild mt="2" variant="soft">
+        <Button asChild mt="2" variant="ghost">
           <Link to={RouteTrips.asRootRoute()}>Go to trips</Link>
         </Button>
       )}

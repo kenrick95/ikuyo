@@ -50,7 +50,7 @@ export const InboxPreview = memo(function InboxPreview() {
         </Heading>
         {open && <PreviewList onOpen={closePreview} />}
         <Flex justify="end" pt="3" className={s.previewFooter}>
-          <Button asChild size="2" variant="soft">
+          <Button asChild size="2" variant="outline">
             <Link to={RouteInbox.asRootRoute()} onClick={closePreview}>
               View all
             </Link>
