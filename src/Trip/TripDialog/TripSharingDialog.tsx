@@ -8,7 +8,6 @@ import {
   Badge,
   Button,
   Callout,
-  Checkbox,
   Dialog,
   Flex,
   Inset,
@@ -18,7 +17,13 @@ import {
   Text,
   TextField,
 } from '@radix-ui/themes';
-import { type SyntheticEvent, useCallback, useMemo, useState } from 'react';
+import {
+  type SyntheticEvent,
+  useCallback,
+  useId,
+  useMemo,
+  useState,
+} from 'react';
 import { useCurrentUser } from '../../Auth/hooks';
 import { dangerToken } from '../../common/ui';
 import { CommonLargeDialogMaxWidth } from '../../Dialog/ui';
@@ -51,6 +56,7 @@ export function TripSharingDialog({
   const currentUser = useCurrentUser();
   const [dialogClosable, setDialogClosable] = useState(true);
   const tripUsers = useTripUserIds(trip?.tripUserIds ?? []);
+  const idParticipantsCheckbox = useId();
   const peopleByUserId = useMemo(
     () =>
       new Map(
@@ -376,7 +382,7 @@ export function TripSharingDialog({
                 {errorMessage}&nbsp;
               </Text>
 
-              <Flex direction="row" gap="1" justify="end" wrap="wrap">
+              <Flex direction="row" gap="2" justify="end" wrap="wrap">
                 <TextField.Root
                   placeholder="Email or @username"
                   aria-label="Account to share with"
@@ -413,6 +419,19 @@ export function TripSharingDialog({
                     </Select.Item>
                   </Select.Content>
                 </Select.Root>
+                <Flex align="center" gap="1">
+                  <Switch
+                    id={idParticipantsCheckbox}
+                    checked={addToParticipants}
+                    disabled={isLoading}
+                    onCheckedChange={(checked) =>
+                      setAddToParticipants(checked === true)
+                    }
+                  />
+                  <Text as="label" htmlFor={idParticipantsCheckbox}>
+                    Joining
+                  </Text>
+                </Flex>
                 <Button
                   type="submit"
                   size="2"
@@ -423,19 +442,6 @@ export function TripSharingDialog({
                 </Button>
               </Flex>
             </Flex>
-            <Text as="label" size="2">
-              <Flex gap="2" align="center">
-                <Checkbox
-                  checked={addToParticipants}
-                  style={{ minWidth: 24, minHeight: 24 }}
-                  disabled={isLoading}
-                  onCheckedChange={(checked) =>
-                    setAddToParticipants(checked === true)
-                  }
-                />
-                Also add to participants
-              </Flex>
-            </Text>
           </form>
         ) : null}
 
@@ -485,7 +491,7 @@ export function TripSharingDialog({
                       {capitalizeFirst(tripUser.role)}
                     </Table.Cell>
                     <Table.Cell className={s.joiningColumn}>
-                      <Checkbox
+                      <Switch
                         aria-label={`${tripUser.handle} is joining the trip`}
                         checked={!!person?.isParticipant && !person.archived}
                         disabled={
