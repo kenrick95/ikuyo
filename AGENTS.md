@@ -12,3 +12,10 @@
   for the deployment controller, migration helpers, and regression test runner.
 - Run the deployment workflow with `php scripts/deploy/deploy.php`; do not wrap
   PHP commands in a Bash deployment controller.
+
+# UI copy
+
+- Make labels and actions clear on their own. If a control needs a sentence to
+  explain its label, improve the label or the interaction.
+- Omit helper text that repeats a label, describes an obvious action, or restates
+  the selected value. Keep essential context, errors, and accessibility labels.
