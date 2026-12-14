@@ -11,10 +11,6 @@
     /* Reduce for Navbar (height) */
     --map-height: calc(100vh - var(--space-8));
   }
-  .pageMapWrapper {
-    /* Reduce for Navbar (height) */
-    --map-height: calc(100vh - var(--space-8));
-  }
 }
 
 .map {
