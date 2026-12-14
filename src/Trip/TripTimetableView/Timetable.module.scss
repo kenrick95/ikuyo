@@ -4,11 +4,13 @@
 @function pad2($num) {
   @if $num < 0 {
     @return "0";
-  } @else if $num >= 10 {
+  }
+
+  @else if $num >=10 {
     @return $num;
   }
 
-  @return "0" + $num;
+  @return "0"+$num;
 }
 
 @function timeTemplateRow() {
@@ -23,24 +25,26 @@
       $mm: pad2($j);
 
       // Generate [t0000] var(--row-minute-height), [te000 t0001] var(--row-minute-height), ..., [te2357 t2358] var(--row-minute-height), [te2358 t2359] var(--row-minute-height) [te2359]
-      @if $i == 0 and $j == 0 {
+      @if $i ==0 and $j ==0 {
         // first one
         $ret: $ret + "[t#{$hh}#{$mm}]" + " var(--row-minute-narrow-height) ";
-      } @else if not($i == 0 and $j == 0) and not($i == 23 and $j == 59) {
+      }
+
+      @else if not($i ==0 and $j ==0) and not($i ==23 and $j ==59) {
         // middle ones
 
-        @if (0 <= $i and $i <= 5) {
-          $ret: $ret + "[te#{$phhmm} t#{$hh}#{$mm}]" +
-            " var(--row-minute-narrow-height) ";
-        } @else {
-          $ret: $ret + "[te#{$phhmm} t#{$hh}#{$mm}]" +
-            " var(--row-minute-height) ";
+        @if (0 <=$i and $i <=5) {
+          $ret: $ret + "[te#{$phhmm} t#{$hh}#{$mm}]" + " var(--row-minute-narrow-height) ";
         }
-      } @else if $i == 23 and $j == 59 {
+
+        @else {
+          $ret: $ret + "[te#{$phhmm} t#{$hh}#{$mm}]" + " var(--row-minute-height) ";
+        }
+      }
+
+      @else if $i ==23 and $j ==59 {
         // final one
-        $ret: $ret + "[te#{$phhmm} t#{$hh}#{$mm}]" +
-          " var(--row-minute-height) " +
-          "[te#{$hh}#{$mm}]";
+        $ret: $ret + "[te#{$phhmm} t#{$hh}#{$mm}]" + " var(--row-minute-height) " + "[te#{$hh}#{$mm}]";
       }
 
       $phhmm: "#{$hh}#{$mm}";
@@ -55,10 +59,7 @@
     --row-minute-height: 2px;
     --row-minute-narrow-height: 0.8px;
     /* Reduce for Navbar (height); then TripMenuFloating (height + border) */
-    --timetable-height: calc(
-      100vh - var(--space-8) - var(--trip-navbar-extra-height, 0px) -
-        var(--space-7) - 1px
-    );
+    --timetable-height: calc(100vh - var(--space-8) - var(--trip-navbar-extra-height, 0px) - var(--space-7) - 1px);
     --day-count: 5;
 
     display: grid;
@@ -66,9 +67,7 @@
     grid-template-columns: [time] 45px repeat(var(--day-count), [d] 1fr);
     // "[macroplan] min-content" and "[accommodation] min-content"
     // so it can "collapse" when there is no content in macroplan and accommodation (respectively)
-    grid-template-rows: [header] 50px [destinations] min-content [macroplan] min-content [accommodation] min-content string.unquote(
-        timeTemplateRow()
-      );
+    grid-template-rows: [header] 50px [destinations] min-content [macroplan] min-content [accommodation] min-content string.unquote(timeTemplateRow());
     gap: 0;
     justify-items: stretch;
     align-items: stretch;
@@ -107,6 +106,7 @@
       background: linear-gradient(to bottom, var(--accent-3), transparent);
       border-top: 2px dashed var(--accent-8);
     }
+
     &.resizing {
       background: linear-gradient(to top, var(--accent-3), transparent);
       border-bottom: 2px dashed var(--accent-8);
@@ -135,6 +135,15 @@
     @extend .timetableTimeHeader;
     grid-column: 1 / span 1;
     grid-row: accommodation / span 1;
+    z-index: 4;
+    min-height: 30px;
+    height: fill-available;
+  }
+
+  .timetableDestinationChangesHeader {
+    @extend .timetableTimeHeader;
+    grid-column: 1 / span 1;
+    grid-row: destinations / span 1;
     z-index: 4;
     min-height: 30px;
     height: fill-available;
@@ -174,28 +183,6 @@
   .timetableActive {
     border-color: var(--accent-indicator);
     background-color: var(--accent-surface-solid);
-  }
-
-  .destinationChanges {
-    grid-row: destinations / span 1;
-    min-inline-size: 0;
-    padding: var(--space-1);
-  }
-
-  .destinationChanges .destinationChangeTrigger {
-    inline-size: 100%;
-    min-inline-size: 0;
-    justify-content: flex-start;
-    gap: var(--space-1);
-    padding-inline: var(--space-1);
-    white-space: nowrap;
-  }
-
-  .destinationChangeName {
-    min-inline-size: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .timetableTime {
@@ -256,14 +243,6 @@
   }
 }
 
-.destinationChangeDetail {
-  overflow-wrap: anywhere;
-}
-
-.destinationChangePopover {
-  overflow-y: auto;
-}
-
 .sidebarToggle {
   position: fixed;
   top: 50%;
@@ -296,6 +275,7 @@
 }
 
 @media print {
+
   // Hide interactive elements that don't make sense in print
   .sidebarToggle,
   .sidebarToggleActive {

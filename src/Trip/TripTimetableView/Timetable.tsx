@@ -2,6 +2,7 @@ import {
   ClockIcon,
   EyeClosedIcon,
   EyeOpenIcon,
+  GlobeIcon,
   HomeIcon,
   StackIcon,
 } from '@radix-ui/react-icons';
@@ -620,6 +621,9 @@ export function Timetable() {
             />
           );
         })}
+        {destinationChanges.size > 0 ? (
+          <TimetableDestinationChangesHeader />
+        ) : null}
         {destinationChanges.size > 0 &&
           dayGroups.inTrip.map((dayGroup, index) => {
             const date = dayGroup.startDateTime.toPlainDate().toString();
@@ -919,6 +923,17 @@ const TimetableDayHeader = memo(
   },
 );
 
+function TimetableDestinationChangesHeader() {
+  return (
+    <Text
+      as="div"
+      size="1"
+      className={clsx(s.timetableDestinationChangesHeader)}
+    >
+      <GlobeIcon />
+    </Text>
+  );
+}
 function TimetableMacroplanHeader() {
   return (
     <Text as="div" size="1" className={clsx(s.timetableMacroplanHeader)}>

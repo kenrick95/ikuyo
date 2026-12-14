@@ -1,0 +1,55 @@
+.destinationChanges {
+  border: 1px solid var(--gray-9);
+  background-color: var(--color-panel-solid);
+  border-radius: var(--radius-2);
+  overflow: hidden;
+  cursor: var(--cursor-link);
+  display: block;
+  text-align: start;
+  min-height: 30px;
+  box-sizing: border-box;
+  &:hover {
+    border-color: var(--accent-7);
+    background-color: var(--accent-2);
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    z-index: 3;
+  }
+  grid-row: destinations / span 1;
+  min-inline-size: 0;
+  inline-size: 100%;
+  white-space: nowrap;
+  justify-content: flex-start;
+}
+.destinationChanges:focus-visible {
+  outline-style: solid;
+  outline-offset: 2px;
+  outline-width: 2px;
+  outline-color: var(--accent-9);
+  z-index: 3;
+}
+
+.destinationChangeName {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.destinationChangeDetail {
+  overflow-wrap: anywhere;
+}
+
+.destinationChangePopover {
+  overflow-y: auto;
+}
+
+@media print {
+  .destinationChanges {
+    color: black;
+    border-color: black;
+    box-shadow: none;
+    background-color: white;
+    break-inside: avoid;
+  }
+}
