@@ -58,6 +58,7 @@ final readonly class StaticPages
             '/trip' => ['title' => 'Trips', 'description' => 'Your trips on Ikuyo.', 'noindex' => true],
             '/trip/public' => ['title' => 'Public Trips', 'description' => 'Discover public trips shared on Ikuyo.', 'noindex' => false],
             '/trip/new' => ['title' => 'Plan a Trip', 'description' => 'Plan a new trip on Ikuyo.', 'noindex' => true],
+            '/inbox' => ['title' => 'Inbox', 'description' => 'Your task reminders on Ikuyo.', 'noindex' => true],
             '/account/edit' => ['title' => 'Account', 'description' => 'Manage your Ikuyo account.', 'noindex' => true],
             '/account/upgrade' => ['title' => 'Upgrade Account', 'description' => 'Upgrade your Ikuyo account.', 'noindex' => true],
             '/privacy' => ['title' => 'Privacy Policy', 'description' => 'Read the Ikuyo Privacy Policy.', 'noindex' => false],

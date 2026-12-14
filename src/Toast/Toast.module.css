@@ -118,6 +118,7 @@
 .ToastDescription {
   grid-area: description;
   margin: 0;
+  overflow-wrap: anywhere;
   color: var(--gray-11);
 
   font-size: var(--font-size-1);
@@ -165,6 +166,12 @@
 .ToastAction:focus-visible {
   outline: 2px solid var(--focus-8);
   outline-offset: 1px;
+}
+
+@media (pointer: coarse) {
+  .ToastAction {
+    min-block-size: 44px;
+  }
 }
 
 .ToastClose {

@@ -64,11 +64,17 @@
 }
 .boxRight {
   flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-}
-.boxRight.boxRightFirst {
   margin-left: auto;
+}
+
+@media (width < 550px) {
+  .container {
+    padding-inline: var(--space-2);
+  }
+
+  .flexContainer {
+    gap: var(--space-2);
+  }
 }
 @media print {
   .container {
@@ -95,7 +101,7 @@
     overflow: visible;
   }
 
-  .container[data-wrap-last-left-item] .boxRightFirst {
+  .container[data-wrap-last-left-item] .boxRight {
     grid-area: 1 / 3;
   }
 }

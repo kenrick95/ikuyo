@@ -1,21 +1,25 @@
 import { Box, Container, Flex, Heading } from '@radix-ui/themes';
 import clsx from 'clsx';
-import type React from 'react';
+import { memo, type ReactElement } from 'react';
 import { Link } from 'wouter';
+import { useBoundStore } from '../data/store';
+import { InboxPreview } from '../Inbox/InboxPreview';
 import imgUrl from '../logo/ikuyo.svg';
 import { RouteTransition } from '../Routes/RouteTransition';
 import { RouteTrips } from '../Routes/routes';
 import s from './Navbar.module.css';
 
-export function Navbar({
+export const Navbar = memo(function Navbar({
   leftItems,
   rightItems,
   wrapLastLeftItem = false,
 }: {
-  leftItems: Array<React.ReactElement>;
-  rightItems: Array<React.ReactElement>;
+  leftItems: ReactElement[];
+  rightItems: ReactElement[];
   wrapLastLeftItem?: boolean;
 }) {
+  const userId = useBoundStore((state) => state.currentUser?.id);
+
   return (
     <RouteTransition name="navbar" default="vt-chrome">
       <Container
@@ -46,18 +50,18 @@ export function Navbar({
               </Box>
             );
           })}
-          {rightItems.map((item, index) => {
-            return (
-              <Box
-                key={item.key}
-                className={clsx(s.boxRight, index === 0 ? s.boxRightFirst : '')}
-              >
-                {item}
-              </Box>
-            );
-          })}
+          {(userId || rightItems.length > 0) && (
+            <Flex
+              gap={{ initial: '1', xs: '3' }}
+              align="center"
+              className={s.boxRight}
+            >
+              {userId && <InboxPreview key={userId} />}
+              {rightItems}
+            </Flex>
+          )}
         </Flex>
       </Container>
     </RouteTransition>
   );
-}
+});
