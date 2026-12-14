@@ -19,6 +19,7 @@ use App\Models\Trip;
 use App\Models\TripUser;
 use App\Models\User;
 use App\Observers\SyncableObserver;
+use App\Observers\TaskReminderObserver;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -62,6 +63,7 @@ class AppServiceProvider extends ServiceProvider
         foreach ([User::class, Trip::class, TripUser::class, Activity::class, Accommodation::class, MacroPlan::class, Expense::class, TaskList::class, Task::class, CommentGroup::class, CommentGroupObject::class, Comment::class] as $model) {
             $model::observe(SyncableObserver::class);
         }
+        Task::observe(TaskReminderObserver::class);
     }
 
     /**

@@ -95,15 +95,16 @@ cp .env.mysql.example .env
 # Set DB_* and mail values in .env
 php artisan key:generate
 php artisan migrate:fresh
-php artisan instant:import /path/to/instant-backup.zip --dry-run --json
-php artisan instant:import /path/to/instant-backup.zip --truncate
 php artisan test
 php artisan route:list --path=api
 ```
 
-Verify row counts against Instant `config.json`, then test one public trip, one private
-trip, one viewer/editor account, guest upgrade, password reset, CRUD, task movement,
+Test one public trip, one private trip, one viewer/editor account, guest upgrade,
+password reset, CRUD, task movement,
 comments, and the SEO metadata endpoint. Do not run `migrate:fresh` against production.
+
+The `instant:import` command is deprecated. The one-time InstantDB migration is
+complete. Keep the command for historical data recovery on a disposable database.
 
 ## Concurrency tests
 
