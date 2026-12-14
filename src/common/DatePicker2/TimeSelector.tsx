@@ -12,6 +12,14 @@ import {
   useState,
 } from 'react';
 import s from './TimeSelector.module.css';
+
+const minuteStep = 5;
+const lastStandardMinute = 55;
+const standardMinutes = Array.from(
+  { length: 60 / minuteStep },
+  (_, index) => index * minuteStep,
+);
+
 export interface TimeSelectorProps {
   disabled?: boolean;
   className?: string;
@@ -23,7 +31,6 @@ export interface TimeSelectorProps {
   focusedMinute?: number;
   selectedHour?: number;
   selectedMinute?: number;
-  minuteStep?: 1 | 5;
 }
 
 export function TimeSelector({
@@ -37,7 +44,6 @@ export function TimeSelector({
   focusedMinute,
   selectedHour,
   selectedMinute,
-  minuteStep = 5,
 }: TimeSelectorProps) {
   const prefix = useId();
   const hours = useMemo(() => {
@@ -45,10 +51,13 @@ export function TimeSelector({
       .fill(null)
       .map((_, i) => i);
   }, []);
-  const minutes = useMemo(() => {
-    return Array.from({ length: 60 / minuteStep }, (_, i) => i * minuteStep);
-  }, [minuteStep]);
-  const lastMinute = 60 - minuteStep;
+  const minutes = useMemo(
+    () =>
+      selectedMinute !== undefined && selectedMinute % minuteStep !== 0
+        ? [...standardMinutes, selectedMinute].sort((a, b) => a - b)
+        : standardMinutes,
+    [selectedMinute],
+  );
 
   const hourListRef = useRef<HTMLDivElement>(null);
   const minuteListRef = useRef<HTMLDivElement>(null);
@@ -287,7 +296,10 @@ export function TimeSelector({
         }
 
         const findClosestMinute = (value: number) =>
-          Math.min(lastMinute, Math.round(value / minuteStep) * minuteStep);
+          Math.min(
+            lastStandardMinute,
+            Math.round(value / minuteStep) * minuteStep,
+          );
 
         // Handle typed input based on length
         if (newTypedMinute.length === 1) {
@@ -327,24 +339,25 @@ export function TimeSelector({
       // Clear typed input on navigation keys
       clearTypedMinute();
 
+      const index = minutes.indexOf(minute);
       switch (e.key) {
         case 'ArrowUp':
-          minute = Math.max(0, minute - minuteStep);
+          minute = minutes[Math.max(0, index - 1)];
           break;
         case 'ArrowDown':
-          minute = Math.min(lastMinute, minute + minuteStep);
+          minute = minutes[Math.min(minutes.length - 1, index + 1)];
           break;
         case 'PageUp':
-          minute = Math.max(0, minute - 5 * minuteStep);
+          minute = minutes[Math.max(0, index - 5)];
           break;
         case 'PageDown':
-          minute = Math.min(lastMinute, minute + 5 * minuteStep);
+          minute = minutes[Math.min(minutes.length - 1, index + 5)];
           break;
         case 'Home':
           minute = 0;
           break;
         case 'End':
-          minute = lastMinute;
+          minute = minutes[minutes.length - 1];
           break;
         case 'ArrowLeft':
           // Move focus to hour list
@@ -368,14 +381,7 @@ export function TimeSelector({
       onFocusMinute?.(minute);
       e.preventDefault();
     },
-    [
-      onFocusMinute,
-      typedMinute,
-      clearTypedMinute,
-      focusedHour,
-      lastMinute,
-      minuteStep,
-    ],
+    [onFocusMinute, typedMinute, clearTypedMinute, focusedHour, minutes],
   );
 
   return (

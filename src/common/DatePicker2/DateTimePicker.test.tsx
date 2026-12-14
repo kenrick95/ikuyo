@@ -89,7 +89,7 @@ test('an empty calendar opens within its allowed date range', async () => {
   expect(screen.getByRole('button', { name: 'Previous month' })).toBeDisabled();
 });
 
-test('time mode selects exact minutes and discards cancelled choices', async () => {
+test('time mode uses five-minute choices and discards cancelled changes', async () => {
   const user = userEvent.setup();
   const onChange = vi.fn();
   render(
@@ -107,6 +107,9 @@ test('time mode selects exact minutes and discards cancelled choices', async () 
   });
   await user.click(trigger);
   expect(screen.queryByRole('grid')).not.toBeInTheDocument();
+  expect(
+    screen.queryByRole('option', { name: '43 minutes' }),
+  ).not.toBeInTheDocument();
   await user.click(screen.getByRole('option', { name: "9 o'clock" }));
   await user.click(screen.getByRole('button', { name: 'Cancel' }));
   expect(onChange).not.toHaveBeenCalled();
@@ -117,7 +120,34 @@ test('time mode selects exact minutes and discards cancelled choices', async () 
     'false',
   );
   await user.click(screen.getByRole('option', { name: "15 o'clock" }));
-  await user.click(screen.getByRole('option', { name: '43 minutes' }));
+  await user.click(screen.getByRole('option', { name: '45 minutes' }));
+  await user.click(screen.getByRole('button', { name: 'OK' }));
+  expect(onChange).toHaveBeenCalledWith(Temporal.PlainTime.from('15:45'));
+});
+
+test('a prefilled time between increments stays selectable and has working arrow navigation', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  const picker = (value?: Temporal.PlainTime) => (
+    <Theme>
+      <DateTimePicker
+        mode={DateTimePickerMode.Time}
+        value={value}
+        onChange={onChange}
+      />
+    </Theme>
+  );
+  const { rerender } = render(picker());
+  await user.click(
+    screen.getByRole('button', { name: 'Select time: Select time' }),
+  );
+  rerender(picker(Temporal.PlainTime.from('15:43')));
+
+  const minute = screen.getByRole('option', { name: '43 minutes' });
+  expect(minute).toHaveAttribute('aria-selected', 'true');
+  await user.click(minute);
+  await user.keyboard('{ArrowDown}');
+  expect(screen.getByRole('option', { name: '45 minutes' })).toHaveFocus();
   await user.click(screen.getByRole('button', { name: 'OK' }));
   expect(onChange).toHaveBeenCalledWith(Temporal.PlainTime.from('15:43'));
 });
