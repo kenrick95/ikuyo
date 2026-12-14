@@ -67,16 +67,19 @@ jobs:
         uses: ./.github/actions/test
 
   deploy:
-    name: Test and Deploy to Production
+    name: Check, Test, and Deploy to Production
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     concurrency:
       group: ikuyo-production-deployment
       cancel-in-progress: false
     runs-on: ubuntu-24.04
-    environment: production
+    environment:
+      name: production
+      deployment: false
     services: *test-services
     permissions:
       contents: read
+      deployments: write
     steps:
       - *checkout
       - *setup-php

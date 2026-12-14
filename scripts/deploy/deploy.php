@@ -75,10 +75,11 @@ $remote = null;
 $artisan = null;
 $installMaintenance = null;
 $lock = null;
+$deploymentStatus = null;
 
 // Shutdown also covers a catchable runner cancellation and unexpected PHP errors.
 register_shutdown_function(function () use (&$key, &$healthResponse, &$locked, &$maintenance,
-    &$success, &$remote, &$artisan, &$installMaintenance, &$lock, &$cleaningUp): void {
+    &$success, &$remote, &$artisan, &$installMaintenance, &$lock, &$cleaningUp, &$deploymentStatus): void {
     $cleaningUp = true;
     waitForActiveProcess();
     if (!$success && $maintenance) {
@@ -104,7 +105,16 @@ register_shutdown_function(function () use (&$key, &$healthResponse, &$locked, &
             unlink($temporary);
         }
     }
-    if ($unlockFailed) {
+    $statusFailed = false;
+    if ($deploymentStatus !== null) {
+        try {
+            $deploymentStatus($success ? 'success' : 'failure');
+        } catch (Throwable $error) {
+            fwrite(STDERR, "Could not update GitHub deployment status: {$error->getMessage()}\n");
+            $statusFailed = true;
+        }
+    }
+    if ($unlockFailed || ($success && $statusFailed)) {
         exit(1);
     }
 });
@@ -170,7 +180,7 @@ try {
     $state = $readState();
     $needsManual = $state['pending'] !== [] || $state['blocked'];
     if ($needsManual && $authorization !== 'true') {
-        echo "Production unchanged: pending migrations or an incomplete deployment require a manual run.\n";
+        echo "::error title=Manual deployment required::Run Testing on main with Authorize migrations / recovery checked.\n";
         if ($summary = getenv('GITHUB_STEP_SUMMARY')) {
             $text = "### Manual deployment required\n\nProduction has not been changed. Run **Testing → Run workflow** on **main**, with **Authorize migrations / recovery** checked.\n\nThis authorization covers the complete incoming build, including migrations from earlier merges.\n";
             foreach ($state['pending'] as $name) {
@@ -180,8 +190,7 @@ try {
                 throw new RuntimeException('Cannot write deployment summary.');
             }
         }
-        $success = true;
-        exit(0);
+        exit(1);
     }
     if ($checkOnly) {
         if (file_put_contents(requiredVariable('GITHUB_OUTPUT'), "ready=true\n", FILE_APPEND) === false) {
@@ -191,10 +200,28 @@ try {
         exit(0);
     }
     $healthResponse = tempnam(sys_get_temp_dir(), 'ikuyo-health-');
+    if ($needsManual && (($state['maintenance_driver'] ?? null) !== 'file' || ($state['queue_driver'] ?? null) !== 'sync')) {
+        throw new RuntimeException('Require file maintenance and sync queues; drain workers separately otherwise.');
+    }
+
+    // Record the exact build after the final checks, just before changing production.
+    $server = requiredVariable('GITHUB_SERVER_URL');
+    $runId = requiredVariable('GITHUB_RUN_ID');
+    $runUrl = "$server/$repository/actions/runs/$runId";
+    $deployments = "repos/$repository/deployments";
+    $deploymentId = command(['gh', 'api', '--method', 'POST', $deployments,
+        '-f', "ref=$sha", '-f', 'environment=production', '-F', 'auto_merge=false',
+        '-F', 'required_contexts[]', '--jq', '.id'], capture: true);
+    if (!ctype_digit($deploymentId)) {
+        throw new RuntimeException('GitHub did not return a deployment ID.');
+    }
+    $deploymentStatus = static function (string $state) use ($deployments, $deploymentId, $runUrl): void {
+        command(['gh', 'api', '--method', 'POST', "$deployments/$deploymentId/statuses",
+            '-f', "state=$state", '-f', "log_url=$runUrl"], capture: true);
+    };
+    $deploymentStatus('in_progress');
+
     if ($needsManual) {
-        if (($state['maintenance_driver'] ?? null) !== 'file' || ($state['queue_driver'] ?? null) !== 'sync') {
-            throw new RuntimeException('Require file maintenance and sync queues; drain workers separately otherwise.');
-        }
         $maintenance = true;
         $artisan('down', '--render=errors::503', '--retry=60');
         $installMaintenance();

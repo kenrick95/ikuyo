@@ -36,9 +36,18 @@ Every push to `main` enters the serialized production job. Before testing or
 building, `php scripts/deploy/deploy.php --check` checks the current GitHub
 `main` SHA and compares the checked-out migration list with production under
 the host lock. If migrations are pending or an incomplete deployment requires
-recovery, the job posts a **Manual deployment required** summary and skips
-testing and deployment. A stale run also skips both. If the check succeeds,
-the job releases the lock and runs the full test suite and build.
+recovery, the job fails with a **Manual deployment required** annotation and
+summary before testing or deploying. This triggers GitHub Actions failure
+notifications for the user who triggered the run if they have enabled them.
+A stale run finishes successfully without testing or deploying. If the check
+succeeds, the job releases the lock and runs the full test suite and build.
+
+The job uses the `production` environment for credentials with automatic
+deployment records disabled. The PHP controller records the exact commit in
+GitHub Deployments after the build and final production checks pass, just before
+changing production. Skipped runs and failed builds appear only in Actions. The
+deployment record links to the workflow run and reports success after the
+production health check, or failure if the attempt fails.
 
 After the tests and build succeed, the deployment step:
 
@@ -52,9 +61,9 @@ After the tests and build succeed, the deployment step:
    names with completed names. This detects new files that the deployed code's
    `migrate:status` cannot see. No incoming app copy is uploaded for this check.
 4. Also check maintenance mode and the persistent incomplete-deployment marker.
-5. If there are pending migrations or recovery is needed, finish with a
-   **Manual deployment required** job summary. Leave production untouched and
-   release the host lock.
+5. If migrations or recovery require authorization, fail with a
+   **Manual deployment required** annotation and summary. Leave production
+   untouched and release the host lock.
 6. Otherwise, mark the deployment incomplete and rsync directly into the existing
    target. Do not enter maintenance or run migrations on this path.
 7. Clear caches, discover Composer packages, rebuild Laravel caches, query the
@@ -137,6 +146,13 @@ The `production` environment must allow automatic jobs if ordinary merges are
 intended to deploy without approval. Existing required reviewers would still gate
 all jobs using that environment. The migration gate itself uses explicit manual
 workflow dispatch, so there is no new environment to configure.
+GitHub App custom deployment protection rules require automatic deployment
+records and are incompatible with this configuration.
+
+If GitHub rejects deployment creation or the initial status, the controller
+stops before modifying production. A final status update can fail after
+production has been updated. Check the workflow log and production health when
+Actions reports a status update error or the deployment record stays in progress.
 
 The deployed backend, dependencies, writable storage, and production `.env` must
 already exist for the state check. First provisioning is a manual host setup.

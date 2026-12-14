@@ -50,6 +50,7 @@ function deploy(array $settings = [], ?Closure $during = null, bool $checkOnly =
             'DEPLOY_HOST' => 'example.invalid', 'DEPLOY_PORT' => '22', 'DEPLOY_USER' => 'deploy',
             'DEPLOY_TARGET' => '/srv/ikuyo with space', 'DEPLOY_HEALTH_URL' => 'https://example.invalid/api/trips/public',
             'GITHUB_SHA' => 'abc123', 'GITHUB_REPOSITORY' => 'owner/ikuyo', 'DEPLOY_SSH_KEY' => 'TEST KEY',
+            'GITHUB_SERVER_URL' => 'https://github.com', 'GITHUB_RUN_ID' => '456',
             'TEST_LOG' => "$work/calls", 'TEST_COUNTER' => "$work/counter", 'GITHUB_STEP_SUMMARY' => "$work/summary",
             'GITHUB_OUTPUT' => "$work/output",
             'ALLOW_MIGRATIONS' => 'false', 'PENDING' => 'false', 'BLOCKED' => 'false', 'FAIL_AT' => '',
@@ -105,6 +106,7 @@ foreach (['rsync', '/artisan migrate'] as $phase) {
             check($finished !== false && position($r['calls'], 'rmdir --') > $finished, 'Unlock did not wait for child exit');
             check(position(array_slice($r['calls'], $finished + 1), '/artisan down') >= 0, 'Missing maintenance recovery');
             check(position($r['calls'], 'rm --') < 0, 'Cancellation removed recovery marker');
+            check(position($r['calls'], 'state=failure') > $finished, 'Missing failure status after cancellation');
         });
     }
 }
@@ -113,6 +115,18 @@ test('automatic upload without maintenance or migration', function () {
     $r = deploy(); healthy($r);
     check(position($r['calls'], '--protect-args') >= 0, 'Missing upload');
     check(position($r['calls'], '/artisan down') < 0 && position($r['calls'], '/artisan migrate') < 0, 'Unexpected downtime or migration');
+    $calls = $r['calls'];
+    $create = position($calls, 'POST repos/owner/ikuyo/deployments ');
+    $started = position($calls, 'state=in_progress');
+    $success = position($calls, 'state=success');
+    check($create > position($calls, 'php /dev/stdin') && $create < $started
+        && $started < position($calls, 'touch --'), 'Deployment recorded at the wrong time');
+    foreach (['ref=abc123', 'environment=production', 'auto_merge=false', 'required_contexts[]'] as $field) {
+        check(in_array($field, $calls[$create]['args'], true), 'Missing deployment field: ' . $field);
+    }
+    check($success > position($calls, 'rm --'), 'Success recorded before health check and marker removal');
+    check(in_array('log_url=https://github.com/owner/ikuyo/actions/runs/456', $calls[$success]['args'], true),
+        'Missing workflow run URL');
 });
 foreach ([
     'automatic low risk' => [[], true, false],
@@ -124,10 +138,13 @@ foreach ([
 ] as $case => [$settings, $ready, $manual]) {
     test("before tests: $case", function () use ($settings, $ready, $manual) {
         $r = deploy($settings, checkOnly: true);
-        healthy($r);
+        check($r['status'] === ($manual ? 1 : 0), 'Incorrect preflight exit status');
+        check(str_contains($r['stdout'], '::error title=Manual deployment required::') === $manual,
+            'Incorrect manual deployment annotation');
         check($r['output'] === ($ready ? "ready=true\n" : ''), 'Incorrect test gate output');
         check(str_contains($r['summary'], 'Manual deployment required') === $manual, 'Incorrect manual gate summary');
         check(position($r['calls'], 'rmdir --') >= 0, 'Preflight did not release the lock');
+        check(position($r['calls'], 'POST repos/owner/ikuyo/deployments') < 0, 'Preflight recorded a deployment');
         foreach (['--protect-args', '/artisan ', 'touch --'] as $mutation) {
             check(position($r['calls'], $mutation) < 0, 'Preflight changed production');
         }
@@ -139,9 +156,12 @@ test('failed production check does not start tests', function () {
 });
 foreach ([['PENDING' => 'true'], ['BLOCKED' => 'true']] as $state) {
     test('later merges preserve gate ' . json_encode($state), function () use ($state) {
-        $r = deploy($state); healthy($r);
+        $r = deploy($state);
+        check($r['status'] === 1 && str_contains($r['stdout'], '::error title=Manual deployment required::'),
+            'Final production check did not fail with a manual deployment annotation');
         check(str_contains($r['summary'], 'Manual deployment required'), 'Missing manual summary');
         check(position($r['calls'], '--protect-args') < 0 && position($r['calls'], '/artisan down') < 0, 'Changed production before authorization');
+        check(position($r['calls'], 'POST repos/owner/ikuyo/deployments') < 0, 'Blocked run recorded a deployment');
     });
 }
 test('manual migration order and direct PHP calls', function () {
@@ -150,6 +170,8 @@ test('manual migration order and direct PHP calls', function () {
     $down = position($calls, '/artisan down'); $upload = position($calls, '--protect-args');
     $migrate = position($calls, '/artisan migrate --force'); $up = position($calls, '/artisan up');
     check($down >= 0 && $down < $upload && $upload < $migrate && $migrate < $up, 'Incorrect deployment order');
+    check(position($calls, 'state=in_progress') >= 0 && position($calls, 'state=in_progress') < $down,
+        'Migration deployment started before recording its status');
     check(str_contains($calls[$down + 1]['stdin'], "header('Content-Type: application/json')"), 'Missing standalone maintenance handler');
     foreach ($calls as $call) {
         if ($call['name'] === 'ssh') {
@@ -164,6 +186,7 @@ test('manual recovery with no pending migrations', function () {
 test('stale builds skip upload', function () {
     $r = deploy(['LATEST_SHA' => 'newer', 'ALLOW_MIGRATIONS' => 'true']); healthy($r);
     check(position($r['calls'], '--protect-args') < 0, 'Stale build uploaded');
+    check(position($r['calls'], 'POST repos/owner/ikuyo/deployments') < 0, 'Stale build recorded a deployment');
 });
 foreach (['state', 'lock'] as $failure) {
     test("preflight $failure failure leaves production untouched", function () use ($failure) {
@@ -178,6 +201,8 @@ foreach (['upload', 'migrate', 'verify', 'remaining', 'health', 'html'] as $fail
         check($r['status'] !== 0, 'Failure was ignored');
         check(position($r['calls'], 'rm -- /srv/ikuyo with space/backend/storage/framework/ikuyo-deploy-incomplete') < 0, 'Recovery marker removed');
         check(str_contains($r['stderr'], 'Maintenance remains enabled'), 'Maintenance not retained');
+        check(position($r['calls'], 'state=failure') >= 0 && position($r['calls'], 'state=success') < 0,
+            'Failed deployment status is incorrect');
         $up = position($r['calls'], '/artisan up');
         if (in_array($failure, ['health', 'html'], true)) {
             check($up >= 0 && position(array_slice($r['calls'], $up + 1), '/artisan down') >= 0, 'Failed to restore maintenance');
@@ -199,8 +224,24 @@ foreach ([['MAINTENANCE_DRIVER' => 'cache'], ['QUEUE_DRIVER' => 'database']] as 
     test('unsupported driver fails before down ' . json_encode($setting), function () use ($setting) {
         $r = deploy($setting + ['PENDING' => 'true', 'ALLOW_MIGRATIONS' => 'true']);
         check($r['status'] !== 0 && position($r['calls'], '/artisan down') < 0, 'Unsafe maintenance setup');
+        check(position($r['calls'], 'POST repos/owner/ikuyo/deployments') < 0, 'Invalid configuration recorded a deployment');
     });
 }
+test('GitHub deployment creation failure stops before changing production', function () {
+    $r = deploy(['FAIL_AT' => 'deployment-create', 'PENDING' => 'true', 'ALLOW_MIGRATIONS' => 'true']);
+    check($r['status'] !== 0 && position($r['calls'], '/artisan down') < 0
+        && position($r['calls'], 'touch --') < 0 && position($r['calls'], 'rmdir --') >= 0,
+        'Failed deployment creation changed production or left it locked');
+});
+test('GitHub terminal status failure reports an error after completing production cleanup', function () {
+    $r = deploy(['FAIL_AT' => 'deployment-status', 'PENDING' => 'true', 'ALLOW_MIGRATIONS' => 'true']);
+    check($r['status'] !== 0 && str_contains($r['stderr'], 'Could not update GitHub deployment status'),
+        'Missing status reporting error');
+    check(position($r['calls'], 'rm --') >= 0 && position($r['calls'], 'rmdir --') > position($r['calls'], 'rm --'),
+        'Status reporting failure prevented production cleanup');
+    check(count(array_filter($r['calls'], fn ($call) => str_contains($call['command'], '/artisan down'))) === 1,
+        'Status reporting failure put production back in maintenance');
+});
 
 function helper(string $command, ?string $argument = null, ?string $cwd = null): array {
     global $root;

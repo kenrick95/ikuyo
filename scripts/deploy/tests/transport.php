@@ -18,7 +18,16 @@ if ($block && ($block === $name || str_contains($command, $block))) {
 }
 $failure = getenv('FAIL_AT');
 if ($name === 'gh') {
-    echo (getenv('LATEST_SHA') ?: 'abc123') . "\n";
+    if ($args[1] === 'repos/owner/ikuyo/git/ref/heads/main') {
+        echo (getenv('LATEST_SHA') ?: 'abc123') . "\n";
+    } elseif (($args[3] ?? null) === 'repos/owner/ikuyo/deployments') {
+        if ($failure === 'deployment-create') { exit(1); }
+        echo "123\n";
+    } elseif (($args[3] ?? null) === 'repos/owner/ikuyo/deployments/123/statuses') {
+        if ($failure === 'deployment-status' && in_array('state=success', $args, true)) { exit(1); }
+    } else {
+        exit(1);
+    }
 } elseif ($name === 'ssh' && str_contains($command, 'php /dev/stdin')) {
     $counter = getenv('TEST_COUNTER');
     $n = is_file($counter) ? (int) file_get_contents($counter) : 0;
