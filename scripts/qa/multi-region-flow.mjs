@@ -303,13 +303,35 @@ try {
   await destinationName.fill('Taipei');
   await pickDate(destinationStartDate, '2026-05-06');
   await destinationStartTime.click();
+  const hourList = page.getByRole('listbox', { name: 'Select hour' });
+  const minuteList = page.getByRole('listbox', { name: 'Select minute' });
+  for (const list of [hourList, minuteList]) {
+    assert.ok(
+      await list.evaluate((element) => {
+        const option = element.querySelector('[role="option"]');
+        return (
+          element.scrollHeight > element.clientHeight &&
+          element.clientHeight < option.getBoundingClientRect().height * 6
+        );
+      }),
+    );
+  }
+  assert.ok(
+    await minuteList.evaluate(
+      (element) =>
+        Math.abs(
+          element.getBoundingClientRect().right -
+            element.parentElement.getBoundingClientRect().right,
+        ) <= 1,
+    ),
+  );
   await page.getByRole('option', { name: "15 o'clock" }).click();
   await page.getByRole('option', { name: '40 minutes' }).click();
   await shot('07-destination-time-picker.png', {
     x: 396,
-    y: 85,
+    y: 340,
     width: 488,
-    height: 697,
+    height: 505,
   });
   await page.getByRole('button', { name: 'OK', exact: true }).click();
   await shot('01-destination-editor.png');
