@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\TaskReminderService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -18,7 +19,7 @@ class ImportInstantBackup extends Command
         {--json : Print parsed entity counts as JSON}
         {--verify-config : Compare counts with config.json and fail on mismatch}';
 
-    protected $description = 'Import an InstantDB backup JSONL export into MySQL';
+    protected $description = 'Deprecated: import a historical InstantDB backup into MySQL';
 
     /** Instant entity name => local table. */
     private const TABLES = [
@@ -124,6 +125,7 @@ class ImportInstantBackup extends Command
             $this->importEntity($directory, 'commentGroup');
             $this->importEntity($directory, 'commentGroupObject');
             $this->importEntity($directory, 'comment');
+            app(TaskReminderService::class)->reconcileImportedSchedules();
         });
 
         if ($this->orphanedTripUsers > 0) {
@@ -541,7 +543,7 @@ class ImportInstantBackup extends Command
         // Use delete() instead of truncate(): TRUNCATE implicitly commits in
         // MySQL, which would commit the surrounding import transaction early and
         // make the import non-rollback-safe.
-        foreach (array_reverse(array_values(self::TABLES)) as $table) {
+        foreach (['inbox_item_deliveries', 'task_reminders', 'inbox_items', ...array_reverse(array_values(self::TABLES))] as $table) {
             DB::table($table)->delete();
         }
         Schema::enableForeignKeyConstraints();

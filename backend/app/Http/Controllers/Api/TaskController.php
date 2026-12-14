@@ -8,14 +8,26 @@ use App\Models\CommentGroupObject;
 use App\Models\Task;
 use App\Models\TaskList;
 use App\Models\Trip;
+use App\Services\TaskReminderService;
 use App\Services\TripAccessService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class TaskController extends Controller
 {
+    private const SHARED_FIELDS = [
+        'title' => 'title',
+        'description' => 'description',
+        'index' => 'index',
+        'status' => 'status',
+        'dueAt' => 'due_at_ms',
+        'completedAt' => 'completed_at_ms',
+    ];
+
     public function storeList(Request $request, Trip $trip): JsonResponse
     {
         $data = $request->validate([
@@ -113,38 +125,9 @@ class TaskController extends Controller
         return response()->json($task, 201);
     }
 
-    public function updateTask(Request $request, Trip $trip, string $taskList, string $task): JsonResponse
+    public function updateTask(Request $request, Trip $trip, string $taskList, string $task, TaskReminderService $reminders): JsonResponse
     {
-        $record = $this->task($trip, $taskList, $task);
-        $data = $request->validate([
-            'title' => ['sometimes', 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
-            'index' => ['sometimes', 'integer'],
-            'status' => ['sometimes', 'integer'],
-            'dueAt' => ['nullable', 'integer'],
-            'completedAt' => ['nullable', 'integer'],
-        ]);
-        $record->update([
-            ...$this->nullableAwareUpdates($data, ['title', 'description', 'index', 'status', 'dueAt', 'completedAt']),
-        ]);
-
-        return response()->json($record->fresh());
-    }
-
-    /**
-     * Build update columns that persist explicitly-supplied nulls (so a task
-     * description or due date can be cleared), instead of dropping them.
-     */
-    private function nullableAwareUpdates(array $data, array $fields): array
-    {
-        $updates = [];
-        foreach ($fields as $field) {
-            if (array_key_exists($field, $data)) {
-                $updates[$this->dbField($field)] = $data[$field];
-            }
-        }
-
-        return $updates;
+        return $this->updateById($request, $this->task($trip, $taskList, $task), $reminders);
     }
 
     public function destroyTask(Trip $trip, string $taskList, string $task): JsonResponse
@@ -268,28 +251,51 @@ class TaskController extends Controller
         return response()->json($task->fresh());
     }
 
-    public function updateById(Request $request, Task $task): JsonResponse
+    public function updateById(Request $request, Task $task, TaskReminderService $reminders): JsonResponse
     {
-        abort_unless($request->user(), 401);
+        $user = $request->user();
+        abort_unless($user, 401);
         $task->load('taskList.trip');
         $access = app(TripAccessService::class);
-        abort_unless($access->canEdit($task->taskList->trip, $request->user()), 403);
-        $access->ensureContentWritable(Trip::query()->findOrFail($task->taskList()->value('trip_id')));
-        $data = $request->validate(['title' => ['sometimes', 'string', 'max:255'], 'description' => ['nullable', 'string'], 'index' => ['sometimes', 'integer'], 'status' => ['sometimes', 'integer'], 'dueAt' => ['nullable', 'integer'], 'completedAt' => ['nullable', 'integer']]);
+        $trip = $task->taskList->trip;
+        $changesReminder = $request->has('reminderLeadMinutes');
+        if (! $changesReminder || $request->hasAny(array_keys(self::SHARED_FIELDS))) {
+            abort_unless($access->canEdit($trip, $user), 403);
+        }
+        if ($changesReminder) {
+            abort_unless($reminders->visibleTasks($user)->where('tasks.id', $task->id)->exists(), 403);
+        }
+        $access->ensureContentWritable($trip);
+        $data = $request->validate([
+            'title' => ['sometimes', 'string', 'max:255'],
+            'description' => ['nullable', 'string'],
+            'index' => ['sometimes', 'integer'],
+            'status' => ['sometimes', 'integer'],
+            'dueAt' => ['nullable', 'integer'],
+            'completedAt' => ['nullable', 'integer'],
+            'reminderLeadMinutes' => ['sometimes', 'nullable', 'integer', Rule::in(TaskReminderService::LEAD_MINUTES)],
+        ]);
         $updates = [];
-        foreach (['title', 'description', 'index', 'status', 'dueAt', 'completedAt'] as $field) {
-            if (array_key_exists($field, $data)) {
-                $updates[$this->dbField($field)] = $data[$field];
+        foreach (self::SHARED_FIELDS as $key => $column) {
+            if (array_key_exists($key, $data)) {
+                $updates[$column] = $data[$key];
             }
         }
-        $task->update($updates);
+        if ($updates) {
+            $task->update($updates);
+        }
 
-        return response()->json($task->fresh());
-    }
+        if ($changesReminder) {
+            $lead = $data['reminderLeadMinutes'] === null ? null : (int) $data['reminderLeadMinutes'];
+            $dueAt = $task->due_at_ms === null ? null : (int) $task->due_at_ms;
+            if ($lead !== null && ($dueAt === null || ! in_array((int) $task->status, [0, 1], true))) {
+                throw ValidationException::withMessages(['reminderLeadMinutes' => 'An Inbox reminder requires an open task with a due date.']);
+            }
+            // Trip lifecycle middleware commits the task and reminder together.
+            $reminders->save($user, $task->id, $trip->id, $dueAt, $lead);
+        }
 
-    private function dbField(string $field): string
-    {
-        return ['title' => 'title', 'description' => 'description', 'index' => 'index', 'status' => 'status', 'dueAt' => 'due_at_ms', 'completedAt' => 'completed_at_ms'][$field];
+        return response()->json(Task::query()->withReminderFor($user)->findOrFail($task->id));
     }
 
     public function moveTask(Request $request, Trip $trip, string $task): JsonResponse

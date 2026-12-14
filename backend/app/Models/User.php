@@ -13,7 +13,7 @@ use Illuminate\Notifications\Notifiable;
 use Laravel\Passport\Contracts\OAuthenticatable;
 use Laravel\Passport\HasApiTokens;
 
-#[Hidden(['password_hash', 'reset_token', 'remember_token', 'google_subject', 'experimental_features'])]
+#[Hidden(['password_hash', 'reset_token', 'remember_token', 'google_subject', 'experimental_features', 'reminder_emails_enabled'])]
 class User extends Authenticatable implements OAuthenticatable
 {
     protected $guarded = [];
@@ -29,7 +29,7 @@ class User extends Authenticatable implements OAuthenticatable
 
     protected function casts(): array
     {
-        return ['experimental_features' => 'boolean'];
+        return ['experimental_features' => 'boolean', 'reminder_emails_enabled' => 'boolean'];
     }
 
     public function isAdmin(): bool

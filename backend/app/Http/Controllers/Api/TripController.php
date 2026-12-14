@@ -374,7 +374,6 @@ class TripController extends Controller
             'accommodations',
             'macroPlans',
             'expenses',
-            'taskLists.tasks',
             'users',
             'commentGroups.comments.user',
             'commentGroups.object',
@@ -443,6 +442,13 @@ class TripController extends Controller
         $isMemberOrOwner = $admin || $role !== null;
         $showExpenses = $admin || ($isPublicVisitor ? $trip->public_show_expenses !== false : ($role !== 2 || $trip->viewer_show_expenses !== false));
         $showTasks = $admin || ($isPublicVisitor ? $trip->public_show_tasks !== false : ($role !== 2 || $trip->viewer_show_tasks !== false));
+        if ($showTasks) {
+            $trip->load(['taskLists.tasks' => function ($tasks) use ($role, $user): void {
+                if ($role !== null && $user) {
+                    $tasks->withReminderFor($user);
+                }
+            }]);
+        }
         $showComments = $admin || ($isPublicVisitor ? $trip->public_show_comments !== false : ($role !== 2 || $trip->viewer_show_comments !== false));
         $accommodations = $trip->accommodations;
         $lodgingPeople = [];
