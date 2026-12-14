@@ -26,6 +26,7 @@ export type DbTask = {
   createdAt: number;
   lastUpdatedAt: number;
   dueAt?: number | null | undefined;
+  reminderLeadMinutes?: number | null;
   completedAt?: number | null | undefined;
 };
 export type DbTaskList = {
@@ -97,7 +98,10 @@ export async function dbDeleteTaskList(taskListId: string) {
 }
 
 export async function dbAddTask(
-  newTask: Omit<DbTask, 'id' | 'createdAt' | 'lastUpdatedAt'>,
+  newTask: Omit<
+    DbTask,
+    'id' | 'createdAt' | 'lastUpdatedAt' | 'reminderLeadMinutes'
+  >,
   { taskListId }: { taskListId: string },
 ) {
   const newId = id();
@@ -128,7 +132,8 @@ export async function dbAddTask(
 }
 
 export async function dbUpdateTask(
-  task: Omit<DbTask, 'createdAt' | 'lastUpdatedAt'>,
+  task: Pick<DbTask, 'id'> &
+    Partial<Omit<DbTask, 'id' | 'createdAt' | 'lastUpdatedAt'>>,
 ) {
   return optimisticRun(
     ['task'],

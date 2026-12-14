@@ -8,15 +8,22 @@ import {
   Text,
 } from '@radix-ui/themes';
 
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { CommentGroupWithForm } from '../../../Comment/CommentGroupWithForm';
 import { COMMENT_GROUP_OBJECT_TYPE } from '../../../Comment/db';
-import { toFormat } from '../../../common/dateTime/temporalFormatter';
 import { useParseTextIntoNodes } from '../../../common/text/parseTextIntoNodes';
 import type { DialogContentProps } from '../../../Dialog/DialogRoute';
 import { useDeepBoundStore } from '../../../data/store';
-import { getStatusColor, getStatusLabel } from '../../../Task/TaskStatus';
-import { canModifyTripContent } from '../../permissions';
+import { formatReminderDate } from '../../../Inbox/formatReminderDate';
+import {
+  getStatusColor,
+  getStatusLabel,
+  isOpenTaskStatus,
+} from '../../../Task/TaskStatus';
+import {
+  canConfigureTaskReminders,
+  canModifyTripContent,
+} from '../../permissions';
 import { useTrip, useTripTaskList } from '../../store/hooks';
 import type { TripSliceTask } from '../../store/types';
 import s from './TaskDialog.module.css';
@@ -37,17 +44,20 @@ export function TaskDialogContentView({
   const descriptions = useParseTextIntoNodes(task?.description);
   const currentUser = useDeepBoundStore((state) => state.currentUser);
 
-  const taskDueDateTime =
-    task && trip && task.dueAt != null
-      ? Temporal.Instant.fromEpochMilliseconds(task.dueAt).toZonedDateTimeISO(
-          trip.timeZone,
-        )
-      : undefined;
-
-  const taskDueDateStr =
-    taskDueDateTime && trip
-      ? `${toFormat('d MMMM yyyy HH:mm', taskDueDateTime)} (${trip.timeZone})`
-      : undefined;
+  const dueAt = task?.dueAt;
+  const timeZone = trip?.timeZone;
+  const taskDueDateStr = useMemo(
+    () =>
+      dueAt != null && timeZone !== undefined
+        ? formatReminderDate(dueAt, timeZone)
+        : undefined,
+    [dueAt, timeZone],
+  );
+  const canEditReminder =
+    canConfigureTaskReminders(trip) &&
+    dueAt != null &&
+    isOpenTaskStatus(task?.status);
+  const canEdit = userCanEditOrDelete || canEditReminder;
 
   const goToEditMode = useCallback(() => {
     setMode(TaskDialogMode.Edit);
@@ -61,7 +71,7 @@ export function TaskDialogContentView({
   }, [setDialogClosable]);
 
   return (
-    <Dialog.Content {...dialogContentProps}>
+    <Dialog.Content {...dialogContentProps} aria-describedby={undefined}>
       <DialogTitleSection
         title={<>Task: {task?.title ?? <Skeleton>Task Title</Skeleton>}</>}
       />
@@ -82,10 +92,12 @@ export function TaskDialogContentView({
               size="2"
               variant="soft"
               color="gray"
-              onClick={userCanEditOrDelete ? goToEditMode : undefined}
-              disabled={!userCanEditOrDelete}
+              onClick={goToEditMode}
+              disabled={!canEdit}
             >
-              Edit
+              {!userCanEditOrDelete && canEditReminder
+                ? 'Edit reminder'
+                : 'Edit'}
             </Button>
             <Button
               type="button"
@@ -98,8 +110,6 @@ export function TaskDialogContentView({
               Delete
             </Button>
           </Flex>
-
-          <Dialog.Description size="2">Task details</Dialog.Description>
 
           <Heading as="h2" size="4">
             Title

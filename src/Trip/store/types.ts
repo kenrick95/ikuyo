@@ -5,6 +5,7 @@ import type { DbCommentGroupObjectType } from '../../Comment/db';
 import type { DbExpense } from '../../Expense/db';
 import type { ExpenseLedger, ExpenseLedgerData } from '../../Expense/ledger';
 import type { DbMacroplanWithTrip } from '../../Macroplan/db';
+import type { DbTask } from '../../Task/db';
 import type { TripUserRole } from '../../User/TripUserRole';
 import type { DbTrip } from '../db';
 import type { TripDestination } from '../destinations/destinations';
@@ -114,20 +115,7 @@ export type TripSliceTripUser = {
   accountType?: 'guest' | 'registered' | null;
 };
 
-export type TripSliceTask = {
-  id: string;
-  index: number;
-  title: string;
-  description: string;
-  status: number;
-  /** ms */
-  createdAt: number;
-  /** ms */
-  lastUpdatedAt: number;
-  /** ms */
-  dueAt?: number | null | undefined;
-  /** ms */
-  completedAt?: number | null | undefined;
+export type TripSliceTask = DbTask & {
   taskListId: string;
   tripId: string;
   commentGroupId: string | undefined;
@@ -241,17 +229,7 @@ export type DbTripQueryReturnType = {
     lastUpdatedAt: number;
     index: number;
     status: number;
-    task: {
-      id: string;
-      index: number;
-      title: string;
-      description: string;
-      status: number;
-      createdAt: number;
-      lastUpdatedAt: number;
-      dueAt?: number | null | undefined;
-      completedAt?: number | null | undefined;
-    }[];
+    task: DbTask[];
   }[];
   tripUser: {
     id: string;
