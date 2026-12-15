@@ -17,6 +17,7 @@ import {
   Box,
   Button,
   Card,
+  Code,
   Container,
   Flex,
   Grid,
@@ -386,101 +387,144 @@ export function PageLanding() {
       {/* Benefits Section */}
       <Section size="3">
         <Container size="3">
-          <Grid columns={{ initial: '1', md: '2' }} gap="8" align="center">
-            <Flex direction="column" gap="6">
-              <Heading size="7">Why choose Ikuyo?</Heading>
-              <Flex direction="column" gap="4">
-                <Flex align="center" gap="3">
-                  <Box className={s.checkIcon}>
-                    <CheckIcon width="20" height="20" />
-                  </Box>
-                  <Text size="4">
-                    Real-time collaboration with travel companions
-                  </Text>
-                </Flex>
-
-                <Flex align="center" gap="3">
-                  <Box className={s.checkIcon}>
-                    <CheckIcon width="20" height="20" />
-                  </Box>
-                  <Text size="4">
-                    Visual timetable prevents scheduling conflicts
-                  </Text>
-                </Flex>
-
-                <Flex align="center" gap="3">
-                  <Box className={s.checkIcon}>
-                    <CheckIcon width="20" height="20" />
-                  </Box>
-                  <Text size="4">Multi-currency expense tracking</Text>
-                </Flex>
-
-                <Flex align="center" gap="3">
-                  <Box className={s.checkIcon}>
-                    <CheckIcon width="20" height="20" />
-                  </Box>
-                  <Text size="4">Interactive maps for location planning</Text>
-                </Flex>
-
-                <Flex align="center" gap="3">
-                  <Box className={s.checkIcon}>
-                    <CheckIcon width="20" height="20" />
-                  </Box>
-                  <Text size="4">
-                    Flexible viewing options (timetable, list, map)
-                  </Text>
-                </Flex>
-
-                <Flex align="center" gap="3">
-                  <Box className={s.checkIcon}>
-                    <CheckIcon width="20" height="20" />
-                  </Box>
-                  <Text size="4">
-                    Detailed accommodation and activity management
-                  </Text>
-                </Flex>
-
-                <Flex align="center" gap="3">
-                  <Box className={s.checkIcon}>
-                    <CheckIcon width="20" height="20" />
-                  </Box>
-                  <Text size="4">
-                    100%{' '}
-                    <a
-                      href="https://github.com/kenrick95/ikuyo"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      free and open source
-                    </a>{' '}
-                    - no hidden costs
-                  </Text>
-                </Flex>
-              </Flex>
-            </Flex>
-            <Card size="4" className={s.benefitsCard}>
-              <Flex direction="column" gap="4" p="6">
-                <Box className={s.benefitsCardIcon}>
-                  <QuoteIcon width="48" height="48" />
+          <Flex direction="column" gap="6">
+            <Heading size="7">Why choose Ikuyo?</Heading>
+            <Grid columns={{ initial: '1', md: '2' }} gap="4">
+              <Flex align="center" gap="3">
+                <Box className={s.checkIcon}>
+                  <CheckIcon width="20" height="20" />
                 </Box>
-                <Heading size="5">Testimonial</Heading>
-                <Text size="3" className={s.benefitsCardQuote}>
-                  "I put Ikuyo to the test for two trips... It is web-based,
-                  which is much better than a typical app—I can use a full-sized
-                  keyboard and screen, but still access it on mobile. It isn’t
-                  pushing deals or disguised as social media; it is just clean,
-                  simple, and without the clutter." &mdash;{' '}
+                <Text size="4">
+                  Real-time collaboration with travel companions
+                </Text>
+              </Flex>
+
+              <Flex align="center" gap="3">
+                <Box className={s.checkIcon}>
+                  <CheckIcon width="20" height="20" />
+                </Box>
+                <Text size="4">
+                  Visual timetable prevents scheduling conflicts
+                </Text>
+              </Flex>
+
+              <Flex align="center" gap="3">
+                <Box className={s.checkIcon}>
+                  <CheckIcon width="20" height="20" />
+                </Box>
+                <Text size="4">Multi-currency expense tracking</Text>
+              </Flex>
+
+              <Flex align="center" gap="3">
+                <Box className={s.checkIcon}>
+                  <CheckIcon width="20" height="20" />
+                </Box>
+                <Text size="4">Interactive maps for location planning</Text>
+              </Flex>
+
+              <Flex align="center" gap="3">
+                <Box className={s.checkIcon}>
+                  <CheckIcon width="20" height="20" />
+                </Box>
+                <Text size="4">
+                  Flexible viewing options (timetable, list, map)
+                </Text>
+              </Flex>
+
+              <Flex align="center" gap="3">
+                <Box className={s.checkIcon}>
+                  <CheckIcon width="20" height="20" />
+                </Box>
+                <Text size="4">
+                  Detailed accommodation and activity management
+                </Text>
+              </Flex>
+
+              <Flex align="center" gap="3">
+                <Box className={s.checkIcon}>
+                  <CheckIcon width="20" height="20" />
+                </Box>
+                <Text size="4">
+                  100%{' '}
                   <a
-                    href="https://blog.kenrick95.org/2025/06/ikuyo-plan-your-next-trip/#comment-491"
+                    href="https://github.com/kenrick95/ikuyo"
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    Luigi
-                  </a>
+                    free and open source
+                  </a>{' '}
+                  - no hidden costs
                 </Text>
               </Flex>
-            </Card>
+            </Grid>
+          </Flex>
+        </Container>
+      </Section>
+      <Section
+        size="3"
+        className={s.aiAgentSection}
+        aria-labelledby="ai-agent-heading"
+      >
+        <Container size="3">
+          <Grid
+            columns={{ initial: '1', md: '2' }}
+            gap={{ initial: '5', md: '8' }}
+            align="center"
+          >
+            <Flex direction="column" gap="3">
+              <Heading as="h2" size="7" id="ai-agent-heading">
+                Use in AI agent
+              </Heading>
+              <Text size="4">
+                Update itineraries and track shared expenses from ChatGPT,
+                Claude, Gemini, Meta Muse, or another agent that supports MCP
+                and OAuth.
+              </Text>
+            </Flex>
+            <Flex direction="column" align="start" gap="4">
+              <Code size="3" className={s.aiAgentEndpoint}>
+                https://ikuyo.kenrick95.org/api/mcp
+              </Code>
+              <Flex gap="3" wrap="wrap">
+                <Button size="3" asChild>
+                  <a href={CHATGPT_PLUGIN_URL}>Open in ChatGPT</a>
+                </Button>
+                <Button size="3" variant="outline" asChild>
+                  <a href="https://github.com/kenrick95/ikuyo/blob/main/backend/README.md#connect-ikuyo-to-an-ai-app">
+                    AI agent setup guide
+                  </a>
+                </Button>
+              </Flex>
+            </Flex>
           </Grid>
+        </Container>
+      </Section>
+      <Section size="3" aria-labelledby="testimonial-heading">
+        <Container size="3">
+          <Card size="4" className={s.benefitsCard}>
+            <Flex direction="column" gap="4" p="6">
+              <Box className={s.benefitsCardIcon}>
+                <QuoteIcon width="48" height="48" />
+              </Box>
+              <Heading as="h2" size="5" id="testimonial-heading">
+                Testimonial
+              </Heading>
+              <Text size="3" className={s.benefitsCardQuote}>
+                "I put Ikuyo to the test for two trips... It is web-based, which
+                is much better than a typical app—I can use a full-sized
+                keyboard and screen, but still access it on mobile. It isn’t
+                pushing deals or disguised as social media; it is just clean,
+                simple, and without the clutter." &mdash;{' '}
+                <a
+                  href="https://blog.kenrick95.org/2025/06/ikuyo-plan-your-next-trip/#comment-491"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Luigi
+                </a>
+              </Text>
+            </Flex>
+          </Card>
         </Container>
       </Section>
       {/* CTA Section */}

@@ -87,6 +87,14 @@
   text-align: center;
 }
 
+.aiAgentSection {
+  background: var(--accent-3);
+}
+
+.aiAgentEndpoint {
+  overflow-wrap: anywhere;
+}
+
 .benefitsCard {
   background: var(--accent-2);
   border: 2px solid var(--accent-6);

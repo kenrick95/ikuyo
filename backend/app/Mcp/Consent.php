@@ -31,6 +31,7 @@ class Consent
             'user' => $user->id,
             'clientId' => $client->getKey(),
             'clientName' => $client->name,
+            'callback' => request()->attributes->get('mcp.oauth_callback'),
             'scopes' => array_map(fn (Scope $scope): string => $scope->id, $parameters['scopes']),
             'expires' => now()->addMinutes(10)->timestamp,
         ]);
@@ -58,12 +59,14 @@ class Consent
 
     public function handle(Request $request, Closure $next): Response
     {
-        $this->pending($request, $request->input('flow'));
+        $pending = $this->pending($request, $request->input('flow'));
         abort_unless($request->input('auth_token') === $request->session()->get('authToken'), 403,
-            'Start a new connection in ChatGPT.');
+            'Start a new connection from your app.');
         $request->session()->forget(self::SESSION_KEY);
 
-        return $next($request);
+        $response = $next($request);
+
+        return isset($pending['callback']) ? OAuth::authorizationResponse($response, $pending['callback']) : $response;
     }
 
     /** @return array<string, mixed> */
@@ -76,7 +79,7 @@ class Consent
                 && OAuth::acceptsClient($pending['clientId'])
                 && $pending['expires'] >= now()->timestamp && $request->session()->has(['authToken', 'authRequest']),
             403,
-            'Start a new connection in ChatGPT.',
+            'Start a new connection from your app.',
         );
 
         return $pending;

@@ -30,6 +30,11 @@ Preview the production build locally:
 pnpm preview
 ```
 
+## Connect an AI app
+
+Use `https://ikuyo.kenrick95.org/api/mcp` as the remote MCP server URL.
+See [MCP setup for ChatGPT, Claude, Gemini, Meta Muse, and other clients](backend/README.md#connect-ikuyo-to-an-ai-app).
+
 ## Deployment (PHP metadata service)
 
 The production host (Apache/LiteSpeed + PHP 8.4) serves a **PHP front

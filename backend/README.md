@@ -268,11 +268,25 @@ Guest upgrades retain the user ID and trip memberships. If the Google subject or
 email belongs to another account, the upgrade stops and keeps the guest session;
 accounts and trips are not automatically merged.
 
-## Connect Ikuyo to ChatGPT
+## Connect Ikuyo to an AI app
 
-ChatGPT opens Ikuyo for sign-in and consent. After consent, ChatGPT calls the
-tools over HTTPS. The `who_am_i` tool returns the connected account handle.
-With the `mcp:itinerary` scope, ChatGPT can use the trip and account tools.
+Use `https://ikuyo.kenrick95.org/api/mcp` as the Streamable HTTP MCP endpoint.
+Sign in on Ikuyo and approve the connection. Call `who_am_i` to verify the
+connected account. Request `mcp:use` for the account handle, or
+`mcp:use mcp:itinerary` for trip and account tools. If the client omits the
+scope, Ikuyo grants only `mcp:use`.
+
+| Client | Setup |
+| --- | --- |
+| ChatGPT | Add the endpoint as a custom MCP server and select OAuth. [ChatGPT OAuth documentation](https://developers.openai.com/plugins/build/auth) |
+| Claude web and desktop | Add a custom connector. Choose **OAuth** and **Automatic registration (DCR)**. [Claude custom connectors](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) |
+| Claude Code | Run `claude mcp add --transport http --scope user ikuyo https://ikuyo.kenrick95.org/api/mcp`, then `claude mcp login ikuyo` or use `/mcp`. [Claude Code MCP documentation](https://code.claude.com/docs/en/mcp) |
+| Gemini Apps | In the web app, open **Settings → Connected Apps → Custom apps**, then add the endpoint. Developer Mode also supports Dynamic Client Registration. Google currently limits consumer custom apps to eligible personal accounts in the US. [Gemini custom apps](https://support.google.com/gemini/answer/17209137) · [Developer Mode](https://developers.google.com/connected-apps/mcp/dev-mode/usage) |
+| Gemini CLI | Run `gemini mcp add --transport http --scope user ikuyo https://ikuyo.kenrick95.org/api/mcp`, then `/mcp auth ikuyo`. If you pin scopes in `mcpServers.ikuyo.oauth.scopes`, set both `mcp:use` and `mcp:itinerary` for trip tools. [Gemini CLI MCP documentation](https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md) |
+| Meta Muse | Ask Muse to create a custom connector using the endpoint and OAuth. If it prompts for existing credentials, use the registration instructions below and enter the credentials in Muse’s Secure Credentials Store. [Meta custom connectors](https://www.meta.com/help/superintelligence/1687253048996149/) |
+| Other MCP clients | Select Streamable HTTP and OAuth authorization code with PKCE S256. Use Dynamic Client Registration or provision credentials as described below. |
+
+### Server setup
 
 1. Deploy through the **Testing** workflow. If migrations are pending, enable
    **Authorize migrations / recovery**.
@@ -289,13 +303,43 @@ With the `mcp:itinerary` scope, ChatGPT can use the trip and account tools.
    Then run `php artisan optimize`.
 5. Open `https://ikuyo.kenrick95.org/.well-known/oauth-authorization-server`.
    Check that the JSON includes `registration_endpoint`.
-6. In ChatGPT, add `https://ikuyo.kenrick95.org/api/mcp` as a custom MCP
-   server and select OAuth. Let ChatGPT discover the settings and register its client.
-7. Sign in to Ikuyo and approve access. Ask ChatGPT, “Which Ikuyo account am I connected as?”
 
 To disable MCP, set `IKUYO_MCP_ENABLED=false` and rebuild the Laravel cache.
 If the flag is unset, an existing `IKUYO_MCP_CLIENT_ID` still enables the
 pre-registered client flow.
+
+### OAuth client registration
+
+The registration endpoint accepts the hosted callbacks for ChatGPT, Claude,
+Gemini (including test and sandbox), and Meta Muse. Native public clients can
+use HTTP callbacks on `localhost`, `127.0.0.1`, or `[::1]` with an explicit
+port and a callback path. Ikuyo prompts for consent on each native sign-in.
+For a different hosted client, set `IKUYO_MCP_EXTRA_REDIRECT_URIS` in the
+backend environment to a comma-separated list of exact HTTPS callbacks without
+query strings or fragments, then rebuild the Laravel cache.
+
+When a client asks for preconfigured credentials, send a JSON POST to the
+advertised registration endpoint. For example, a hosted Muse client that
+accepts credentials in the token request body can register with:
+
+```json
+{
+  "client_name": "Meta Muse",
+  "redirect_uris": [
+    "https://agent.meta.ai/api/hatch/oauth/callback",
+    "https://muse.ai/api/hatch/oauth/callback"
+  ],
+  "token_endpoint_auth_method": "client_secret_post"
+}
+```
+
+Use the returned `client_id` and `client_secret` in the client’s OAuth
+settings. For HTTP Basic authentication at the token endpoint, register with
+`client_secret_basic`. For a public client, register with `none`.
+Clients using OAuth Client ID Metadata Documents (CIMD) need to select DCR
+or supply preconfigured credentials.
+
+### Access and revocation
 
 If a connection has only the `mcp:use` scope, link it again to grant access to
 the trip and account tools.
@@ -309,9 +353,11 @@ The scheduler removes MCP retry receipts after 30 days.
 
 Access tokens expire after one hour. Refresh tokens expire after 30 days.
 A successful refresh replaces both tokens.
+Gemini's optional Persistent Linking profile uses a stable refresh token. Ikuyo
+uses rotation, so verify reconnect and refresh behavior before publishing a
+Gemini Connected App. [Google OAuth implementation guide](https://developers.google.com/connected-apps/mcp/oauth)
 The `auth-logout` tool with `confirmDisconnect: true` revokes the current
 connection's access and refresh tokens. The tool requires `mcp:itinerary`.
 Open **Account → Connected apps** to see apps with active OAuth access.
 Select **Revoke access** to disconnect all grants for that app and account.
 You can revoke identity-only grants from this section.
-[ChatGPT OAuth requirements](https://developers.openai.com/plugins/build/auth)
