@@ -7,6 +7,7 @@ use App\Models\Trip;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -40,7 +41,7 @@ class McpOAuthTest extends TestCase
         $this->postJson(OAuth::REGISTRATION_ENDPOINT, [])->assertNotFound();
     }
 
-    public function test_registration_only_accepts_chatgpt_callbacks_and_is_rate_limited(): void
+    public function test_registration_rejects_invalid_callbacks_and_is_rate_limited(): void
     {
         $this->enableMcp(null);
         foreach ([
@@ -58,11 +59,174 @@ class McpOAuthTest extends TestCase
         }
 
         $data = ['redirect_uris' => ['https://chatgpt.com/connector_platform_oauth_redirect']];
-        $this->postJson(OAuth::REGISTRATION_ENDPOINT, [...$data, 'token_endpoint_auth_method' => 'client_secret_post'])
+        $this->postJson(OAuth::REGISTRATION_ENDPOINT, [...$data, 'token_endpoint_auth_method' => 'private_key_jwt'])
             ->assertBadRequest()->assertJsonPath('error', 'invalid_client_metadata');
         $this->postJson(OAuth::REGISTRATION_ENDPOINT, $data)->assertCreated();
         $this->postJson(OAuth::REGISTRATION_ENDPOINT, $data)->assertTooManyRequests();
         $this->assertDatabaseCount('mcp_oauth_clients', 1);
+    }
+
+    public function test_registration_preserves_existing_chatgpt_client_ids(): void
+    {
+        $this->enableMcp(null);
+        $callback = 'https://chatgpt.com/connector_platform_oauth_redirect';
+        $client = app(ClientRepository::class)->createAuthorizationCodeGrantClient('ChatGPT', [$callback], confidential: false);
+        DB::table('mcp_oauth_clients')->insert(['client_id' => $client->id, 'redirect_hash' => hash('sha256', $callback)]);
+
+        $this->postJson(OAuth::REGISTRATION_ENDPOINT, ['redirect_uris' => [$callback], 'client_name' => 'Other name'])
+            ->assertCreated()->assertJsonPath('client_id', $client->id)->assertJsonPath('client_name', 'ChatGPT');
+        $this->assertDatabaseCount('mcp_oauth_clients', 1);
+    }
+
+    public function test_registration_keeps_other_hosted_callbacks_opt_in_and_loopback_callbacks_local(): void
+    {
+        $this->enableMcp(null);
+        $callback = 'https://agent.example/oauth/callback';
+
+        foreach ([
+            [$callback],
+            ['https://oauth-redirect.googleusercontent.com/r/test/extra'],
+            ['https://claude.ai/api/mcp/auth_callback', 'https://muse.ai/api/hatch/oauth/callback'],
+            ['http://localhost.example:7777/callback'],
+            ['http://127.0.0.1:65536/callback'],
+            ['http://[::1]:7777//callback'],
+            ['http://localhost:7777/oauth/callback?redirect=https://other.example'],
+        ] as $redirects) {
+            $this->postJson(OAuth::REGISTRATION_ENDPOINT, ['redirect_uris' => $redirects])
+                ->assertBadRequest()->assertJsonPath('error', 'invalid_redirect_uri');
+        }
+
+        config(['ikuyo_mcp.extra_redirect_uris' => [$callback]]);
+        $this->postJson(OAuth::REGISTRATION_ENDPOINT, ['redirect_uris' => [$callback], 'client_name' => 'Travel Agent'])
+            ->assertCreated()->assertJsonPath('client_name', 'Travel Agent (agent.example)');
+        $this->postJson(OAuth::REGISTRATION_ENDPOINT, [
+            'redirect_uris' => ['http://localhost:7777/callback'], 'application_type' => 'web',
+        ])->assertBadRequest()->assertJsonPath('error', 'invalid_client_metadata');
+        $this->postJson(OAuth::REGISTRATION_ENDPOINT, ['redirect_uris' => ['http://[::1]:7777/callback']])
+            ->assertCreated()->assertJsonPath('application_type', 'native');
+    }
+
+    /** @return array<string, array{list<string>, string, string, string, string}> */
+    public static function agentClients(): array
+    {
+        return [
+            'Claude' => [['https://claude.ai/api/mcp/auth_callback'], 'Claude', 'Claude', 'client_secret_post', '2025-11-25'],
+            'Claude Code' => [['http://localhost:52514/callback'], 'Claude Code', 'Claude Code (local app)', 'none', '2025-11-25'],
+            'Gemini' => [[
+                'https://oauth-redirect.googleusercontent.com/r/connector-id',
+                'https://oauth-redirect.googleusercontent.com/a/connector-id',
+                'https://oauth-redirect-sandbox.googleusercontent.com/r/connector-id',
+                'https://oauth-redirect-sandbox.googleusercontent.com/a/connector-id',
+                'https://oauth-redirect-test.googleusercontent.com/r/connector-id',
+                'https://oauth-redirect-test.googleusercontent.com/a/connector-id',
+            ], 'Gemini', 'Gemini', 'client_secret_post', '2025-11-25'],
+            'Gemini CLI' => [['http://127.0.0.1:48324/oauth/callback'], 'Gemini CLI', 'Gemini CLI (local app)', 'none', '2025-06-18'],
+            'Meta Muse' => [[
+                'https://agent.meta.ai/api/hatch/oauth/callback', 'https://muse.ai/api/hatch/oauth/callback',
+            ], 'Muse', 'Meta Muse', 'none', '2025-06-18'],
+            'Generic confidential client' => [['https://agent.example/oauth/callback'], 'Travel Agent', 'Travel Agent (agent.example)', 'client_secret_basic', '2025-03-26'],
+        ];
+    }
+
+    /** @param list<string> $redirects */
+    #[DataProvider('agentClients')]
+    public function test_agents_can_register_authorize_refresh_and_call_legacy_mcp_tools(array $redirects, string $name, string $label, string $method, string $version): void
+    {
+        $this->enableMcp(null);
+        config(['ikuyo_mcp.extra_redirect_uris' => ['https://agent.example/oauth/callback']]);
+        $this->getJson(OAuth::AUTHORIZATION_METADATA)->assertOk()
+            ->assertJsonPath('authorization_response_iss_parameter_supported', true)
+            ->assertJsonPath('token_endpoint_auth_methods_supported', OAuth::CLIENT_AUTH_METHODS);
+
+        $registration = ['redirect_uris' => $redirects, 'client_name' => $name, 'token_endpoint_auth_method' => $method];
+        $client = $this->postJson(OAuth::REGISTRATION_ENDPOINT, $registration)->assertCreated()
+            ->assertJsonPath('client_name', $label)->assertJsonPath('token_endpoint_auth_method', $method)->json();
+        $this->assertEqualsCanonicalizing($redirects, $client['redirect_uris']);
+
+        $again = $this->postJson(OAuth::REGISTRATION_ENDPOINT, [...$registration, 'redirect_uris' => array_reverse($redirects)])
+            ->assertCreated();
+        if ($method === 'none') {
+            $again->assertJsonPath('client_id', $client['client_id'])->assertJsonMissingPath('client_secret');
+        } else {
+            $this->assertNotSame($client['client_id'], $again->json('client_id'));
+            $this->assertNotSame($client['client_secret'], $again->json('client_secret'));
+            $this->assertNotSame($client['client_secret'], Client::query()->findOrFail($client['client_id'])->secret);
+        }
+
+        $user = User::factory()->create();
+        $this->actingAs($user, 'web');
+        $callback = $redirects[0];
+        $verifier = str_repeat('b', 64);
+        $scopes = $method === 'client_secret_basic' ? [OAuth::SCOPE] : [OAuth::SCOPE, OAuth::TOOLS_SCOPE];
+        $query = [
+            'client_id' => $client['client_id'], 'redirect_uri' => $callback, 'response_type' => 'code',
+            'resource' => OAuth::url(OAuth::ENDPOINT),
+            ...(count($scopes) > 1 ? ['scope' => implode(' ', $scopes)] : []),
+            'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '='),
+            'code_challenge_method' => 'S256', 'state' => 'agent-state',
+        ];
+        $this->get('/api/mcp/oauth/authorize?' . http_build_query([...$query, 'redirect_uri' => $callback . '/wrong']))
+            ->assertBadRequest()->assertHeaderMissing('Location');
+        $this->get('/api/mcp/oauth/authorize?' . http_build_query([...$query, 'code_challenge_method' => 'plain']))
+            ->assertBadRequest()->assertJsonPath('error', 'invalid_request');
+        $authorizeUrl = '/api/mcp/oauth/authorize?' . http_build_query($query);
+        $consent = $this->get($authorizeUrl)->assertRedirectContains('/oauth/consent?flow=');
+        parse_str((string) parse_url((string) $consent->headers->get('Location'), PHP_URL_QUERY), $params);
+        $details = $this->getJson('/api/mcp/oauth/consent?flow=' . $params['flow'])->assertOk()
+            ->assertJsonPath('clientName', $label)->assertJsonPath('scopes', $scopes);
+        $approval = $this->post('/api/mcp/oauth/authorize', [
+            'flow' => $params['flow'], '_token' => $details->json('csrfToken'), 'auth_token' => $details->json('authToken'),
+        ])->assertRedirect();
+        $location = $approval->headers->get('Location');
+        $this->assertStringStartsWith($callback . '?', $location);
+        parse_str((string) parse_url($location, PHP_URL_QUERY), $approved);
+        $this->assertSame('https://ikuyo.test', $approved['iss']);
+        $this->assertSame('agent-state', $approved['state']);
+
+        $exchange = [
+            'grant_type' => 'authorization_code', 'code' => $approved['code'],
+            'code_verifier' => $verifier, 'redirect_uri' => $callback,
+        ];
+        $credentials = match ($method) {
+            'client_secret_basic' => [],
+            'client_secret_post' => ['client_id' => $client['client_id'], 'client_secret' => $client['client_secret']],
+            default => ['client_id' => $client['client_id']],
+        };
+        $headers = $method === 'client_secret_basic'
+            ? ['Authorization' => 'Basic ' . base64_encode($client['client_id'] . ':' . $client['client_secret'])]
+            : [];
+        if ($method !== 'none') {
+            $this->post('/api/mcp/oauth/token', [...$exchange, 'client_id' => $client['client_id'], 'client_secret' => 'wrong'])
+                ->assertUnauthorized()->assertJsonPath('error', 'invalid_client');
+        }
+        $this->post('/api/mcp/oauth/token', [...$exchange, ...$credentials, 'redirect_uri' => $callback . '/wrong'], $headers)
+            ->assertBadRequest();
+        $issued = $this->post('/api/mcp/oauth/token', [...$exchange, ...$credentials], $headers)->assertOk()->json();
+
+        if ($client['application_type'] === 'native') {
+            $silent = $this->get($authorizeUrl . '&prompt=none')->assertRedirect();
+            parse_str((string) parse_url((string) $silent->headers->get('Location'), PHP_URL_QUERY), $response);
+            $this->assertSame('consent_required', $response['error']);
+            $this->assertSame('https://ikuyo.test', $response['iss']);
+        }
+
+        $refresh = ['grant_type' => 'refresh_token', 'refresh_token' => $issued['refresh_token'], ...$credentials];
+        $refreshed = $this->post('/api/mcp/oauth/token', $refresh, $headers)->assertOk()->json();
+        $this->post('/api/mcp/oauth/token', $refresh, $headers)->assertBadRequest()->assertJsonPath('error', 'invalid_grant');
+
+        Auth::forgetGuards();
+        $mcpHeaders = ['Authorization' => 'Bearer ' . $refreshed['access_token'], 'Accept' => 'application/json, text/event-stream'];
+        $this->postJson(OAuth::ENDPOINT, [
+            'jsonrpc' => '2.0', 'id' => 1, 'method' => 'initialize',
+            'params' => ['protocolVersion' => $version, 'capabilities' => (object) [], 'clientInfo' => ['name' => $name, 'version' => '1.0']],
+        ], $mcpHeaders)->assertOk()->assertJsonPath('result.protocolVersion', $version);
+        $mcpHeaders['MCP-Protocol-Version'] = $version;
+        $this->postJson(OAuth::ENDPOINT, ['jsonrpc' => '2.0', 'method' => 'notifications/initialized'], $mcpHeaders)->assertAccepted();
+        $this->postJson(OAuth::ENDPOINT, ['jsonrpc' => '2.0', 'id' => 2, 'method' => 'tools/list'], $mcpHeaders)
+            ->assertOk()->assertJsonPath('result.tools.0.name', 'who_am_i');
+        $this->postJson(OAuth::ENDPOINT, [
+            'jsonrpc' => '2.0', 'id' => 3, 'method' => 'tools/call', 'params' => ['name' => 'who_am_i'],
+        ], $mcpHeaders)->assertOk()->assertJsonPath('result.content.0.text', json_encode(['handle' => $user->handle]));
     }
 
     /** @return array<string, array{bool, bool}> */
@@ -150,6 +314,7 @@ class McpOAuthTest extends TestCase
         $this->getJson('/api/mcp/oauth/consent?flow=' . $current['flow'])->assertForbidden();
         parse_str((string) parse_url((string) $approval->headers->get('Location'), PHP_URL_QUERY), $redirect);
         $this->assertSame('oauth-test-state', $redirect['state']);
+        $this->assertSame('https://ikuyo.test', $redirect['iss']);
         $this->assertNotEmpty($redirect['code']);
 
         $denialPage = $this->get($authorizeUrl)->assertRedirectContains('/oauth/consent?flow=');
@@ -162,6 +327,7 @@ class McpOAuthTest extends TestCase
         parse_str((string) parse_url((string) $denial->headers->get('Location'), PHP_URL_QUERY), $denied);
         $this->assertSame('access_denied', $denied['error']);
         $this->assertSame('oauth-test-state', $denied['state']);
+        $this->assertSame('https://ikuyo.test', $denied['iss']);
 
         $exchange = [
             'grant_type' => 'authorization_code',

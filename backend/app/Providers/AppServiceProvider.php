@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Mcp\AccessToken;
 use App\Mcp\AccessTokenRepository;
+use App\Mcp\AuthorizationController;
 use App\Mcp\Consent;
 use App\Mcp\OAuth;
 use App\Models\Accommodation;
@@ -21,7 +22,9 @@ use App\Models\User;
 use App\Observers\SyncableObserver;
 use App\Observers\TaskReminderObserver;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Auth\StatefulGuard;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Passport\Bridge\AccessTokenRepository as PassportAccessTokenRepository;
@@ -36,6 +39,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Passport::ignoreRoutes();
         $this->app->bind(PassportAccessTokenRepository::class, AccessTokenRepository::class);
+        $this->app->when(AuthorizationController::class)->needs(StatefulGuard::class)->give(fn () => Auth::guard('web'));
     }
 
     /**

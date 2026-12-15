@@ -20,13 +20,14 @@ export default function Privacy() {
         accordance with this Privacy Policy.
       </p>
 
-      <h2>Ikuyo in ChatGPT and Codex</h2>
+      <h2>Ikuyo in connected AI apps</h2>
       <h3>Connecting and using your account</h3>
       <p>
-        When you connect Ikuyo to ChatGPT or Codex, you sign in on Ikuyo and
-        approve access. OpenAI sends tool requests to Ikuyo on your behalf.
-        Ikuyo uses your connection and trip permissions to decide which requests
-        to allow. Your password stays with the service where you sign in.
+        When you connect an AI app to Ikuyo, you sign in on Ikuyo and approve
+        access. The app sends tool requests to Ikuyo on your behalf. Ikuyo uses
+        the access you granted and your trip permissions to decide which
+        requests to allow. Your password stays with the service where you sign
+        in.
       </p>
       <p>
         To answer your requests, Ikuyo can return your account handle, region,
@@ -37,13 +38,15 @@ export default function Privacy() {
         someone or change their role, Ikuyo uses it to identify the account.
       </p>
       <p>
-        OpenAI receives the data in each tool response. See the{' '}
+        The connected app provider receives the data in each tool response. See
+        its privacy policy for how it handles that data. For ChatGPT and Codex,
+        see the{' '}
         <a href="https://openai.com/policies/row-privacy-policy/">
           OpenAI Privacy Policy
         </a>{' '}
-        for how OpenAI handles that data. If you make a trip public, anyone with
-        its link can view its public sections. Listed trips can also appear in
-        the public trip directory.
+        for OpenAI's data practices. If you make a trip public, anyone with its
+        link can view its public sections. Listed trips can also appear in the
+        public trip directory.
       </p>
       <h3>Place searches</h3>
       <p>

@@ -1,6 +1,7 @@
 <?php
 
 use App\Mcp\Authenticate;
+use App\Mcp\AuthorizationController;
 use App\Mcp\Consent;
 use App\Mcp\IkuyoServer;
 use App\Mcp\OAuth;
@@ -12,7 +13,6 @@ use Laravel\Mcp\Facades\Mcp;
 use Laravel\Mcp\Server\Middleware\AddWwwAuthenticateHeader;
 use Laravel\Passport\Http\Controllers\AccessTokenController;
 use Laravel\Passport\Http\Controllers\ApproveAuthorizationController;
-use Laravel\Passport\Http\Controllers\AuthorizationController;
 use Laravel\Passport\Http\Controllers\DenyAuthorizationController;
 
 // Evaluate the feature flags on each request, including when routes are cached.

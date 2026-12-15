@@ -13,7 +13,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('who_am_i')]
-#[Description('Get the handle of the Ikuyo account connected to ChatGPT.')]
+#[Description('Get the handle of the connected Ikuyo account.')]
 #[IsReadOnly]
 #[IsDestructive(false)]
 #[IsOpenWorld(false)]

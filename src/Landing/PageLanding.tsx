@@ -23,20 +23,23 @@ import {
   Heading,
   Section,
   Text,
+  Link as TextLink,
 } from '@radix-ui/themes';
-import { useCallback, useId } from 'react';
+import { useCallback, useEffect, useId, useRef } from 'react';
 import { Link } from 'wouter';
 import { useCurrentUser } from '../Auth/hooks';
+import { useBoundStore } from '../data/store';
 import imgUrl from '../logo/ikuyo.svg';
 import { DocTitle } from '../Nav/DocTitle';
-import { CHATGPT_PLUGIN_URL } from '../Nav/externalLinks';
 import { pageTitle } from '../Nav/pageMeta';
 import {
+  landingAiAgentSectionId,
   RouteLanding,
   RouteLogin,
   RouteTrips,
   RouteTripsPublic,
 } from '../Routes/routes';
+import { useRouteSnapshot } from '../Routes/TransitionRouter';
 import ScreenshotTripCommentAvif from './assets/ScreenshotTripComment_resized.avif';
 import ScreenshotTripComment from './assets/ScreenshotTripComment_resized.png';
 import ScreenshotTripCommentWebp from './assets/ScreenshotTripComment_resized.webp';
@@ -58,6 +61,11 @@ import ScreenshotTripTimetableWebp from './assets/ScreenshotTripTimetable_resize
 import s from './PageLanding.module.css';
 
 const EXAMPLE_TRIP_ID = '2617cd98-a229-45d4-9617-5265d52317cd';
+const AI_AGENT_GUIDE = '/ai-agent.md';
+const AI_AGENT_GUIDE_URL = `https://ikuyo.kenrick95.org${AI_AGENT_GUIDE}`;
+const AI_AGENT_PROMPT_START =
+  'Help me connect Ikuyo to this AI agent. Follow the setup guide at ';
+const AI_AGENT_PROMPT_END = ' and tell me if I need to change any settings.';
 
 export default PageLanding;
 
@@ -386,101 +394,106 @@ export function PageLanding() {
       {/* Benefits Section */}
       <Section size="3">
         <Container size="3">
-          <Grid columns={{ initial: '1', md: '2' }} gap="8" align="center">
-            <Flex direction="column" gap="6">
-              <Heading size="7">Why choose Ikuyo?</Heading>
-              <Flex direction="column" gap="4">
-                <Flex align="center" gap="3">
-                  <Box className={s.checkIcon}>
-                    <CheckIcon width="20" height="20" />
-                  </Box>
-                  <Text size="4">
-                    Real-time collaboration with travel companions
-                  </Text>
-                </Flex>
-
-                <Flex align="center" gap="3">
-                  <Box className={s.checkIcon}>
-                    <CheckIcon width="20" height="20" />
-                  </Box>
-                  <Text size="4">
-                    Visual timetable prevents scheduling conflicts
-                  </Text>
-                </Flex>
-
-                <Flex align="center" gap="3">
-                  <Box className={s.checkIcon}>
-                    <CheckIcon width="20" height="20" />
-                  </Box>
-                  <Text size="4">Multi-currency expense tracking</Text>
-                </Flex>
-
-                <Flex align="center" gap="3">
-                  <Box className={s.checkIcon}>
-                    <CheckIcon width="20" height="20" />
-                  </Box>
-                  <Text size="4">Interactive maps for location planning</Text>
-                </Flex>
-
-                <Flex align="center" gap="3">
-                  <Box className={s.checkIcon}>
-                    <CheckIcon width="20" height="20" />
-                  </Box>
-                  <Text size="4">
-                    Flexible viewing options (timetable, list, map)
-                  </Text>
-                </Flex>
-
-                <Flex align="center" gap="3">
-                  <Box className={s.checkIcon}>
-                    <CheckIcon width="20" height="20" />
-                  </Box>
-                  <Text size="4">
-                    Detailed accommodation and activity management
-                  </Text>
-                </Flex>
-
-                <Flex align="center" gap="3">
-                  <Box className={s.checkIcon}>
-                    <CheckIcon width="20" height="20" />
-                  </Box>
-                  <Text size="4">
-                    100%{' '}
-                    <a
-                      href="https://github.com/kenrick95/ikuyo"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      free and open source
-                    </a>{' '}
-                    - no hidden costs
-                  </Text>
-                </Flex>
-              </Flex>
-            </Flex>
-            <Card size="4" className={s.benefitsCard}>
-              <Flex direction="column" gap="4" p="6">
-                <Box className={s.benefitsCardIcon}>
-                  <QuoteIcon width="48" height="48" />
+          <Flex direction="column" gap="6">
+            <Heading size="7">Why choose Ikuyo?</Heading>
+            <Grid columns={{ initial: '1', md: '2' }} gap="4">
+              <Flex align="center" gap="3">
+                <Box className={s.checkIcon}>
+                  <CheckIcon width="20" height="20" />
                 </Box>
-                <Heading size="5">Testimonial</Heading>
-                <Text size="3" className={s.benefitsCardQuote}>
-                  "I put Ikuyo to the test for two trips... It is web-based,
-                  which is much better than a typical app—I can use a full-sized
-                  keyboard and screen, but still access it on mobile. It isn’t
-                  pushing deals or disguised as social media; it is just clean,
-                  simple, and without the clutter." &mdash;{' '}
+                <Text size="4">
+                  Real-time collaboration with travel companions
+                </Text>
+              </Flex>
+
+              <Flex align="center" gap="3">
+                <Box className={s.checkIcon}>
+                  <CheckIcon width="20" height="20" />
+                </Box>
+                <Text size="4">
+                  Visual timetable prevents scheduling conflicts
+                </Text>
+              </Flex>
+
+              <Flex align="center" gap="3">
+                <Box className={s.checkIcon}>
+                  <CheckIcon width="20" height="20" />
+                </Box>
+                <Text size="4">Multi-currency expense tracking</Text>
+              </Flex>
+
+              <Flex align="center" gap="3">
+                <Box className={s.checkIcon}>
+                  <CheckIcon width="20" height="20" />
+                </Box>
+                <Text size="4">Interactive maps for location planning</Text>
+              </Flex>
+
+              <Flex align="center" gap="3">
+                <Box className={s.checkIcon}>
+                  <CheckIcon width="20" height="20" />
+                </Box>
+                <Text size="4">
+                  Flexible viewing options (timetable, list, map)
+                </Text>
+              </Flex>
+
+              <Flex align="center" gap="3">
+                <Box className={s.checkIcon}>
+                  <CheckIcon width="20" height="20" />
+                </Box>
+                <Text size="4">
+                  Detailed accommodation and activity management
+                </Text>
+              </Flex>
+
+              <Flex align="center" gap="3">
+                <Box className={s.checkIcon}>
+                  <CheckIcon width="20" height="20" />
+                </Box>
+                <Text size="4">
+                  100%{' '}
                   <a
-                    href="https://blog.kenrick95.org/2025/06/ikuyo-plan-your-next-trip/#comment-491"
+                    href="https://github.com/kenrick95/ikuyo"
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    Luigi
-                  </a>
+                    free and open source
+                  </a>{' '}
+                  - no hidden costs
                 </Text>
               </Flex>
-            </Card>
-          </Grid>
+            </Grid>
+          </Flex>
+        </Container>
+      </Section>
+      <AiAgentSection />
+      <Section size="3" aria-labelledby="testimonial-heading">
+        <Container size="3">
+          <Card size="4" className={s.benefitsCard}>
+            <Flex direction="column" gap="4" p="6">
+              <Box className={s.benefitsCardIcon}>
+                <QuoteIcon width="48" height="48" />
+              </Box>
+              <Heading as="h2" size="5" id="testimonial-heading">
+                Testimonial
+              </Heading>
+              <Text size="3" className={s.benefitsCardQuote}>
+                "I put Ikuyo to the test for two trips... It is web-based, which
+                is much better than a typical app—I can use a full-sized
+                keyboard and screen, but still access it on mobile. It isn’t
+                pushing deals or disguised as social media; it is just clean,
+                simple, and without the clutter." &mdash;{' '}
+                <a
+                  href="https://blog.kenrick95.org/2025/06/ikuyo-plan-your-next-trip/#comment-491"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Luigi
+                </a>
+              </Text>
+            </Flex>
+          </Card>
         </Container>
       </Section>
       {/* CTA Section */}
@@ -524,11 +537,6 @@ export function PageLanding() {
 
             <Flex gap="4" wrap="wrap">
               <Text size="2" asChild>
-                <a href={CHATGPT_PLUGIN_URL} className={s.footerLink}>
-                  Use Ikuyo in ChatGPT
-                </a>
-              </Text>
-              <Text size="2" asChild>
                 <Link to="/privacy" className={s.footerLink}>
                   Privacy Policy
                 </Link>
@@ -553,6 +561,82 @@ export function PageLanding() {
         </Container>
       </Section>
     </Box>
+  );
+}
+
+function AiAgentSection() {
+  const publishToast = useBoundStore((state) => state.publishToast);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const { hash } = useRouteSnapshot();
+
+  useEffect(() => {
+    if (hash === `#${landingAiAgentSectionId}`) {
+      heading.current?.scrollIntoView();
+      heading.current?.focus({ preventScroll: true });
+    }
+  }, [hash]);
+
+  async function copyPrompt() {
+    try {
+      await navigator.clipboard.writeText(
+        AI_AGENT_PROMPT_START + AI_AGENT_GUIDE_URL + AI_AGENT_PROMPT_END,
+      );
+      publishToast({
+        root: {},
+        title: { children: 'Prompt copied' },
+        close: {},
+      });
+    } catch {
+      publishToast({
+        root: {},
+        title: { children: 'Could not copy the prompt' },
+        description: { children: 'Select and copy the prompt manually.' },
+        close: {},
+      });
+    }
+  }
+
+  return (
+    <Section size="2" aria-labelledby={landingAiAgentSectionId}>
+      <Container size="3" px={{ initial: '4', md: '0' }}>
+        <Flex direction="column" gap="3">
+          <Heading
+            as="h2"
+            size="5"
+            id={landingAiAgentSectionId}
+            ref={heading}
+            tabIndex={-1}
+          >
+            Use in AI agent
+          </Heading>
+          <Text size="3" color="gray">
+            Paste this prompt into ChatGPT, Claude, Gemini, or Meta Muse.
+          </Text>
+          <Flex
+            className={s.aiAgentPrompt}
+            direction={{ initial: 'column', sm: 'row' }}
+            align={{ initial: 'start', sm: 'center' }}
+            justify="between"
+            gap="3"
+            p="3"
+          >
+            <Text as="p" size="3" className={s.aiAgentPromptText}>
+              {AI_AGENT_PROMPT_START}
+              <TextLink href={AI_AGENT_GUIDE}>{AI_AGENT_GUIDE_URL}</TextLink>
+              {AI_AGENT_PROMPT_END}
+            </Text>
+            <Button
+              type="button"
+              size="2"
+              variant="outline"
+              onClick={copyPrompt}
+            >
+              Copy prompt
+            </Button>
+          </Flex>
+        </Flex>
+      </Container>
+    </Section>
   );
 }
 

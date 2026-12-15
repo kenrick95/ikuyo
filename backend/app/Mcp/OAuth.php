@@ -7,12 +7,15 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Laravel\Passport\Client;
+use Symfony\Component\HttpFoundation\Response;
 
 class OAuth
 {
     public const SCOPE = 'mcp:use';
 
     public const TOOLS_SCOPE = 'mcp:itinerary';
+
+    public const CLIENT_AUTH_METHODS = ['none', 'client_secret_post', 'client_secret_basic'];
 
     public const ENDPOINT = '/api/mcp';
 
@@ -71,9 +74,26 @@ class OAuth
             'grant_types_supported' => ['authorization_code', 'refresh_token'],
             'code_challenge_methods_supported' => ['S256'],
             'scopes_supported' => [self::SCOPE, self::TOOLS_SCOPE],
-            'token_endpoint_auth_methods_supported' => ['none'],
+            'token_endpoint_auth_methods_supported' => self::CLIENT_AUTH_METHODS,
+            'authorization_response_iss_parameter_supported' => true,
             ...(self::automaticRegistration() ? ['registration_endpoint' => self::url(self::REGISTRATION_ENDPOINT)] : []),
         ]);
+    }
+
+    public static function authorizationResponse(Response $response, string $callback): Response
+    {
+        $response->headers->set('Cache-Control', 'no-store');
+
+        $location = $response->headers->get('Location');
+        $prefix = $callback . (str_contains($callback, '?') ? '&' : '?');
+        if ($response->isRedirection() && $location !== null && str_starts_with($location, $prefix)) {
+            parse_str(substr($location, strlen($prefix)), $parameters);
+            if (isset($parameters['code']) || isset($parameters['error'])) {
+                $response->headers->set('Location', $location . '&iss=' . rawurlencode(self::url()));
+            }
+        }
+
+        return $response;
     }
 
     public function resume(Request $request): RedirectResponse

@@ -29,6 +29,9 @@
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteRule . /index.php [L]
 </IfModule>
+<Files "ai-agent.md">
+    ForceType text/plain
+</Files>
 <IfModule mod_expires.c>
     ExpiresActive on
     ExpiresByType application/pdf A2592000

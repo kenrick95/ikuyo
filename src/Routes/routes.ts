@@ -17,6 +17,7 @@ export const RouteAccountUpgrade = createRouteParam(
 export const RoutePrivacy = createRouteParam('/privacy', identity);
 export const RouteTerms = createRouteParam('/terms', identity);
 export const RouteLanding = createRouteParam('/landing', identity);
+export const landingAiAgentSectionId = 'use-in-ai-agent';
 
 export const UnauthenticatedRoutes = [
   RouteLogin,

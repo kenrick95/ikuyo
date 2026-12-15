@@ -87,6 +87,17 @@
   text-align: center;
 }
 
+.aiAgentPrompt {
+  background: var(--gray-2);
+  border: 1px solid var(--gray-6);
+  border-radius: var(--radius-3);
+}
+
+.aiAgentPromptText {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .benefitsCard {
   background: var(--accent-2);
   border: 2px solid var(--accent-6);
