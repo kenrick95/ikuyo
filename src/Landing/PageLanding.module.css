@@ -87,11 +87,14 @@
   text-align: center;
 }
 
-.aiAgentSection {
-  background: var(--accent-3);
+.aiAgentPrompt {
+  background: var(--gray-2);
+  border: 1px solid var(--gray-6);
+  border-radius: var(--radius-3);
 }
 
-.aiAgentEndpoint {
+.aiAgentPromptText {
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 

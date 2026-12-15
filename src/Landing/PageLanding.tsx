@@ -17,15 +17,15 @@ import {
   Box,
   Button,
   Card,
-  Code,
   Container,
   Flex,
   Grid,
   Heading,
   Section,
   Text,
+  Link as TextLink,
 } from '@radix-ui/themes';
-import { useCallback, useId } from 'react';
+import { useCallback, useId, useState } from 'react';
 import { Link } from 'wouter';
 import { useCurrentUser } from '../Auth/hooks';
 import imgUrl from '../logo/ikuyo.svg';
@@ -59,6 +59,8 @@ import ScreenshotTripTimetableWebp from './assets/ScreenshotTripTimetable_resize
 import s from './PageLanding.module.css';
 
 const EXAMPLE_TRIP_ID = '2617cd98-a229-45d4-9617-5265d52317cd';
+const AI_AGENT_GUIDE = '/ai-agent.md';
+const AI_AGENT_PROMPT = `Help me connect Ikuyo to this AI agent. Follow the setup guide at https://ikuyo.kenrick95.org${AI_AGENT_GUIDE} and tell me if I need to change any settings.`;
 
 export default PageLanding;
 
@@ -460,45 +462,7 @@ export function PageLanding() {
           </Flex>
         </Container>
       </Section>
-      <Section
-        size="3"
-        className={s.aiAgentSection}
-        aria-labelledby="ai-agent-heading"
-      >
-        <Container size="3">
-          <Grid
-            columns={{ initial: '1', md: '2' }}
-            gap={{ initial: '5', md: '8' }}
-            align="center"
-          >
-            <Flex direction="column" gap="3">
-              <Heading as="h2" size="7" id="ai-agent-heading">
-                Use in AI agent
-              </Heading>
-              <Text size="4">
-                Update itineraries and track shared expenses from ChatGPT,
-                Claude, Gemini, Meta Muse, or another agent that supports MCP
-                and OAuth.
-              </Text>
-            </Flex>
-            <Flex direction="column" align="start" gap="4">
-              <Code size="3" className={s.aiAgentEndpoint}>
-                https://ikuyo.kenrick95.org/api/mcp
-              </Code>
-              <Flex gap="3" wrap="wrap">
-                <Button size="3" asChild>
-                  <a href={CHATGPT_PLUGIN_URL}>Open in ChatGPT</a>
-                </Button>
-                <Button size="3" variant="outline" asChild>
-                  <a href="https://github.com/kenrick95/ikuyo/blob/main/backend/README.md#connect-ikuyo-to-an-ai-app">
-                    AI agent setup guide
-                  </a>
-                </Button>
-              </Flex>
-            </Flex>
-          </Grid>
-        </Container>
-      </Section>
+      <AiAgentSection />
       <Section size="3" aria-labelledby="testimonial-heading">
         <Container size="3">
           <Card size="4" className={s.benefitsCard}>
@@ -597,6 +561,57 @@ export function PageLanding() {
         </Container>
       </Section>
     </Box>
+  );
+}
+
+function AiAgentSection() {
+  const [copyStatus, setCopyStatus] = useState('');
+
+  async function copyPrompt() {
+    try {
+      await navigator.clipboard.writeText(AI_AGENT_PROMPT);
+      setCopyStatus('Prompt copied.');
+    } catch {
+      setCopyStatus('Could not copy. Select and copy the prompt.');
+    }
+  }
+
+  return (
+    <Section size="2" aria-labelledby="ai-agent-heading">
+      <Container size="3" px={{ initial: '4', md: '0' }}>
+        <Flex direction="column" gap="3">
+          <Heading as="h2" size="5" id="ai-agent-heading">
+            Use in AI agent
+          </Heading>
+          <Text size="3" color="gray">
+            Paste this prompt into ChatGPT, Claude, Gemini, or Meta Muse.
+          </Text>
+          <Flex
+            className={s.aiAgentPrompt}
+            direction={{ initial: 'column', sm: 'row' }}
+            align={{ initial: 'start', sm: 'center' }}
+            justify="between"
+            gap="3"
+            p="3"
+          >
+            <Text as="p" size="3" className={s.aiAgentPromptText}>
+              {AI_AGENT_PROMPT}
+            </Text>
+            <Button type="button" size="2" variant="soft" onClick={copyPrompt}>
+              Copy prompt
+            </Button>
+          </Flex>
+          <Flex gap="3" wrap="wrap">
+            <TextLink size="2" href={AI_AGENT_GUIDE}>
+              Read setup guide
+            </TextLink>
+            <Text role="status" size="2" color="gray">
+              {copyStatus}
+            </Text>
+          </Flex>
+        </Flex>
+      </Container>
+    </Section>
   );
 }
 

@@ -276,15 +276,7 @@ connected account. Request `mcp:use` for the account handle, or
 `mcp:use mcp:itinerary` for trip and account tools. If the client omits the
 scope, Ikuyo grants only `mcp:use`.
 
-| Client | Setup |
-| --- | --- |
-| ChatGPT | Add the endpoint as a custom MCP server and select OAuth. [ChatGPT OAuth documentation](https://developers.openai.com/plugins/build/auth) |
-| Claude web and desktop | Add a custom connector. Choose **OAuth** and **Automatic registration (DCR)**. [Claude custom connectors](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) |
-| Claude Code | Run `claude mcp add --transport http --scope user ikuyo https://ikuyo.kenrick95.org/api/mcp`, then `claude mcp login ikuyo` or use `/mcp`. [Claude Code MCP documentation](https://code.claude.com/docs/en/mcp) |
-| Gemini Apps | In the web app, open **Settings → Connected Apps → Custom apps**, then add the endpoint. Developer Mode also supports Dynamic Client Registration. Google currently limits consumer custom apps to eligible personal accounts in the US. [Gemini custom apps](https://support.google.com/gemini/answer/17209137) · [Developer Mode](https://developers.google.com/connected-apps/mcp/dev-mode/usage) |
-| Gemini CLI | Run `gemini mcp add --transport http --scope user ikuyo https://ikuyo.kenrick95.org/api/mcp`, then `/mcp auth ikuyo`. If you pin scopes in `mcpServers.ikuyo.oauth.scopes`, set both `mcp:use` and `mcp:itinerary` for trip tools. [Gemini CLI MCP documentation](https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md) |
-| Meta Muse | Ask Muse to create a custom connector using the endpoint and OAuth. If it prompts for existing credentials, use the registration instructions below and enter the credentials in Muse’s Secure Credentials Store. [Meta custom connectors](https://www.meta.com/help/superintelligence/1687253048996149/) |
-| Other MCP clients | Select Streamable HTTP and OAuth authorization code with PKCE S256. Use Dynamic Client Registration or provision credentials as described below. |
+See the [AI agent setup guide](../public/ai-agent.md) for client-specific steps.
 
 ### Server setup
 
