@@ -25,19 +25,21 @@ import {
   Text,
   Link as TextLink,
 } from '@radix-ui/themes';
-import { useCallback, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useRef } from 'react';
 import { Link } from 'wouter';
 import { useCurrentUser } from '../Auth/hooks';
+import { useBoundStore } from '../data/store';
 import imgUrl from '../logo/ikuyo.svg';
 import { DocTitle } from '../Nav/DocTitle';
-import { CHATGPT_PLUGIN_URL } from '../Nav/externalLinks';
 import { pageTitle } from '../Nav/pageMeta';
 import {
+  landingAiAgentSectionId,
   RouteLanding,
   RouteLogin,
   RouteTrips,
   RouteTripsPublic,
 } from '../Routes/routes';
+import { useRouteSnapshot } from '../Routes/TransitionRouter';
 import ScreenshotTripCommentAvif from './assets/ScreenshotTripComment_resized.avif';
 import ScreenshotTripComment from './assets/ScreenshotTripComment_resized.png';
 import ScreenshotTripCommentWebp from './assets/ScreenshotTripComment_resized.webp';
@@ -60,7 +62,10 @@ import s from './PageLanding.module.css';
 
 const EXAMPLE_TRIP_ID = '2617cd98-a229-45d4-9617-5265d52317cd';
 const AI_AGENT_GUIDE = '/ai-agent.md';
-const AI_AGENT_PROMPT = `Help me connect Ikuyo to this AI agent. Follow the setup guide at https://ikuyo.kenrick95.org${AI_AGENT_GUIDE} and tell me if I need to change any settings.`;
+const AI_AGENT_GUIDE_URL = `https://ikuyo.kenrick95.org${AI_AGENT_GUIDE}`;
+const AI_AGENT_PROMPT_START =
+  'Help me connect Ikuyo to this AI agent. Follow the setup guide at ';
+const AI_AGENT_PROMPT_END = ' and tell me if I need to change any settings.';
 
 export default PageLanding;
 
@@ -532,11 +537,6 @@ export function PageLanding() {
 
             <Flex gap="4" wrap="wrap">
               <Text size="2" asChild>
-                <a href={CHATGPT_PLUGIN_URL} className={s.footerLink}>
-                  Use Ikuyo in ChatGPT
-                </a>
-              </Text>
-              <Text size="2" asChild>
                 <Link to="/privacy" className={s.footerLink}>
                   Privacy Policy
                 </Link>
@@ -565,22 +565,48 @@ export function PageLanding() {
 }
 
 function AiAgentSection() {
-  const [copyStatus, setCopyStatus] = useState('');
+  const publishToast = useBoundStore((state) => state.publishToast);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const { hash } = useRouteSnapshot();
+
+  useEffect(() => {
+    if (hash === `#${landingAiAgentSectionId}`) {
+      heading.current?.scrollIntoView();
+      heading.current?.focus({ preventScroll: true });
+    }
+  }, [hash]);
 
   async function copyPrompt() {
     try {
-      await navigator.clipboard.writeText(AI_AGENT_PROMPT);
-      setCopyStatus('Prompt copied.');
+      await navigator.clipboard.writeText(
+        AI_AGENT_PROMPT_START + AI_AGENT_GUIDE_URL + AI_AGENT_PROMPT_END,
+      );
+      publishToast({
+        root: {},
+        title: { children: 'Prompt copied' },
+        close: {},
+      });
     } catch {
-      setCopyStatus('Could not copy. Select and copy the prompt.');
+      publishToast({
+        root: {},
+        title: { children: 'Could not copy the prompt' },
+        description: { children: 'Select and copy the prompt manually.' },
+        close: {},
+      });
     }
   }
 
   return (
-    <Section size="2" aria-labelledby="ai-agent-heading">
+    <Section size="2" aria-labelledby={landingAiAgentSectionId}>
       <Container size="3" px={{ initial: '4', md: '0' }}>
         <Flex direction="column" gap="3">
-          <Heading as="h2" size="5" id="ai-agent-heading">
+          <Heading
+            as="h2"
+            size="5"
+            id={landingAiAgentSectionId}
+            ref={heading}
+            tabIndex={-1}
+          >
             Use in AI agent
           </Heading>
           <Text size="3" color="gray">
@@ -595,19 +621,18 @@ function AiAgentSection() {
             p="3"
           >
             <Text as="p" size="3" className={s.aiAgentPromptText}>
-              {AI_AGENT_PROMPT}
+              {AI_AGENT_PROMPT_START}
+              <TextLink href={AI_AGENT_GUIDE}>{AI_AGENT_GUIDE_URL}</TextLink>
+              {AI_AGENT_PROMPT_END}
             </Text>
-            <Button type="button" size="2" variant="soft" onClick={copyPrompt}>
+            <Button
+              type="button"
+              size="2"
+              variant="outline"
+              onClick={copyPrompt}
+            >
               Copy prompt
             </Button>
-          </Flex>
-          <Flex gap="3" wrap="wrap">
-            <TextLink size="2" href={AI_AGENT_GUIDE}>
-              Read setup guide
-            </TextLink>
-            <Text role="status" size="2" color="gray">
-              {copyStatus}
-            </Text>
           </Flex>
         </Flex>
       </Container>
