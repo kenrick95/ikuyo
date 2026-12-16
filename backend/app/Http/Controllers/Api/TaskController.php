@@ -8,6 +8,7 @@ use App\Models\CommentGroupObject;
 use App\Models\Task;
 use App\Models\TaskList;
 use App\Models\Trip;
+use App\Rules\FitsTextColumn;
 use App\Services\TaskReminderService;
 use App\Services\TripAccessService;
 use Illuminate\Http\JsonResponse;
@@ -80,7 +81,7 @@ class TaskController extends Controller
         $access->ensureContentWritable(Trip::query()->findOrFail($taskList->trip_id));
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
+            'description' => ['nullable', 'string', new FitsTextColumn],
             'index' => ['required', 'integer'],
             'status' => ['required', 'integer'],
             'dueAt' => ['nullable', 'integer'],
@@ -105,7 +106,7 @@ class TaskController extends Controller
         $list = $this->list($trip, $taskList);
         $data = $request->validate([
             'title' => ['required', 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
+            'description' => ['nullable', 'string', new FitsTextColumn],
             'index' => ['required', 'integer'],
             'status' => ['required', 'integer'],
             'dueAt' => ['nullable', 'integer'],
@@ -268,7 +269,7 @@ class TaskController extends Controller
         $access->ensureContentWritable($trip);
         $data = $request->validate([
             'title' => ['sometimes', 'string', 'max:255'],
-            'description' => ['nullable', 'string'],
+            'description' => ['nullable', 'string', new FitsTextColumn],
             'index' => ['sometimes', 'integer'],
             'status' => ['sometimes', 'integer'],
             'dueAt' => ['nullable', 'integer'],

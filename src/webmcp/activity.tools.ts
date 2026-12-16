@@ -25,6 +25,7 @@ import {
   num,
   str,
   strEnum,
+  textColumn,
   toEpochMs,
 } from './schema';
 
@@ -32,25 +33,30 @@ const PLANNING_STATUSES = ['planned', 'tentative', 'confirmed'];
 
 function activityProperties() {
   return {
-    tripId: str('Trip id. Defaults to the current WebMCP trip context.'),
+    tripId: str('Trip id. Defaults to the current WebMCP trip context.', 40),
     idempotencyKey: idempotencyKeySchema(),
     dayPlanId: str(
       'Optional day-plan id to explicitly attach this activity to. The day plan must belong to the same trip.',
+      40,
     ),
     planningStatus: strEnum(
       'Schedule confidence, separate from placement: planned, tentative, or confirmed. Default planned.',
       PLANNING_STATUSES,
     ),
-    title: str('Short name for one activity, event, or location.'),
-    description: str(
+    title: str('Short name for one activity, event, or location.', 255),
+    description: textColumn(
       'Optional free-text description; record uncertainty and source notes here.',
     ),
-    location: str('Optional primary location; text alone is not geocoded.'),
+    location: textColumn(
+      'Optional primary location; text alone is not geocoded.',
+    ),
     place: placeCandidateSchema(),
     locationLat: num('WGS84 latitude; provide together with locationLng.'),
     locationLng: num('WGS84 longitude; provide together with locationLat.'),
     locationZoom: num('Optional map zoom for the location.'),
-    locationDestination: str('Optional destination name (for A→B trips).'),
+    locationDestination: textColumn(
+      'Optional destination name (for A→B trips).',
+    ),
     locationDestinationLat: num(
       'WGS84 destination latitude; provide with destination longitude.',
     ),
@@ -68,9 +74,9 @@ function activityProperties() {
     ),
     timestampStart: epochOrIso('Optional start time (ISO-8601 or epoch ms).'),
     timestampEnd: epochOrIso('Optional end time (ISO-8601 or epoch ms).'),
-    timeZoneStart: str('Optional IANA time zone for start.'),
-    timeZoneEnd: str('Optional IANA time zone for end.'),
-    icon: str('Optional emoji icon for the activity.'),
+    timeZoneStart: str('Optional IANA time zone for start.', 64),
+    timeZoneEnd: str('Optional IANA time zone for end.', 64),
+    icon: str('Optional emoji icon for the activity.', 16),
   };
 }
 
@@ -208,7 +214,7 @@ export function createActivityTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          tripId: str('Trip id applied to items that omit tripId.'),
+          tripId: str('Trip id applied to items that omit tripId.', 40),
           activities: {
             type: 'array',
             minItems: 1,
@@ -279,7 +285,7 @@ export function createActivityTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          activityId: str('The activity id to permanently delete.'),
+          activityId: str('The activity id to permanently delete.', 40),
           confirmDelete: deletionConfirmationSchema(),
         },
         required: ['activityId', 'confirmDelete'],
@@ -301,7 +307,7 @@ export function createActivityTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          activityId: str('The activity id.'),
+          activityId: str('The activity id.', 40),
         },
         required: ['activityId'],
       },
@@ -321,29 +327,30 @@ export function createActivityTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          activityId: str('The activity id.'),
+          activityId: str('The activity id.', 40),
           dayPlanId: str(
             'New day-plan membership id; use an empty string to detach it.',
+            40,
           ),
           planningStatus: strEnum(
             'New schedule confidence, separate from idea/timetable placement.',
             PLANNING_STATUSES,
           ),
-          title: str('New title.'),
-          description: str('New description.'),
-          location: str('New location name.'),
+          title: str('New title.', 255),
+          description: textColumn('New description.'),
+          location: textColumn('New location name.'),
           place: placeCandidateSchema(),
           locationLat: num('New location latitude.'),
           locationLng: num('New location longitude.'),
           locationZoom: num('New location map zoom.'),
-          locationDestination: str('New destination name.'),
+          locationDestination: textColumn('New destination name.'),
           locationDestinationLat: num('New destination latitude.'),
           locationDestinationLng: num('New destination longitude.'),
           locationDestinationZoom: num('New destination map zoom.'),
           timestampStart: epochOrIso('New start time (ISO-8601 or epoch ms).'),
           timestampEnd: epochOrIso('New end time (ISO-8601 or epoch ms).'),
-          timeZoneStart: str('New IANA start time zone.'),
-          timeZoneEnd: str('New IANA end time zone.'),
+          timeZoneStart: str('New IANA start time zone.', 64),
+          timeZoneEnd: str('New IANA end time zone.', 64),
           type: strEnum(
             'Activity kind: "flight" for an airplane flight, "train" for a train journey, or "activity" for a place or event.',
             ['activity', 'flight', 'train'],
@@ -351,7 +358,7 @@ export function createActivityTools(): WebMCPTool[] {
           isIdea: bool(
             'Whether this is a tentative idea rather than a confirmed plan.',
           ),
-          icon: str('New emoji icon.'),
+          icon: str('New emoji icon.', 16),
         },
         required: ['activityId'],
       },

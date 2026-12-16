@@ -5,6 +5,7 @@ import {
   asStr,
   num,
   str,
+  textColumn,
 } from './schema';
 
 export type PlaceCandidate = {
@@ -14,13 +15,19 @@ export type PlaceCandidate = {
   zoom?: number | null;
 };
 
-export function placeCandidateSchema(): Record<string, unknown> {
+export function placeCandidateSchema(
+  labelMaxLength?: number,
+): Record<string, unknown> {
+  const label = 'Canonical display label returned by place-search.';
   return {
     type: 'object',
     description:
       'Preferred mapped-place input. Pass one `candidate.place` object returned by place-search verbatim instead of manually copying coordinates.',
     properties: {
-      label: str('Canonical display label returned by place-search.'),
+      label:
+        labelMaxLength === undefined
+          ? textColumn(label)
+          : str(label, labelMaxLength),
       latitude: num('WGS84 latitude returned by place-search.'),
       longitude: num('WGS84 longitude returned by place-search.'),
       zoom: num('Recommended map zoom returned by place-search.'),

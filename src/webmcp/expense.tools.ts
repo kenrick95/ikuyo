@@ -17,6 +17,7 @@ import {
   epochOrIso,
   num,
   str,
+  textColumn,
   toEpochMs,
 } from './schema';
 
@@ -123,24 +124,25 @@ export function createExpenseTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          tripId: str('Trip id. Defaults to the currently open trip.'),
+          tripId: str('Trip id. Defaults to the currently open trip.', 40),
           idempotencyKey: idempotencyKeySchema(),
-          title: str('Expense title.'),
+          title: str('Expense title.', 255),
           amount: num('Amount spent (numeric).'),
           ledger: expenseLedgerSchema(),
-          currency: str('ISO 4217 currency code (e.g. JPY).'),
+          currency: str('ISO 4217 currency code (e.g. JPY).', 8),
           currencyConversionFactor: num(
             'Optional conversion factor from origin currency to expense currency. Provide together with amountInOriginCurrency.',
           ),
           amountInOriginCurrency: num(
             'Optional amount in the trip origin currency. Provide together with currencyConversionFactor.',
           ),
-          description: str('Optional description.'),
+          description: textColumn('Optional description.'),
           timestampIncurred: epochOrIso(
             'Optional date incurred (ISO-8601 or epoch ms).',
           ),
           timeZoneIncurred: str(
             'Optional IANA time zone where it was incurred.',
+            64,
           ),
         },
         required: ['title', 'amount'],
@@ -161,7 +163,7 @@ export function createExpenseTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          tripId: str('Trip id applied to expenses that omit tripId.'),
+          tripId: str('Trip id applied to expenses that omit tripId.', 40),
           expenses: {
             type: 'array',
             minItems: 1,
@@ -171,22 +173,23 @@ export function createExpenseTools(): WebMCPTool[] {
               type: 'object',
               properties: {
                 idempotencyKey: idempotencyKeySchema(),
-                title: str('Expense title.'),
+                title: str('Expense title.', 255),
                 amount: num('Amount spent (numeric).'),
                 ledger: expenseLedgerSchema(),
-                currency: str('ISO 4217 currency code (e.g. JPY).'),
+                currency: str('ISO 4217 currency code (e.g. JPY).', 8),
                 currencyConversionFactor: num(
                   'Optional conversion factor from origin currency to expense currency. Provide together with amountInOriginCurrency.',
                 ),
                 amountInOriginCurrency: num(
                   'Optional amount in the trip origin currency. Provide together with currencyConversionFactor.',
                 ),
-                description: str('Optional description.'),
+                description: textColumn('Optional description.'),
                 timestampIncurred: epochOrIso(
                   'Optional date incurred (ISO-8601 or epoch ms).',
                 ),
                 timeZoneIncurred: str(
                   'Optional IANA time zone where it was incurred.',
+                  64,
                 ),
               },
               required: ['title', 'amount'],
@@ -248,7 +251,7 @@ export function createExpenseTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          expenseId: str('The expense id to permanently delete.'),
+          expenseId: str('The expense id to permanently delete.', 40),
           confirmDelete: deletionConfirmationSchema(),
         },
         required: ['expenseId', 'confirmDelete'],
@@ -270,7 +273,7 @@ export function createExpenseTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          expenseId: str('The expense id.'),
+          expenseId: str('The expense id.', 40),
         },
         required: ['expenseId'],
       },
@@ -290,21 +293,21 @@ export function createExpenseTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          expenseId: str('The expense id.'),
-          title: str('New title.'),
+          expenseId: str('The expense id.', 40),
+          title: str('New title.', 255),
           amount: num('New amount.'),
-          currency: str('New ISO 4217 currency.'),
+          currency: str('New ISO 4217 currency.', 8),
           currencyConversionFactor: num(
             'New conversion factor. Provide together with amountInOriginCurrency.',
           ),
           amountInOriginCurrency: num(
             'New amount in the trip origin currency. Provide together with currencyConversionFactor.',
           ),
-          description: str('New description.'),
+          description: textColumn('New description.'),
           timestampIncurred: epochOrIso(
             'New incurred date (ISO-8601 or epoch ms).',
           ),
-          timeZoneIncurred: str('New IANA incurred time zone.'),
+          timeZoneIncurred: str('New IANA incurred time zone.', 64),
         },
         required: ['expenseId'],
       },

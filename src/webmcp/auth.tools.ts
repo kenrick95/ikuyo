@@ -58,7 +58,7 @@ export function createAuthTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          email: { ...str('The account email address.'), format: 'email' },
+          email: { ...str('The account email address.', 255), format: 'email' },
           password: { ...str('The account password.') },
         },
         required: ['email', 'password'],
@@ -81,7 +81,10 @@ export function createAuthTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          email: { ...str('The new account email address.'), format: 'email' },
+          email: {
+            ...str('The new account email address.', 255),
+            format: 'email',
+          },
           password: {
             ...str('A password of at least 8 characters.'),
             minLength: 8,
@@ -125,9 +128,9 @@ export function createAuthTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          region: str('ISO 3166-1 alpha-2 region code (e.g. JP, US).'),
-          currency: str('ISO 4217 currency code (e.g. JPY, USD).'),
-          timeZone: str('IANA time zone name (e.g. Asia/Tokyo).'),
+          region: str('ISO 3166-1 alpha-2 region code (e.g. JP, US).', 8),
+          currency: str('ISO 4217 currency code (e.g. JPY, USD).', 8),
+          timeZone: str('IANA time zone name (e.g. Asia/Tokyo).', 64),
         },
       },
       async execute(input) {

@@ -42,14 +42,17 @@
       "properties": {
         "region": {
           "type": "string",
+          "maxLength": 8,
           "description": "ISO 3166-1 alpha-2 region code (e.g. JP, US)."
         },
         "currency": {
           "type": "string",
+          "maxLength": 8,
           "description": "ISO 4217 currency code (e.g. JPY, USD)."
         },
         "timeZone": {
           "type": "string",
+          "maxLength": 64,
           "description": "IANA time zone name (e.g. Asia/Tokyo)."
         }
       },
@@ -120,6 +123,7 @@
       "properties": {
         "tripId": {
           "type": "string",
+          "maxLength": 40,
           "description": "Trip ID from trip-list or a trip link."
         }
       },
@@ -140,6 +144,7 @@
       "properties": {
         "tripId": {
           "type": "string",
+          "maxLength": 40,
           "description": "Trip ID from trip-list or a trip link."
         }
       },
@@ -160,6 +165,7 @@
       "properties": {
         "title": {
           "type": "string",
+          "maxLength": 255,
           "description": "Trip title."
         },
         "idempotencyKey": {
@@ -170,34 +176,42 @@
         },
         "startDate": {
           "type": "string",
+          "maxLength": 10,
           "description": "First day of the trip (YYYY-MM-DD)."
         },
         "endDate": {
           "type": "string",
+          "maxLength": 10,
           "description": "Last full day of the trip (YYYY-MM-DD)."
         },
         "timeZone": {
           "type": "string",
+          "maxLength": 64,
           "description": "IANA trip time zone, e.g. Asia/Tokyo."
         },
         "region": {
           "type": "string",
+          "maxLength": 8,
           "description": "ISO 3166-1 alpha-2 destination region, e.g. JP."
         },
         "currency": {
           "type": "string",
+          "maxLength": 8,
           "description": "ISO 4217 destination currency, e.g. JPY."
         },
         "originRegion": {
           "type": "string",
+          "maxLength": 8,
           "description": "Optional ISO 3166-1 alpha-2 home region. Defaults to region."
         },
         "originCurrency": {
           "type": "string",
+          "maxLength": 8,
           "description": "Optional ISO 4217 home currency. Defaults to currency."
         },
         "originTimeZone": {
           "type": "string",
+          "maxLength": 64,
           "description": "Optional IANA home time zone. Defaults to timeZone."
         }
       },
@@ -225,30 +239,37 @@
       "properties": {
         "tripId": {
           "type": "string",
+          "maxLength": 40,
           "description": "Trip ID from trip-list or a trip link."
         },
         "title": {
           "type": "string",
+          "maxLength": 255,
           "description": "New title."
         },
         "startDate": {
           "type": "string",
+          "maxLength": 10,
           "description": "New first day (YYYY-MM-DD)."
         },
         "endDate": {
           "type": "string",
+          "maxLength": 10,
           "description": "New last full day (YYYY-MM-DD)."
         },
         "timeZone": {
           "type": "string",
+          "maxLength": 64,
           "description": "New IANA time zone."
         },
         "region": {
           "type": "string",
+          "maxLength": 8,
           "description": "New ISO 3166-1 alpha-2 region."
         },
         "currency": {
           "type": "string",
+          "maxLength": 8,
           "description": "New ISO 4217 currency."
         }
       },
@@ -269,6 +290,7 @@
       "properties": {
         "tripId": {
           "type": "string",
+          "maxLength": 40,
           "description": "Trip ID from trip-list or a trip link."
         },
         "sharingLevel": {
@@ -294,6 +316,7 @@
       "properties": {
         "tripId": {
           "type": "string",
+          "maxLength": 40,
           "description": "Trip ID from trip-list or a trip link."
         },
         "archived": {
@@ -318,6 +341,7 @@
       "properties": {
         "tripId": {
           "type": "string",
+          "maxLength": 40,
           "description": "Trip ID from trip-list or a trip link."
         },
         "publicShowExpenses": {
@@ -368,10 +392,12 @@
       "properties": {
         "tripId": {
           "type": "string",
+          "maxLength": 40,
           "description": "Trip ID from trip-list or a trip link."
         },
         "email": {
           "type": "string",
+          "maxLength": 255,
           "description": "Email or exact @username of the account to invite."
         },
         "role": {
@@ -401,10 +427,12 @@
       "properties": {
         "tripId": {
           "type": "string",
+          "maxLength": 40,
           "description": "Trip ID from trip-list or a trip link."
         },
         "email": {
           "type": "string",
+          "maxLength": 255,
           "description": "Exact @username or email of the existing member."
         },
         "role": {
@@ -430,6 +458,7 @@
       "properties": {
         "tripId": {
           "type": "string",
+          "maxLength": 40,
           "description": "Trip ID from trip-list or a trip link."
         },
         "idempotencyKey": {
@@ -440,6 +469,7 @@
         },
         "dayPlanId": {
           "type": "string",
+          "maxLength": 40,
           "description": "Optional day-plan id to explicitly attach this activity to. The day plan must belong to the same trip."
         },
         "planningStatus": {
@@ -449,15 +479,20 @@
         },
         "title": {
           "type": "string",
+          "maxLength": 255,
           "description": "Short name for one activity, event, or location."
         },
         "description": {
           "type": "string",
-          "description": "Optional free-text description; record uncertainty and source notes here."
+          "maxLength": 65535,
+          "x-maxUtf8Bytes": 65535,
+          "description": "Optional free-text description; record uncertainty and source notes here. Up to 65,535 UTF-8 bytes."
         },
         "location": {
           "type": "string",
-          "description": "Optional primary location; text alone is not geocoded."
+          "maxLength": 65535,
+          "x-maxUtf8Bytes": 65535,
+          "description": "Optional primary location; text alone is not geocoded. Up to 65,535 UTF-8 bytes."
         },
         "place": {
           "type": "object",
@@ -465,7 +500,9 @@
           "properties": {
             "label": {
               "type": "string",
-              "description": "Canonical display label returned by place-search."
+              "maxLength": 65535,
+              "x-maxUtf8Bytes": 65535,
+              "description": "Canonical display label returned by place-search. Up to 65,535 UTF-8 bytes."
             },
             "latitude": {
               "type": "number",
@@ -496,7 +533,9 @@
         },
         "locationDestination": {
           "type": "string",
-          "description": "Optional destination name (for A→B trips)."
+          "maxLength": 65535,
+          "x-maxUtf8Bytes": 65535,
+          "description": "Optional destination name (for A→B trips). Up to 65,535 UTF-8 bytes."
         },
         "locationDestinationLat": {
           "type": "number",
@@ -557,14 +596,17 @@
         },
         "timeZoneStart": {
           "type": "string",
+          "maxLength": 64,
           "description": "Optional IANA time zone for start."
         },
         "timeZoneEnd": {
           "type": "string",
+          "maxLength": 64,
           "description": "Optional IANA time zone for end."
         },
         "icon": {
           "type": "string",
+          "maxLength": 16,
           "description": "Optional emoji icon for the activity."
         }
       },
@@ -585,6 +627,7 @@
       "properties": {
         "tripId": {
           "type": "string",
+          "maxLength": 40,
           "description": "Trip ID from trip-list or a trip link."
         },
         "activities": {
@@ -597,6 +640,7 @@
             "properties": {
               "tripId": {
                 "type": "string",
+                "maxLength": 40,
                 "description": "Trip ID. Inherits the call tripId when omitted."
               },
               "idempotencyKey": {
@@ -607,6 +651,7 @@
               },
               "dayPlanId": {
                 "type": "string",
+                "maxLength": 40,
                 "description": "Optional day-plan id to explicitly attach this activity to. The day plan must belong to the same trip."
               },
               "planningStatus": {
@@ -616,15 +661,20 @@
               },
               "title": {
                 "type": "string",
+                "maxLength": 255,
                 "description": "Short name for one activity, event, or location."
               },
               "description": {
                 "type": "string",
-                "description": "Optional free-text description; record uncertainty and source notes here."
+                "maxLength": 65535,
+                "x-maxUtf8Bytes": 65535,
+                "description": "Optional free-text description; record uncertainty and source notes here. Up to 65,535 UTF-8 bytes."
               },
               "location": {
                 "type": "string",
-                "description": "Optional primary location; text alone is not geocoded."
+                "maxLength": 65535,
+                "x-maxUtf8Bytes": 65535,
+                "description": "Optional primary location; text alone is not geocoded. Up to 65,535 UTF-8 bytes."
               },
               "place": {
                 "type": "object",
@@ -632,7 +682,9 @@
                 "properties": {
                   "label": {
                     "type": "string",
-                    "description": "Canonical display label returned by place-search."
+                    "maxLength": 65535,
+                    "x-maxUtf8Bytes": 65535,
+                    "description": "Canonical display label returned by place-search. Up to 65,535 UTF-8 bytes."
                   },
                   "latitude": {
                     "type": "number",
@@ -663,7 +715,9 @@
               },
               "locationDestination": {
                 "type": "string",
-                "description": "Optional destination name (for A→B trips)."
+                "maxLength": 65535,
+                "x-maxUtf8Bytes": 65535,
+                "description": "Optional destination name (for A→B trips). Up to 65,535 UTF-8 bytes."
               },
               "locationDestinationLat": {
                 "type": "number",
@@ -724,14 +778,17 @@
               },
               "timeZoneStart": {
                 "type": "string",
+                "maxLength": 64,
                 "description": "Optional IANA time zone for start."
               },
               "timeZoneEnd": {
                 "type": "string",
+                "maxLength": 64,
                 "description": "Optional IANA time zone for end."
               },
               "icon": {
                 "type": "string",
+                "maxLength": 16,
                 "description": "Optional emoji icon for the activity."
               }
             },
@@ -756,6 +813,7 @@
       "properties": {
         "activityId": {
           "type": "string",
+          "maxLength": 40,
           "description": "The activity id to permanently delete."
         },
         "confirmDelete": {
@@ -781,6 +839,7 @@
       "properties": {
         "activityId": {
           "type": "string",
+          "maxLength": 40,
           "description": "The activity id."
         }
       },
@@ -801,10 +860,12 @@
       "properties": {
         "activityId": {
           "type": "string",
+          "maxLength": 40,
           "description": "The activity id."
         },
         "dayPlanId": {
           "type": "string",
+          "maxLength": 40,
           "description": "New day-plan membership id; use an empty string to detach it."
         },
         "planningStatus": {
@@ -814,15 +875,20 @@
         },
         "title": {
           "type": "string",
+          "maxLength": 255,
           "description": "New title."
         },
         "description": {
           "type": "string",
-          "description": "New description."
+          "maxLength": 65535,
+          "x-maxUtf8Bytes": 65535,
+          "description": "New description. Up to 65,535 UTF-8 bytes."
         },
         "location": {
           "type": "string",
-          "description": "New location name."
+          "maxLength": 65535,
+          "x-maxUtf8Bytes": 65535,
+          "description": "New location name. Up to 65,535 UTF-8 bytes."
         },
         "place": {
           "type": "object",
@@ -830,7 +896,9 @@
           "properties": {
             "label": {
               "type": "string",
-              "description": "Canonical display label returned by place-search."
+              "maxLength": 65535,
+              "x-maxUtf8Bytes": 65535,
+              "description": "Canonical display label returned by place-search. Up to 65,535 UTF-8 bytes."
             },
             "latitude": {
               "type": "number",
@@ -861,7 +929,9 @@
         },
         "locationDestination": {
           "type": "string",
-          "description": "New destination name."
+          "maxLength": 65535,
+          "x-maxUtf8Bytes": 65535,
+          "description": "New destination name. Up to 65,535 UTF-8 bytes."
         },
         "locationDestinationLat": {
           "type": "number",
@@ -913,10 +983,12 @@
         },
         "timeZoneStart": {
           "type": "string",
+          "maxLength": 64,
           "description": "New IANA start time zone."
         },
         "timeZoneEnd": {
           "type": "string",
+          "maxLength": 64,
           "description": "New IANA end time zone."
         },
         "type": {
@@ -930,6 +1002,7 @@
         },
         "icon": {
           "type": "string",
+          "maxLength": 16,
           "description": "New emoji icon."
         }
       },
@@ -950,6 +1023,7 @@
       "properties": {
         "tripId": {
           "type": "string",
+          "maxLength": 40,
           "description": "Trip ID from trip-list or a trip link."
         },
         "idempotencyKey": {
@@ -960,10 +1034,12 @@
         },
         "name": {
           "type": "string",
+          "maxLength": 255,
           "description": "Accommodation name."
         },
         "address": {
           "type": "string",
+          "maxLength": 512,
           "description": "Optional street address."
         },
         "place": {
@@ -972,6 +1048,7 @@
           "properties": {
             "label": {
               "type": "string",
+              "maxLength": 512,
               "description": "Canonical display label returned by place-search."
             },
             "latitude": {
@@ -1027,11 +1104,14 @@
         },
         "phoneNumber": {
           "type": "string",
+          "maxLength": 64,
           "description": "Optional phone number."
         },
         "notes": {
           "type": "string",
-          "description": "Optional notes."
+          "maxLength": 65535,
+          "x-maxUtf8Bytes": 65535,
+          "description": "Optional notes. Up to 65,535 UTF-8 bytes."
         },
         "locationLat": {
           "type": "number",
@@ -1047,10 +1127,12 @@
         },
         "timeZoneCheckIn": {
           "type": "string",
+          "maxLength": 64,
           "description": "Optional IANA time zone for check-in."
         },
         "timeZoneCheckOut": {
           "type": "string",
+          "maxLength": 64,
           "description": "Optional IANA time zone for check-out."
         }
       },
@@ -1071,6 +1153,7 @@
       "properties": {
         "tripId": {
           "type": "string",
+          "maxLength": 40,
           "description": "Trip ID from trip-list or a trip link."
         },
         "accommodations": {
@@ -1089,10 +1172,12 @@
               },
               "name": {
                 "type": "string",
+                "maxLength": 255,
                 "description": "Accommodation name."
               },
               "address": {
                 "type": "string",
+                "maxLength": 512,
                 "description": "Optional street address."
               },
               "place": {
@@ -1101,6 +1186,7 @@
                 "properties": {
                   "label": {
                     "type": "string",
+                    "maxLength": 512,
                     "description": "Canonical display label returned by place-search."
                   },
                   "latitude": {
@@ -1156,11 +1242,14 @@
               },
               "phoneNumber": {
                 "type": "string",
+                "maxLength": 64,
                 "description": "Optional phone number."
               },
               "notes": {
                 "type": "string",
-                "description": "Optional notes."
+                "maxLength": 65535,
+                "x-maxUtf8Bytes": 65535,
+                "description": "Optional notes. Up to 65,535 UTF-8 bytes."
               },
               "locationLat": {
                 "type": "number",
@@ -1176,10 +1265,12 @@
               },
               "timeZoneCheckIn": {
                 "type": "string",
+                "maxLength": 64,
                 "description": "Optional IANA time zone for check-in."
               },
               "timeZoneCheckOut": {
                 "type": "string",
+                "maxLength": 64,
                 "description": "Optional IANA time zone for check-out."
               }
             },
@@ -1204,6 +1295,7 @@
       "properties": {
         "accommodationId": {
           "type": "string",
+          "maxLength": 40,
           "description": "The accommodation id to permanently delete."
         },
         "confirmDelete": {
@@ -1229,6 +1321,7 @@
       "properties": {
         "accommodationId": {
           "type": "string",
+          "maxLength": 40,
           "description": "The accommodation id."
         }
       },
@@ -1249,14 +1342,17 @@
       "properties": {
         "accommodationId": {
           "type": "string",
+          "maxLength": 40,
           "description": "The accommodation id."
         },
         "name": {
           "type": "string",
+          "maxLength": 255,
           "description": "New name."
         },
         "address": {
           "type": "string",
+          "maxLength": 512,
           "description": "New address."
         },
         "place": {
@@ -1265,6 +1361,7 @@
           "properties": {
             "label": {
               "type": "string",
+              "maxLength": 512,
               "description": "Canonical display label returned by place-search."
             },
             "latitude": {
@@ -1320,11 +1417,14 @@
         },
         "phoneNumber": {
           "type": "string",
+          "maxLength": 64,
           "description": "New phone number."
         },
         "notes": {
           "type": "string",
-          "description": "New notes."
+          "maxLength": 65535,
+          "x-maxUtf8Bytes": 65535,
+          "description": "New notes. Up to 65,535 UTF-8 bytes."
         },
         "locationLat": {
           "type": "number",
@@ -1340,10 +1440,12 @@
         },
         "timeZoneCheckIn": {
           "type": "string",
+          "maxLength": 64,
           "description": "New IANA check-in time zone."
         },
         "timeZoneCheckOut": {
           "type": "string",
+          "maxLength": 64,
           "description": "New IANA check-out time zone."
         }
       },
@@ -1364,6 +1466,7 @@
       "properties": {
         "tripId": {
           "type": "string",
+          "maxLength": 40,
           "description": "Trip ID from trip-list or a trip link."
         },
         "idempotencyKey": {
@@ -1374,6 +1477,7 @@
         },
         "title": {
           "type": "string",
+          "maxLength": 255,
           "description": "Task list title."
         }
       },
@@ -1394,6 +1498,7 @@
       "properties": {
         "tripId": {
           "type": "string",
+          "maxLength": 40,
           "description": "Trip ID from trip-list or a trip link."
         },
         "taskLists": {
@@ -1406,6 +1511,7 @@
             "properties": {
               "tripId": {
                 "type": "string",
+                "maxLength": 40,
                 "description": "Trip ID. Inherits the call tripId when omitted."
               },
               "idempotencyKey": {
@@ -1416,6 +1522,7 @@
               },
               "title": {
                 "type": "string",
+                "maxLength": 255,
                 "description": "Task list title."
               }
             },
@@ -1440,6 +1547,7 @@
       "properties": {
         "tripId": {
           "type": "string",
+          "maxLength": 40,
           "description": "Trip ID from trip-list or a trip link."
         },
         "idempotencyKey": {
@@ -1450,6 +1558,7 @@
         },
         "title": {
           "type": "string",
+          "maxLength": 255,
           "description": "Task list title."
         },
         "tasks": {
@@ -1468,11 +1577,14 @@
               },
               "title": {
                 "type": "string",
+                "maxLength": 255,
                 "description": "Task title."
               },
               "description": {
                 "type": "string",
-                "description": "Optional description."
+                "maxLength": 65535,
+                "x-maxUtf8Bytes": 65535,
+                "description": "Optional description. Up to 65,535 UTF-8 bytes."
               },
               "status": {
                 "type": "integer",
@@ -1518,6 +1630,7 @@
       "properties": {
         "taskListId": {
           "type": "string",
+          "maxLength": 40,
           "description": "The task-list id to permanently delete."
         },
         "confirmDelete": {
@@ -1543,10 +1656,12 @@
       "properties": {
         "taskListId": {
           "type": "string",
+          "maxLength": 40,
           "description": "The task list id."
         },
         "title": {
           "type": "string",
+          "maxLength": 255,
           "description": "New task list title."
         }
       },
@@ -1567,6 +1682,7 @@
       "properties": {
         "taskListId": {
           "type": "string",
+          "maxLength": 40,
           "description": "The task list id to add the task to."
         },
         "idempotencyKey": {
@@ -1577,11 +1693,14 @@
         },
         "title": {
           "type": "string",
+          "maxLength": 255,
           "description": "Task title."
         },
         "description": {
           "type": "string",
-          "description": "Optional description."
+          "maxLength": 65535,
+          "x-maxUtf8Bytes": 65535,
+          "description": "Optional description. Up to 65,535 UTF-8 bytes."
         },
         "status": {
           "type": "integer",
@@ -1623,6 +1742,7 @@
       "properties": {
         "taskListId": {
           "type": "string",
+          "maxLength": 40,
           "description": "The task list id to add all tasks to."
         },
         "tasks": {
@@ -1641,11 +1761,14 @@
               },
               "title": {
                 "type": "string",
+                "maxLength": 255,
                 "description": "Task title."
               },
               "description": {
                 "type": "string",
-                "description": "Optional description."
+                "maxLength": 65535,
+                "x-maxUtf8Bytes": 65535,
+                "description": "Optional description. Up to 65,535 UTF-8 bytes."
               },
               "status": {
                 "type": "integer",
@@ -1691,6 +1814,7 @@
       "properties": {
         "taskId": {
           "type": "string",
+          "maxLength": 40,
           "description": "The task id to permanently delete."
         },
         "confirmDelete": {
@@ -1716,6 +1840,7 @@
       "properties": {
         "taskId": {
           "type": "string",
+          "maxLength": 40,
           "description": "The task id."
         }
       },
@@ -1736,15 +1861,19 @@
       "properties": {
         "taskId": {
           "type": "string",
+          "maxLength": 40,
           "description": "The task id."
         },
         "title": {
           "type": "string",
+          "maxLength": 255,
           "description": "New title."
         },
         "description": {
           "type": "string",
-          "description": "New description."
+          "maxLength": 65535,
+          "x-maxUtf8Bytes": 65535,
+          "description": "New description. Up to 65,535 UTF-8 bytes."
         },
         "status": {
           "type": "integer",
@@ -1791,6 +1920,7 @@
       "properties": {
         "tripId": {
           "type": "string",
+          "maxLength": 40,
           "description": "Trip ID from trip-list or a trip link."
         },
         "idempotencyKey": {
@@ -1801,6 +1931,7 @@
         },
         "title": {
           "type": "string",
+          "maxLength": 255,
           "description": "Expense title."
         },
         "amount": {
@@ -1819,10 +1950,12 @@
             },
             "refundOf": {
               "type": "string",
+              "maxLength": 40,
               "description": "ID of the original split expense in this trip. Required for a linked refund."
             },
             "paidBy": {
               "type": "string",
+              "maxLength": 40,
               "description": "Participant ID, \"me\" (default), or \"multiple\".",
               "default": "me"
             },
@@ -1841,10 +1974,12 @@
                 "properties": {
                   "participantId": {
                     "type": "string",
+                    "maxLength": 40,
                     "description": "Trip participant ID or \"me\"."
                   },
                   "value": {
                     "type": "string",
+                    "maxLength": 30,
                     "description": "Decimal amount for exact, percentage for percent, or weight for shares. Omit for equal."
                   }
                 },
@@ -1862,6 +1997,7 @@
                 "properties": {
                   "participantId": {
                     "type": "string",
+                    "maxLength": 40,
                     "description": "Trip participant ID or \"me\"."
                   },
                   "amountMinor": {
@@ -1878,6 +2014,7 @@
         },
         "currency": {
           "type": "string",
+          "maxLength": 8,
           "description": "ISO 4217 currency code (e.g. JPY)."
         },
         "currencyConversionFactor": {
@@ -1890,7 +2027,9 @@
         },
         "description": {
           "type": "string",
-          "description": "Optional description."
+          "maxLength": 65535,
+          "x-maxUtf8Bytes": 65535,
+          "description": "Optional description. Up to 65,535 UTF-8 bytes."
         },
         "timestampIncurred": {
           "anyOf": [
@@ -1912,6 +2051,7 @@
         },
         "timeZoneIncurred": {
           "type": "string",
+          "maxLength": 64,
           "description": "Optional IANA time zone where it was incurred."
         }
       },
@@ -1932,6 +2072,7 @@
       "properties": {
         "tripId": {
           "type": "string",
+          "maxLength": 40,
           "description": "Trip ID from trip-list or a trip link."
         },
         "expenses": {
@@ -1950,6 +2091,7 @@
               },
               "title": {
                 "type": "string",
+                "maxLength": 255,
                 "description": "Expense title."
               },
               "amount": {
@@ -1968,10 +2110,12 @@
                   },
                   "refundOf": {
                     "type": "string",
+                    "maxLength": 40,
                     "description": "ID of the original split expense in this trip. Required for a linked refund."
                   },
                   "paidBy": {
                     "type": "string",
+                    "maxLength": 40,
                     "description": "Participant ID, \"me\" (default), or \"multiple\".",
                     "default": "me"
                   },
@@ -1990,10 +2134,12 @@
                       "properties": {
                         "participantId": {
                           "type": "string",
+                          "maxLength": 40,
                           "description": "Trip participant ID or \"me\"."
                         },
                         "value": {
                           "type": "string",
+                          "maxLength": 30,
                           "description": "Decimal amount for exact, percentage for percent, or weight for shares. Omit for equal."
                         }
                       },
@@ -2011,6 +2157,7 @@
                       "properties": {
                         "participantId": {
                           "type": "string",
+                          "maxLength": 40,
                           "description": "Trip participant ID or \"me\"."
                         },
                         "amountMinor": {
@@ -2027,6 +2174,7 @@
               },
               "currency": {
                 "type": "string",
+                "maxLength": 8,
                 "description": "ISO 4217 currency code (e.g. JPY)."
               },
               "currencyConversionFactor": {
@@ -2039,7 +2187,9 @@
               },
               "description": {
                 "type": "string",
-                "description": "Optional description."
+                "maxLength": 65535,
+                "x-maxUtf8Bytes": 65535,
+                "description": "Optional description. Up to 65,535 UTF-8 bytes."
               },
               "timestampIncurred": {
                 "anyOf": [
@@ -2061,6 +2211,7 @@
               },
               "timeZoneIncurred": {
                 "type": "string",
+                "maxLength": 64,
                 "description": "Optional IANA time zone where it was incurred."
               }
             },
@@ -2085,6 +2236,7 @@
       "properties": {
         "expenseId": {
           "type": "string",
+          "maxLength": 40,
           "description": "The expense id to permanently delete."
         },
         "confirmDelete": {
@@ -2115,6 +2267,7 @@
       "properties": {
         "expenseId": {
           "type": "string",
+          "maxLength": 40,
           "description": "The expense id."
         }
       },
@@ -2135,10 +2288,12 @@
       "properties": {
         "expenseId": {
           "type": "string",
+          "maxLength": 40,
           "description": "The expense id."
         },
         "title": {
           "type": "string",
+          "maxLength": 255,
           "description": "New title."
         },
         "amount": {
@@ -2147,6 +2302,7 @@
         },
         "currency": {
           "type": "string",
+          "maxLength": 8,
           "description": "New ISO 4217 currency."
         },
         "currencyConversionFactor": {
@@ -2159,7 +2315,9 @@
         },
         "description": {
           "type": "string",
-          "description": "New description."
+          "maxLength": 65535,
+          "x-maxUtf8Bytes": 65535,
+          "description": "New description. Up to 65,535 UTF-8 bytes."
         },
         "timestampIncurred": {
           "anyOf": [
@@ -2181,6 +2339,7 @@
         },
         "timeZoneIncurred": {
           "type": "string",
+          "maxLength": 64,
           "description": "New IANA incurred time zone."
         },
         "expectedRevision": {
@@ -2200,10 +2359,12 @@
             },
             "refundOf": {
               "type": "string",
+              "maxLength": 40,
               "description": "ID of the original split expense in this trip. Required for a linked refund."
             },
             "paidBy": {
               "type": "string",
+              "maxLength": 40,
               "description": "Participant ID, \"me\" (default), or \"multiple\".",
               "default": "me"
             },
@@ -2222,10 +2383,12 @@
                 "properties": {
                   "participantId": {
                     "type": "string",
+                    "maxLength": 40,
                     "description": "Trip participant ID or \"me\"."
                   },
                   "value": {
                     "type": "string",
+                    "maxLength": 30,
                     "description": "Decimal amount for exact, percentage for percent, or weight for shares. Omit for equal."
                   }
                 },
@@ -2243,6 +2406,7 @@
                 "properties": {
                   "participantId": {
                     "type": "string",
+                    "maxLength": 40,
                     "description": "Trip participant ID or \"me\"."
                   },
                   "amountMinor": {
@@ -2275,6 +2439,7 @@
       "properties": {
         "tripId": {
           "type": "string",
+          "maxLength": 40,
           "description": "Trip ID from trip-list or a trip link."
         },
         "idempotencyKey": {
@@ -2285,22 +2450,28 @@
         },
         "name": {
           "type": "string",
-          "description": "Day plan name (for example, \"Kyoto day trip\")."
+          "maxLength": 255,
+          "description": "Short day plan name. Put itinerary details in notes."
         },
         "notes": {
           "type": "string",
-          "description": "Optional overview, pacing, or transport notes for the day."
+          "maxLength": 65535,
+          "x-maxUtf8Bytes": 65535,
+          "description": "Optional overview, pacing, or transport notes for the day. Up to 65,535 UTF-8 bytes."
         },
         "startDate": {
           "type": "string",
+          "maxLength": 10,
           "description": "First day covered by this plan (YYYY-MM-DD)."
         },
         "endDate": {
           "type": "string",
+          "maxLength": 10,
           "description": "Last day covered (YYYY-MM-DD); use the same date for one day."
         },
         "timeZone": {
           "type": "string",
+          "maxLength": 64,
           "description": "IANA time zone; defaults to the trip time zone."
         }
       },
@@ -2321,6 +2492,7 @@
       "properties": {
         "tripId": {
           "type": "string",
+          "maxLength": 40,
           "description": "Trip ID from trip-list or a trip link."
         },
         "dayPlans": {
@@ -2333,6 +2505,7 @@
             "properties": {
               "tripId": {
                 "type": "string",
+                "maxLength": 40,
                 "description": "Trip ID. Inherits the call tripId when omitted."
               },
               "idempotencyKey": {
@@ -2343,22 +2516,28 @@
               },
               "name": {
                 "type": "string",
-                "description": "Day plan name (for example, \"Kyoto day trip\")."
+                "maxLength": 255,
+                "description": "Short day plan name. Put itinerary details in notes."
               },
               "notes": {
                 "type": "string",
-                "description": "Optional overview, pacing, or transport notes for the day."
+                "maxLength": 65535,
+                "x-maxUtf8Bytes": 65535,
+                "description": "Optional overview, pacing, or transport notes for the day. Up to 65,535 UTF-8 bytes."
               },
               "startDate": {
                 "type": "string",
+                "maxLength": 10,
                 "description": "First day covered by this plan (YYYY-MM-DD)."
               },
               "endDate": {
                 "type": "string",
+                "maxLength": 10,
                 "description": "Last day covered (YYYY-MM-DD); use the same date for one day."
               },
               "timeZone": {
                 "type": "string",
+                "maxLength": 64,
                 "description": "IANA time zone; defaults to the trip time zone."
               }
             },
@@ -2383,6 +2562,7 @@
       "properties": {
         "dayPlanId": {
           "type": "string",
+          "maxLength": 40,
           "description": "The day-plan id to permanently delete."
         },
         "confirmDelete": {
@@ -2408,6 +2588,7 @@
       "properties": {
         "dayPlanId": {
           "type": "string",
+          "maxLength": 40,
           "description": "The day plan id."
         }
       },
@@ -2428,26 +2609,33 @@
       "properties": {
         "dayPlanId": {
           "type": "string",
+          "maxLength": 40,
           "description": "The day plan id."
         },
         "name": {
           "type": "string",
-          "description": "New day plan name."
+          "maxLength": 255,
+          "description": "Short day plan name. Put itinerary details in notes."
         },
         "notes": {
           "type": "string",
-          "description": "New overview, pacing, or transport notes."
+          "maxLength": 65535,
+          "x-maxUtf8Bytes": 65535,
+          "description": "New overview, pacing, or transport notes. Up to 65,535 UTF-8 bytes."
         },
         "startDate": {
           "type": "string",
+          "maxLength": 10,
           "description": "New first day (YYYY-MM-DD)."
         },
         "endDate": {
           "type": "string",
+          "maxLength": 10,
           "description": "New last day (YYYY-MM-DD)."
         },
         "timeZone": {
           "type": "string",
+          "maxLength": 64,
           "description": "New IANA time zone."
         }
       },
@@ -2468,6 +2656,7 @@
       "properties": {
         "tripId": {
           "type": "string",
+          "maxLength": 40,
           "description": "Trip ID from trip-list or a trip link."
         }
       },
@@ -2488,6 +2677,7 @@
       "properties": {
         "tripId": {
           "type": "string",
+          "maxLength": 40,
           "description": "Trip ID from trip-list or a trip link."
         },
         "idempotencyKey": {
@@ -2498,7 +2688,9 @@
         },
         "content": {
           "type": "string",
-          "description": "Comment text."
+          "maxLength": 65535,
+          "x-maxUtf8Bytes": 65535,
+          "description": "Comment text. Up to 65,535 UTF-8 bytes."
         },
         "objectType": {
           "type": "string",
@@ -2514,10 +2706,12 @@
         },
         "objectId": {
           "type": "string",
+          "maxLength": 40,
           "description": "The id of the object (trip/activity/etc.) to comment on."
         },
         "groupId": {
           "type": "string",
+          "maxLength": 40,
           "description": "Optional existing comment-group id from comment-list. Provide it to reply in that thread."
         }
       },
@@ -2538,6 +2732,7 @@
       "properties": {
         "tripId": {
           "type": "string",
+          "maxLength": 40,
           "description": "Trip ID from trip-list or a trip link."
         },
         "comments": {
@@ -2556,7 +2751,9 @@
               },
               "content": {
                 "type": "string",
-                "description": "Comment text."
+                "maxLength": 65535,
+                "x-maxUtf8Bytes": 65535,
+                "description": "Comment text. Up to 65,535 UTF-8 bytes."
               },
               "objectType": {
                 "type": "string",
@@ -2572,10 +2769,12 @@
               },
               "objectId": {
                 "type": "string",
+                "maxLength": 40,
                 "description": "The target object id."
               },
               "groupId": {
                 "type": "string",
+                "maxLength": 40,
                 "description": "Optional existing comment-group id."
               }
             },
@@ -2600,6 +2799,7 @@
       "properties": {
         "commentId": {
           "type": "string",
+          "maxLength": 40,
           "description": "The comment id to permanently delete."
         },
         "confirmDelete": {
@@ -2625,11 +2825,14 @@
       "properties": {
         "commentId": {
           "type": "string",
+          "maxLength": 40,
           "description": "The comment id."
         },
         "content": {
           "type": "string",
-          "description": "New comment text."
+          "maxLength": 65535,
+          "x-maxUtf8Bytes": 65535,
+          "description": "New comment text. Up to 65,535 UTF-8 bytes."
         }
       },
       "required": ["commentId", "content"],
@@ -2649,6 +2852,7 @@
       "properties": {
         "commentGroupId": {
           "type": "string",
+          "maxLength": 40,
           "description": "The comment group id (from comment-list)."
         },
         "resolved": {
@@ -2674,6 +2878,7 @@
       "properties": {
         "tripId": {
           "type": "string",
+          "maxLength": 40,
           "description": "Trip ID from trip-list or a trip link."
         },
         "name": {
@@ -2706,14 +2911,17 @@
       "properties": {
         "tripId": {
           "type": "string",
+          "maxLength": 40,
           "description": "Trip ID from trip-list or a trip link."
         },
         "senderId": {
           "type": "string",
+          "maxLength": 40,
           "description": "ID of the trip participant who paid."
         },
         "recipientId": {
           "type": "string",
+          "maxLength": 40,
           "description": "ID of the trip participant who received the payment."
         },
         "currency": {
@@ -2742,6 +2950,7 @@
         },
         "date": {
           "type": "string",
+          "maxLength": 10,
           "description": "Date on which the payment happened.",
           "format": "date"
         },
@@ -2781,10 +2990,12 @@
       "properties": {
         "tripId": {
           "type": "string",
+          "maxLength": 40,
           "description": "Trip ID from trip-list or a trip link."
         },
         "paymentId": {
           "type": "string",
+          "maxLength": 40,
           "description": "Payment ID from trip-open.expenseLedger.payments or settlement-record."
         },
         "confirmVoid": {
@@ -2809,6 +3020,7 @@
       "properties": {
         "tripId": {
           "type": "string",
+          "maxLength": 40,
           "description": "Trip ID from trip-list or a trip link."
         },
         "idempotencyKey": {
@@ -2827,6 +3039,7 @@
             "properties": {
               "id": {
                 "type": "string",
+                "maxLength": 36,
                 "description": "Existing destination ID from trip-open. Omit to add a stop.",
                 "format": "uuid"
               },
@@ -2844,6 +3057,7 @@
               },
               "timeZone": {
                 "type": "string",
+                "maxLength": 64,
                 "description": "IANA time zone for the destination, such as Asia/Tokyo."
               },
               "currency": {
@@ -2880,10 +3094,12 @@
       "properties": {
         "query": {
           "type": "string",
+          "maxLength": 300,
           "description": "Place name, venue, or address to search for."
         },
         "country": {
           "type": "string",
+          "maxLength": 2,
           "description": "Optional ISO 3166-1 alpha-2 country code used to narrow results."
         },
         "limit": {

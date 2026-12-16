@@ -435,6 +435,23 @@ class McpOAuthTest extends TestCase
 
         $plan = $this->callTool('day-plan-create', ['tripId' => $tripId, 'name' => 'Kyoto day', 'startDate' => '2026-11-01', 'endDate' => '2026-11-01'], $token);
         $this->assertSame('Kyoto day', $this->callTool('day-plan-get', ['dayPlanId' => $plan['dayPlanId']], $token)['macroplan']['name']);
+        $this->callMcp('tools/call', ['name' => 'day-plan-create-many', 'arguments' => [
+            'tripId' => $tripId,
+            'dayPlans' => [['name' => str_repeat('🌏', 256), 'startDate' => '2026-11-01', 'endDate' => '2026-11-01']],
+        ]], $token)->assertOk()
+            ->assertJsonPath('result.isError', true)
+            ->assertJsonPath('result.content.0.text', 'dayPlans[0].name must be 255 characters or fewer.');
+        $day = ['startDate' => '2026-11-01', 'endDate' => '2026-11-01'];
+        $this->callMcp('tools/call', ['name' => 'day-plan-create-many', 'arguments' => [
+            'tripId' => $tripId,
+            'dayPlans' => [
+                $day + ['name' => 'Fits'],
+                $day + ['name' => 'Notes overflow', 'notes' => str_repeat('🌏', 16384)],
+            ],
+        ]], $token)->assertOk()
+            ->assertJsonPath('result.isError', true)
+            ->assertJsonPath('result.content.0.text', 'dayPlans[1].notes must fit within 65,535 UTF-8 bytes.');
+        $this->assertDatabaseCount('macro_plans', 1);
 
         $lodging = $this->callTool('accommodation-create', ['tripId' => $tripId, 'name' => 'Kyoto Inn'], $token);
         $this->assertSame('Kyoto Inn', $this->callTool('accommodation-get', ['accommodationId' => $lodging['accommodationId']], $token)['accommodation']['name']);
