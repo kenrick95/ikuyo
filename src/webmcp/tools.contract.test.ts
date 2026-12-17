@@ -111,6 +111,40 @@ describe('WebMCP reliability contracts', () => {
     expect(dayPlans.items.properties).toHaveProperty('idempotencyKey');
   });
 
+  it.each([
+    ['trip-create', createTripTools(), ['title'], 255],
+    ['activity-update', createActivityTools(), ['icon'], 16],
+    [
+      'accommodation-create-many',
+      createAccommodationTools(),
+      ['accommodations', 'place', 'label'],
+      512,
+    ],
+    ['task-list-create-with-tasks', createTaskTools(), ['tasks', 'title'], 255],
+    ['expense-create', createExpenseTools(), ['ledger', 'shares', 'value'], 30],
+    ['day-plan-create-many', createMacroplanTools(), ['dayPlans', 'name'], 255],
+    ['comment-add', createCommentTools(), ['content'], 65_535],
+  ] as const)(
+    '%s advertises the same length limit in both catalogs',
+    (name, tools, fields, limit) => {
+      const maxLength = (schema: unknown) => {
+        let node = schema as {
+          properties?: Record<string, unknown>;
+          items?: { properties: Record<string, unknown> };
+          maxLength?: number;
+        };
+        for (const field of fields) {
+          node = (node.items ?? node).properties?.[field] as typeof node;
+        }
+        return node.maxLength;
+      };
+      expect(maxLength(named(name, tools).inputSchema)).toBe(limit);
+      expect(
+        maxLength(remoteTools.find((tool) => tool.name === name)?.inputSchema),
+      ).toBe(limit);
+    },
+  );
+
   it('allows unconverted foreign-currency expenses and fills same-currency conversions', () => {
     const tool = named('expense-create', createExpenseTools());
     expect(tool.inputSchema.properties).toHaveProperty(

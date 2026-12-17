@@ -5,12 +5,14 @@ import { DateTimePicker } from '../common/DatePicker2/DateTimePicker';
 import { DateTimePickerMode } from '../common/DatePicker2/DateTimePickerMode';
 import { TimeZoneSelect } from '../common/TimeZoneSelect/TimeZoneSelect';
 import { dangerToken } from '../common/ui';
+import { ApiError } from '../data/apiClient';
 import { useBoundStore } from '../data/store';
 import { dbAddMacroplan, dbUpdateMacroplan } from './db';
 import {
   MacroplanFormMode,
   type MacroplanFormModeType,
 } from './MacroplanFormMode';
+import { DAY_PLAN_NAME_MAX_LENGTH, DAY_PLAN_NAME_TOO_LONG } from './name';
 
 export function MacroplanForm({
   mode,
@@ -116,21 +118,20 @@ export function MacroplanForm({
         return;
       }
       const formData = new FormData(elForm);
-      const name = (formData.get('name') as string | null) ?? '';
+      const name = ((formData.get('name') as string | null) ?? '').trim();
       const notes = (formData.get('notes') as string | null) ?? '';
+      if (Array.from(name).length > DAY_PLAN_NAME_MAX_LENGTH) {
+        setErrorMessage(DAY_PLAN_NAME_TOO_LONG);
+        return;
+      }
       const dateStartForDb = dateStart;
       /** in db, the convention is to store 'date end' as the day _after_ the selected end date */
       const dateEndForDb = dateEnd?.add({ days: 1 });
-      console.log('MacroplanForm', {
-        mode,
-        macroplanId,
-        tripId,
-        name,
-        notes,
-        dateStartDateTime: dateStartForDb,
-        dateEndDateTime: dateEndForDb,
-      });
-      if (!name || !dateStart || !dateEnd || !dateStartForDb || !dateEndForDb) {
+      if (!name) {
+        setErrorMessage('Enter a day plan name.');
+        return;
+      }
+      if (!dateStart || !dateEnd || !dateStartForDb || !dateEndForDb) {
         return;
       }
       if (Temporal.PlainDate.compare(dateStartForDb, dateEnd) > 0) {
@@ -244,7 +245,13 @@ export function MacroplanForm({
     (event: SubmitEvent<HTMLFormElement>) => {
       event.preventDefault();
       const elForm = event.currentTarget;
-      void handleSubmit()(elForm);
+      void handleSubmit()(elForm).catch((error: unknown) => {
+        setErrorMessage(
+          error instanceof ApiError && error.status < 500
+            ? error.message
+            : 'Could not save the day plan. Try again.',
+        );
+      });
     },
     [handleSubmit],
   );
@@ -253,14 +260,10 @@ export function MacroplanForm({
     <form onInput={onFormInput} onSubmit={onFormSubmit}>
       <Flex direction="column" gap="2">
         <Text as="label" htmlFor={idName}>
-          Day plan <br />
-          <Text weight="light" size="1">
-            (required, e.g. Visit Zoo, Arrival Day, Travel to Next City)
-          </Text>
+          Day plan name
         </Text>
         <TextField.Root
           defaultValue={macroplanName}
-          placeholder="Enter the plan"
           name="name"
           type="text"
           id={idName}
@@ -339,7 +342,7 @@ export function MacroplanForm({
         />
       </Flex>
       <Flex mt="5" justify="end">
-        <Text color={dangerToken} size="2">
+        <Text color={dangerToken} size="2" role="alert">
           {errorMessage}&nbsp;
         </Text>
       </Flex>

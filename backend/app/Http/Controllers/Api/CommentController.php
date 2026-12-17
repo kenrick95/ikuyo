@@ -12,6 +12,7 @@ use App\Models\Expense;
 use App\Models\MacroPlan;
 use App\Models\Task;
 use App\Models\Trip;
+use App\Rules\FitsTextColumn;
 use App\Services\TripAccessService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -25,7 +26,7 @@ class CommentController extends Controller
         $user = $request->user();
         abort_unless($user, 401);
         $data = $request->validate([
-            'content' => ['required', 'string'],
+            'content' => ['required', 'string', new FitsTextColumn],
             'objectType' => ['required', 'integer', 'between:0,5'],
             'objectId' => ['required', 'string', 'max:40'],
             'groupId' => ['nullable', 'string', 'max:40'],
@@ -103,7 +104,7 @@ class CommentController extends Controller
         abort_unless($request->user() && $access->canEdit($record->commentGroup->trip, $request->user()), 403);
         $access->ensureContentWritable(Trip::query()->findOrFail($record->commentGroup()->value('trip_id')));
         abort_unless($record->user_id === $request->user()->id || $access->canManage($record->commentGroup->trip, $request->user()), 403);
-        $record->update($request->validate(['content' => ['required', 'string']]));
+        $record->update($request->validate(['content' => ['required', 'string', new FitsTextColumn]]));
 
         return response()->json($record->fresh('user'));
     }
@@ -140,7 +141,7 @@ class CommentController extends Controller
     {
         $record = $trip->commentGroups()->whereKey($group)->firstOrFail()->comments()->whereKey($comment)->firstOrFail();
         abort_unless($record->user_id === $request->user()->id || $this->isOwner($trip, $request), 403);
-        $record->update($request->validate(['content' => ['required', 'string']]));
+        $record->update($request->validate(['content' => ['required', 'string', new FitsTextColumn]]));
 
         return response()->json($record->fresh('user'));
     }

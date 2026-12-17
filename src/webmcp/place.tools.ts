@@ -19,9 +19,10 @@ export function createPlaceTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          query: str('Place name, venue, or address to search for.'),
+          query: str('Place name, venue, or address to search for.', 300),
           country: str(
             'Optional ISO 3166-1 alpha-2 country code used to narrow results.',
+            2,
           ),
           limit: int('Number of candidates, from 1 to 10. Default 5.'),
         },

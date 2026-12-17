@@ -53,7 +53,7 @@ class ToolActions
      * @param  array<string, mixed>  $schema
      * @return array<string, mixed>
      */
-    public function arguments(array $input, array $schema): array
+    public function arguments(array $input, array $schema, string $prefix = ''): array
     {
         $properties = $schema['properties'];
         foreach ($schema['required'] ?? [] as $field) {
@@ -62,6 +62,7 @@ class ToolActions
         foreach ($input as $field => $value) {
             abort_unless(isset($properties[$field]), 422, "Unknown input field: {$field}.");
             $property = $properties[$field];
+            $path = $prefix . $field;
             $types = (array) ($property['type'] ?? []);
             $matches = match (true) {
                 $value === null => in_array('null', $types, true),
@@ -76,16 +77,26 @@ class ToolActions
             if (isset($property['enum'])) {
                 abort_unless(in_array($value, $property['enum'], true), 422, "Invalid value for {$field}.");
             }
+            if (is_string($value)) {
+                if (isset($property['x-maxUtf8Bytes'])) {
+                    $limit = $property['x-maxUtf8Bytes'];
+                    abort_if(strlen($value) > $limit, 422, "{$path} must fit within " . number_format($limit) . ' UTF-8 bytes.');
+                }
+                if (isset($property['maxLength'])) {
+                    $limit = $property['maxLength'];
+                    abort_if(mb_strlen($value, 'UTF-8') > $limit, 422, "{$path} must be {$limit} characters or fewer.");
+                }
+            }
             if (is_array($value) && isset($property['items'])) {
                 abort_unless(array_is_list($value) && count($value) >= ($property['minItems'] ?? 0)
                     && count($value) <= ($property['maxItems'] ?? 100), 422, "Invalid number of items for {$field}.");
-                foreach ($value as $item) {
+                foreach ($value as $index => $item) {
                     abort_unless(is_array($item), 422, "Invalid item for {$field}.");
-                    $this->arguments($item, $property['items']);
+                    $this->arguments($item, $property['items'], "{$path}[{$index}].");
                 }
             }
             if (is_array($value) && isset($property['properties'])) {
-                $this->arguments($value, $property);
+                $this->arguments($value, $property, "{$path}.");
             }
         }
 

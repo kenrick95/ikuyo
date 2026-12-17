@@ -14,12 +14,14 @@ use App\Models\CommentGroupObject;
 use App\Models\Expense;
 use App\Models\MacroPlan;
 use App\Models\Trip;
+use App\Rules\FitsTextColumn;
 use App\Services\AccommodationRoomPlan;
 use App\Services\ExpenseLedgerService;
 use App\Services\TripAccessService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 
 class ContentController extends Controller
@@ -44,7 +46,7 @@ class ContentController extends Controller
         abort_unless($request->user() && $access->canEdit($trip, $request->user()), 403);
         $access->ensureContentWritable($trip);
         $this->validateActivityPlanning($request, $trip);
-        $activity->fill($this->mapFields($request->except(['id', 'trip_id', 'created_at_ms', 'updated_at_ms'])));
+        $activity->fill($this->contentFields($request, $activity));
         $activity->save();
 
         return response()->json($activity->fresh());
@@ -211,15 +213,15 @@ class ContentController extends Controller
     public function store(Request $request, Trip $trip, string $entity): JsonResponse
     {
         $model = $this->model($entity);
-        if ($entity === 'expenses') {
+        $record = new $model;
+        if ($record instanceof Expense) {
             return response()->json(app(ExpenseLedgerService::class)->write($request, $trip), 201);
         }
-        if ($entity === 'activities') {
+        if ($record instanceof Activity) {
             $this->validateActivityPlanning($request, $trip);
         }
         $request->validate(['id' => ['nullable', 'string', 'max:40']]);
-        $data = $this->contentFields($request);
-        $record = new $model($data);
+        $record->fill($this->contentFields($request, $record, creating: true));
         // Optional client-supplied id (matches the frontend's optimistic insert);
         // falls back to a server-generated id otherwise.
         $record->id = $request->input('id') ?: (string) Str::uuid();
@@ -298,7 +300,7 @@ class ContentController extends Controller
 
     private function saveUpdate(Request $request, Trip $trip, Activity|Accommodation|MacroPlan $record): JsonResponse
     {
-        $data = $this->contentFields($request);
+        $data = $this->contentFields($request, $record);
         if ($record instanceof Accommodation) {
             return DB::transaction(function () use ($request, $trip, $record, $data): JsonResponse {
                 // Validate against the latest dates and assignments before saving either.
@@ -318,9 +320,41 @@ class ContentController extends Controller
     }
 
     /** @return array<string, mixed> */
-    private function contentFields(Request $request): array
+    private function contentFields(Request $request, Activity|Accommodation|MacroPlan $record, bool $creating = false): array
     {
-        return $this->mapFields($request->except(['id', 'trip_id', 'created_at_ms', 'updated_at_ms', 'roomPlan', 'room_plan']));
+        $data = $this->mapFields($request->except(['id', 'trip_id', 'created_at_ms', 'updated_at_ms', 'roomPlan', 'room_plan']));
+        $timeZone = ['nullable', 'string', 'max:64'];
+        $text = ['nullable', 'string', new FitsTextColumn];
+        $rules = match (true) {
+            $record instanceof Activity => [
+                'title' => [$creating ? 'required' : 'sometimes', 'string', 'max:255'],
+                'description' => ['string', new FitsTextColumn],
+                'location' => ['string', new FitsTextColumn],
+                'location_destination' => $text,
+                'timezone_start' => $timeZone,
+                'timezone_end' => $timeZone,
+                'icon' => ['nullable', 'string', 'max:16'],
+            ],
+            $record instanceof Accommodation => [
+                'name' => [$creating ? 'required' : 'sometimes', 'string', 'max:255'],
+                'address' => ['nullable', 'string', 'max:512'],
+                'phone_number' => ['nullable', 'string', 'max:64'],
+                'tz_check_in' => $timeZone,
+                'tz_check_out' => $timeZone,
+                'notes' => $text,
+            ],
+            $record instanceof MacroPlan => [
+                'name' => [...($creating ? [] : ['sometimes']), 'required', 'string', 'max:255'],
+                'timezone_start' => $timeZone,
+                'timezone_end' => $timeZone,
+                'notes' => $text,
+            ],
+        };
+        Validator::validate($data, $rules, $record instanceof MacroPlan ? [
+            'name.max' => 'Day plan name must be 255 characters or fewer. Put itinerary details in Notes.',
+        ] : []);
+
+        return $data;
     }
 
     private function mapFields(array $data): array
@@ -351,15 +385,19 @@ class ContentController extends Controller
 
     private function validateActivityPlanning(Request $request, Trip $trip): void
     {
+        $planId = ['sometimes', 'nullable', 'string', 'max:40'];
+        $status = ['sometimes', 'nullable', 'in:planned,tentative,confirmed'];
         $request->validate([
-            'dayPlanId' => ['sometimes', 'nullable', 'string', 'max:40'],
-            'macroplanId' => ['sometimes', 'nullable', 'string', 'max:40'],
-            'planningStatus' => ['sometimes', 'nullable', 'in:planned,tentative,confirmed'],
+            'dayPlanId' => $planId,
+            'macroplanId' => $planId,
+            'macro_plan_id' => $planId,
+            'planningStatus' => $status,
+            'planning_status' => $status,
         ]);
         $dayPlanId = $request->input('dayPlanId');
         $macroplanId = $request->input('macroplanId');
         abort_unless($dayPlanId === null || $macroplanId === null || $dayPlanId === $macroplanId, 422, 'dayPlanId and macroplanId must match when both are supplied.');
-        $dayPlanId ??= $macroplanId;
+        $dayPlanId ??= $macroplanId ?? $request->input('macro_plan_id');
         abort_unless($dayPlanId === null || $trip->macroPlans()->whereKey($dayPlanId)->exists(), 422, 'dayPlanId must belong to the same trip.');
     }
 
@@ -371,6 +409,7 @@ class ContentController extends Controller
         return $trip;
     }
 
+    /** @return class-string<Activity|Accommodation|MacroPlan|Expense> */
     private function model(string $entity): string
     {
         abort_unless(isset(self::MODELS[$entity]), 404, 'Unknown content type.');

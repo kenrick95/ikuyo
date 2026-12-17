@@ -16,7 +16,7 @@ import {
 } from './destructive';
 import { idempotencyKeySchema, runIdempotent } from './idempotency';
 import type { WebMCPTool } from './modelContext';
-import { asStr, epochOrIso, int, str, toEpochMs } from './schema';
+import { asStr, epochOrIso, int, str, textColumn, toEpochMs } from './schema';
 
 const VALID_STATUS: number[] = [
   TaskStatus.Todo,
@@ -28,17 +28,17 @@ const VALID_STATUS: number[] = [
 
 function taskListProperties() {
   return {
-    tripId: str('Trip id. Defaults to the currently open trip.'),
+    tripId: str('Trip id. Defaults to the currently open trip.', 40),
     idempotencyKey: idempotencyKeySchema(),
-    title: str('Task list title.'),
+    title: str('Task list title.', 255),
   };
 }
 
 function taskProperties() {
   return {
     idempotencyKey: idempotencyKeySchema(),
-    title: str('Task title.'),
-    description: str('Optional description.'),
+    title: str('Task title.', 255),
+    description: textColumn('Optional description.'),
     status: int(
       'Task status: 0=todo, 1=in-progress, 2=done, 3=archived, 4=cancelled. Default 0.',
     ),
@@ -194,7 +194,7 @@ export function createTaskTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          tripId: str('Trip id applied to lists that omit tripId.'),
+          tripId: str('Trip id applied to lists that omit tripId.', 40),
           taskLists: {
             type: 'array',
             minItems: 1,
@@ -267,7 +267,7 @@ export function createTaskTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          taskListId: str('The task-list id to permanently delete.'),
+          taskListId: str('The task-list id to permanently delete.', 40),
           confirmDelete: deletionConfirmationSchema(),
         },
         required: ['taskListId', 'confirmDelete'],
@@ -289,8 +289,8 @@ export function createTaskTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          taskListId: str('The task list id.'),
-          title: str('New task list title.'),
+          taskListId: str('The task list id.', 40),
+          title: str('New task list title.', 255),
         },
         required: ['taskListId', 'title'],
       },
@@ -317,7 +317,7 @@ export function createTaskTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          taskListId: str('The task list id to add the task to.'),
+          taskListId: str('The task list id to add the task to.', 40),
           ...taskProperties(),
         },
         required: ['taskListId', 'title'],
@@ -335,7 +335,7 @@ export function createTaskTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          taskListId: str('The task list id to add all tasks to.'),
+          taskListId: str('The task list id to add all tasks to.', 40),
           tasks: {
             type: 'array',
             minItems: 1,
@@ -366,7 +366,7 @@ export function createTaskTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          taskId: str('The task id to permanently delete.'),
+          taskId: str('The task id to permanently delete.', 40),
           confirmDelete: deletionConfirmationSchema(),
         },
         required: ['taskId', 'confirmDelete'],
@@ -387,7 +387,7 @@ export function createTaskTools(): WebMCPTool[] {
       description: 'Returns a task from the locally loaded state by id.',
       inputSchema: {
         type: 'object',
-        properties: { taskId: str('The task id.') },
+        properties: { taskId: str('The task id.', 40) },
         required: ['taskId'],
       },
       annotations: { readOnlyHint: true },
@@ -406,9 +406,9 @@ export function createTaskTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          taskId: str('The task id.'),
-          title: str('New title.'),
-          description: str('New description.'),
+          taskId: str('The task id.', 40),
+          title: str('New title.', 255),
+          description: textColumn('New description.'),
           status: int(
             'New status: 0=todo, 1=in-progress, 2=done, 3=archived, 4=cancelled.',
           ),

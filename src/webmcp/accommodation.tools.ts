@@ -22,6 +22,7 @@ import {
   epochOrIso,
   num,
   str,
+  textColumn,
   toEpochMs,
 } from './schema';
 
@@ -34,15 +35,15 @@ export function createAccommodationTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          tripId: str('Trip id. Defaults to the currently open trip.'),
+          tripId: str('Trip id. Defaults to the currently open trip.', 40),
           idempotencyKey: idempotencyKeySchema(),
-          name: str('Accommodation name.'),
-          address: str('Optional street address.'),
-          place: placeCandidateSchema(),
+          name: str('Accommodation name.', 255),
+          address: str('Optional street address.', 512),
+          place: placeCandidateSchema(512),
           checkIn: epochOrIso('Check-in time (ISO-8601 or epoch ms).'),
           checkOut: epochOrIso('Check-out time (ISO-8601 or epoch ms).'),
-          phoneNumber: str('Optional phone number.'),
-          notes: str('Optional notes.'),
+          phoneNumber: str('Optional phone number.', 64),
+          notes: textColumn('Optional notes.'),
           locationLat: num(
             'WGS84 latitude (-90 to 90). Provide with locationLng to map this accommodation; address is not geocoded automatically.',
           ),
@@ -50,8 +51,8 @@ export function createAccommodationTools(): WebMCPTool[] {
             'WGS84 longitude (-180 to 180). Provide with locationLat to map this accommodation; address is not geocoded automatically.',
           ),
           locationZoom: num('Optional map zoom.'),
-          timeZoneCheckIn: str('Optional IANA time zone for check-in.'),
-          timeZoneCheckOut: str('Optional IANA time zone for check-out.'),
+          timeZoneCheckIn: str('Optional IANA time zone for check-in.', 64),
+          timeZoneCheckOut: str('Optional IANA time zone for check-out.', 64),
         },
         required: ['name'],
       },
@@ -146,7 +147,7 @@ export function createAccommodationTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          tripId: str('Trip id applied to lodgings that omit tripId.'),
+          tripId: str('Trip id applied to lodgings that omit tripId.', 40),
           accommodations: {
             type: 'array',
             minItems: 1,
@@ -156,18 +157,24 @@ export function createAccommodationTools(): WebMCPTool[] {
               type: 'object',
               properties: {
                 idempotencyKey: idempotencyKeySchema(),
-                name: str('Accommodation name.'),
-                address: str('Optional street address.'),
-                place: placeCandidateSchema(),
+                name: str('Accommodation name.', 255),
+                address: str('Optional street address.', 512),
+                place: placeCandidateSchema(512),
                 checkIn: epochOrIso('Check-in time (ISO-8601 or epoch ms).'),
                 checkOut: epochOrIso('Check-out time (ISO-8601 or epoch ms).'),
-                phoneNumber: str('Optional phone number.'),
-                notes: str('Optional notes.'),
+                phoneNumber: str('Optional phone number.', 64),
+                notes: textColumn('Optional notes.'),
                 locationLat: num('WGS84 latitude (-90 to 90).'),
                 locationLng: num('WGS84 longitude (-180 to 180).'),
                 locationZoom: num('Optional map zoom.'),
-                timeZoneCheckIn: str('Optional IANA time zone for check-in.'),
-                timeZoneCheckOut: str('Optional IANA time zone for check-out.'),
+                timeZoneCheckIn: str(
+                  'Optional IANA time zone for check-in.',
+                  64,
+                ),
+                timeZoneCheckOut: str(
+                  'Optional IANA time zone for check-out.',
+                  64,
+                ),
               },
               required: ['name'],
             },
@@ -227,7 +234,10 @@ export function createAccommodationTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          accommodationId: str('The accommodation id to permanently delete.'),
+          accommodationId: str(
+            'The accommodation id to permanently delete.',
+            40,
+          ),
           confirmDelete: deletionConfirmationSchema(),
         },
         required: ['accommodationId', 'confirmDelete'],
@@ -250,7 +260,7 @@ export function createAccommodationTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          accommodationId: str('The accommodation id.'),
+          accommodationId: str('The accommodation id.', 40),
         },
         required: ['accommodationId'],
       },
@@ -270,19 +280,19 @@ export function createAccommodationTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          accommodationId: str('The accommodation id.'),
-          name: str('New name.'),
-          address: str('New address.'),
-          place: placeCandidateSchema(),
+          accommodationId: str('The accommodation id.', 40),
+          name: str('New name.', 255),
+          address: str('New address.', 512),
+          place: placeCandidateSchema(512),
           checkIn: epochOrIso('New check-in time (ISO-8601 or epoch ms).'),
           checkOut: epochOrIso('New check-out time (ISO-8601 or epoch ms).'),
-          phoneNumber: str('New phone number.'),
-          notes: str('New notes.'),
+          phoneNumber: str('New phone number.', 64),
+          notes: textColumn('New notes.'),
           locationLat: num('New latitude.'),
           locationLng: num('New longitude.'),
           locationZoom: num('New map zoom.'),
-          timeZoneCheckIn: str('New IANA check-in time zone.'),
-          timeZoneCheckOut: str('New IANA check-out time zone.'),
+          timeZoneCheckIn: str('New IANA check-in time zone.', 64),
+          timeZoneCheckOut: str('New IANA check-out time zone.', 64),
         },
         required: ['accommodationId'],
       },

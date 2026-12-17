@@ -10,7 +10,7 @@ export function expenseLedgerSchema(): Record<string, unknown> {
     additionalProperties: false,
     properties: {
       paidBy: {
-        ...str('Participant ID, "me" (default), or "multiple".'),
+        ...str('Participant ID, "me" (default), or "multiple".', 40),
         default: 'me',
       },
       method: {
@@ -28,9 +28,10 @@ export function expenseLedgerSchema(): Record<string, unknown> {
           type: 'object',
           additionalProperties: false,
           properties: {
-            participantId: str('Trip participant ID or "me".'),
+            participantId: str('Trip participant ID or "me".', 40),
             value: str(
               'Decimal amount for exact, percentage for percent, or weight for shares. Omit for equal.',
+              30,
             ),
           },
           required: ['participantId'],
@@ -46,7 +47,7 @@ export function expenseLedgerSchema(): Record<string, unknown> {
           type: 'object',
           additionalProperties: false,
           properties: {
-            participantId: str('Trip participant ID or "me".'),
+            participantId: str('Trip participant ID or "me".', 40),
             amountMinor: {
               ...str('Integer minor units in this expense currency.'),
               pattern: '^[0-9]+$',

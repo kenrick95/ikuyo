@@ -15,7 +15,7 @@ import {
 } from './destructive';
 import { idempotencyKeySchema, runIdempotent } from './idempotency';
 import type { WebMCPTool } from './modelContext';
-import { asOptStr, asStr, str, strEnum } from './schema';
+import { asOptStr, asStr, str, strEnum, textColumn } from './schema';
 
 const OBJECT_TYPES = Object.values(COMMENT_GROUP_OBJECT_TYPE);
 
@@ -28,7 +28,7 @@ export function createCommentTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          tripId: str('Trip id. Defaults to the currently open trip.'),
+          tripId: str('Trip id. Defaults to the currently open trip.', 40),
         },
       },
       annotations: { readOnlyHint: true },
@@ -61,18 +61,20 @@ export function createCommentTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          tripId: str('Trip id. Defaults to the currently open trip.'),
+          tripId: str('Trip id. Defaults to the currently open trip.', 40),
           idempotencyKey: idempotencyKeySchema(),
-          content: str('Comment text.'),
+          content: textColumn('Comment text.'),
           objectType: strEnum(
             'The type of object being commented on.',
             OBJECT_TYPES,
           ),
           objectId: str(
             'The id of the object (trip/activity/etc.) to comment on.',
+            40,
           ),
           groupId: str(
             'Optional existing comment-group id from comment-list. Provide it to reply in that thread.',
+            40,
           ),
         },
         required: ['content', 'objectType', 'objectId'],
@@ -129,7 +131,7 @@ export function createCommentTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          tripId: str('Trip id applied to comments that omit tripId.'),
+          tripId: str('Trip id applied to comments that omit tripId.', 40),
           comments: {
             type: 'array',
             minItems: 1,
@@ -139,10 +141,10 @@ export function createCommentTools(): WebMCPTool[] {
               type: 'object',
               properties: {
                 idempotencyKey: idempotencyKeySchema(),
-                content: str('Comment text.'),
+                content: textColumn('Comment text.'),
                 objectType: strEnum('The target object type.', OBJECT_TYPES),
-                objectId: str('The target object id.'),
-                groupId: str('Optional existing comment-group id.'),
+                objectId: str('The target object id.', 40),
+                groupId: str('Optional existing comment-group id.', 40),
               },
               required: ['content', 'objectType', 'objectId'],
             },
@@ -202,7 +204,7 @@ export function createCommentTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          commentId: str('The comment id to permanently delete.'),
+          commentId: str('The comment id to permanently delete.', 40),
           confirmDelete: deletionConfirmationSchema(),
         },
         required: ['commentId', 'confirmDelete'],
@@ -224,8 +226,8 @@ export function createCommentTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          commentId: str('The comment id.'),
-          content: str('New comment text.'),
+          commentId: str('The comment id.', 40),
+          content: textColumn('New comment text.'),
         },
         required: ['commentId', 'content'],
       },
@@ -247,7 +249,7 @@ export function createCommentTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          commentGroupId: str('The comment group id (from comment-list).'),
+          commentGroupId: str('The comment group id (from comment-list).', 40),
           resolved: strEnum('true to mark resolved, false to reopen.', [
             'true',
             'false',

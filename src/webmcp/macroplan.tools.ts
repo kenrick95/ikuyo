@@ -5,6 +5,7 @@ import {
   dbDeleteMacroplan,
   dbUpdateMacroplan,
 } from '../Macroplan/db';
+import { DAY_PLAN_NAME_MAX_LENGTH } from '../Macroplan/name';
 import { requireAuthUser, requireLoadedTrip, resolveTripId } from './context';
 import {
   deletionConfirmationSchema,
@@ -12,7 +13,7 @@ import {
 } from './destructive';
 import { idempotencyKeySchema, runIdempotent } from './idempotency';
 import type { WebMCPTool } from './modelContext';
-import { asOptStr, asStr, str } from './schema';
+import { asOptStr, asStr, str, textColumn } from './schema';
 
 /** Midnight (00:00) of a YYYY-MM-DD date in a time zone, as epoch ms. */
 function dayStart(isoDate: string, timeZone: string, addDays = 0): number {
@@ -26,15 +27,21 @@ function dayStart(isoDate: string, timeZone: string, addDays = 0): number {
 
 function dayPlanProperties() {
   return {
-    tripId: str('Trip id. Defaults to the current WebMCP trip context.'),
+    tripId: str('Trip id. Defaults to the current WebMCP trip context.', 40),
     idempotencyKey: idempotencyKeySchema(),
-    name: str('Day plan name (for example, "Kyoto day trip").'),
-    notes: str('Optional overview, pacing, or transport notes for the day.'),
-    startDate: str('First day covered by this plan (YYYY-MM-DD).'),
+    name: str(
+      'Short day plan name. Put itinerary details in notes.',
+      DAY_PLAN_NAME_MAX_LENGTH,
+    ),
+    notes: textColumn(
+      'Optional overview, pacing, or transport notes for the day.',
+    ),
+    startDate: str('First day covered by this plan (YYYY-MM-DD).', 10),
     endDate: str(
       'Last day covered (YYYY-MM-DD); use the same date for one day.',
+      10,
     ),
-    timeZone: str('IANA time zone; defaults to the trip time zone.'),
+    timeZone: str('IANA time zone; defaults to the trip time zone.', 64),
   };
 }
 
@@ -103,7 +110,7 @@ export function createMacroplanTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          tripId: str('Trip id applied to items that omit tripId.'),
+          tripId: str('Trip id applied to items that omit tripId.', 40),
           dayPlans: {
             type: 'array',
             minItems: 1,
@@ -168,7 +175,7 @@ export function createMacroplanTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          dayPlanId: str('The day-plan id to permanently delete.'),
+          dayPlanId: str('The day-plan id to permanently delete.', 40),
           confirmDelete: deletionConfirmationSchema(),
         },
         required: ['dayPlanId', 'confirmDelete'],
@@ -191,7 +198,7 @@ export function createMacroplanTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          dayPlanId: str('The day plan id.'),
+          dayPlanId: str('The day plan id.', 40),
         },
         required: ['dayPlanId'],
       },
@@ -214,12 +221,15 @@ export function createMacroplanTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          dayPlanId: str('The day plan id.'),
-          name: str('New day plan name.'),
-          notes: str('New overview, pacing, or transport notes.'),
-          startDate: str('New first day (YYYY-MM-DD).'),
-          endDate: str('New last day (YYYY-MM-DD).'),
-          timeZone: str('New IANA time zone.'),
+          dayPlanId: str('The day plan id.', 40),
+          name: str(
+            'Short day plan name. Put itinerary details in notes.',
+            DAY_PLAN_NAME_MAX_LENGTH,
+          ),
+          notes: textColumn('New overview, pacing, or transport notes.'),
+          startDate: str('New first day (YYYY-MM-DD).', 10),
+          endDate: str('New last day (YYYY-MM-DD).', 10),
+          timeZone: str('New IANA time zone.', 64),
         },
         required: ['dayPlanId'],
       },

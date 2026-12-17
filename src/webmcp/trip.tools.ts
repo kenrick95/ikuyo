@@ -128,7 +128,7 @@ export function createTripTools(): WebMCPTool[] {
         'Loads a known trip id into the non-visual WebMCP context and returns its snapshot. Use this after trip-list; it does not navigate or replace the visible route. Trip-scoped tools become discoverable immediately after loading completes.',
       inputSchema: {
         type: 'object',
-        properties: { tripId: str('The trip id to load.') },
+        properties: { tripId: str('The trip id to load.', 40) },
         required: ['tripId'],
       },
       annotations: { readOnlyHint: true },
@@ -146,7 +146,7 @@ export function createTripTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          tripId: str('The trip id. Defaults to the currently open trip.'),
+          tripId: str('The trip id. Defaults to the currently open trip.', 40),
         },
       },
       annotations: { readOnlyHint: true },
@@ -164,21 +164,24 @@ export function createTripTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          title: str('Trip title.'),
+          title: str('Trip title.', 255),
           idempotencyKey: idempotencyKeySchema(),
-          startDate: str('First day of the trip (YYYY-MM-DD).'),
-          endDate: str('Last full day of the trip (YYYY-MM-DD).'),
-          timeZone: str('IANA trip time zone, e.g. Asia/Tokyo.'),
-          region: str('ISO 3166-1 alpha-2 destination region, e.g. JP.'),
-          currency: str('ISO 4217 destination currency, e.g. JPY.'),
+          startDate: str('First day of the trip (YYYY-MM-DD).', 10),
+          endDate: str('Last full day of the trip (YYYY-MM-DD).', 10),
+          timeZone: str('IANA trip time zone, e.g. Asia/Tokyo.', 64),
+          region: str('ISO 3166-1 alpha-2 destination region, e.g. JP.', 8),
+          currency: str('ISO 4217 destination currency, e.g. JPY.', 8),
           originRegion: str(
             'Optional ISO 3166-1 alpha-2 home region. Defaults to region.',
+            8,
           ),
           originCurrency: str(
             'Optional ISO 4217 home currency. Defaults to currency.',
+            8,
           ),
           originTimeZone: str(
             'Optional IANA home time zone. Defaults to timeZone.',
+            64,
           ),
         },
         required: [
@@ -238,13 +241,13 @@ export function createTripTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          tripId: str('Trip id. Defaults to the currently open trip.'),
-          title: str('New title.'),
-          startDate: str('New first day (YYYY-MM-DD).'),
-          endDate: str('New last full day (YYYY-MM-DD).'),
-          timeZone: str('New IANA time zone.'),
-          region: str('New ISO 3166-1 alpha-2 region.'),
-          currency: str('New ISO 4217 currency.'),
+          tripId: str('Trip id. Defaults to the currently open trip.', 40),
+          title: str('New title.', 255),
+          startDate: str('New first day (YYYY-MM-DD).', 10),
+          endDate: str('New last full day (YYYY-MM-DD).', 10),
+          timeZone: str('New IANA time zone.', 64),
+          region: str('New ISO 3166-1 alpha-2 region.', 8),
+          currency: str('New ISO 4217 currency.', 8),
         },
       },
       async execute(input) {
@@ -302,7 +305,7 @@ export function createTripTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          tripId: str('Trip id. Defaults to the currently open trip.'),
+          tripId: str('Trip id. Defaults to the currently open trip.', 40),
           sharingLevel: int(
             'Sharing level: 0=private, 2=public (unlisted), 3=public (listed in directory).',
           ),
@@ -329,7 +332,7 @@ export function createTripTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          tripId: str('Trip id. Defaults to the currently open trip.'),
+          tripId: str('Trip id. Defaults to the currently open trip.', 40),
           archived: bool('True to archive, false to unarchive.'),
         },
         required: ['archived'],
@@ -353,7 +356,7 @@ export function createTripTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          tripId: str('Trip id. Defaults to the currently open trip.'),
+          tripId: str('Trip id. Defaults to the currently open trip.', 40),
           publicShowExpenses: strEnum(
             'Visibility of expenses to public visitors.',
             ['true', 'false'],
@@ -405,8 +408,8 @@ export function createTripTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          tripId: str('Trip id. Defaults to the currently open trip.'),
-          email: str('Email or exact @username of the account to invite.'),
+          tripId: str('Trip id. Defaults to the currently open trip.', 40),
+          email: str('Email or exact @username of the account to invite.', 255),
           role: strEnum('Member role (editor or viewer).', memberRoleValues),
           addToParticipants: bool(
             'Also mark the person as joining. Defaults to false.',
@@ -440,8 +443,8 @@ export function createTripTools(): WebMCPTool[] {
       inputSchema: {
         type: 'object',
         properties: {
-          tripId: str('Trip id. Defaults to the currently open trip.'),
-          email: str('Email of the member.'),
+          tripId: str('Trip id. Defaults to the currently open trip.', 40),
+          email: str('Email of the member.', 255),
           role: strEnum(
             'New member role (editor or viewer).',
             memberRoleValues,

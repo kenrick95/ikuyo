@@ -7,8 +7,22 @@
 
 export type SchemaProperties = Record<string, unknown>;
 
-export function str(description: string): Record<string, unknown> {
-  return { type: 'string', description };
+export function str(
+  description: string,
+  maxLength?: number,
+): Record<string, unknown> {
+  return {
+    type: 'string',
+    description,
+    ...(maxLength === undefined ? {} : { maxLength }),
+  };
+}
+
+export function textColumn(description: string): Record<string, unknown> {
+  return {
+    ...str(`${description} Up to 65,535 UTF-8 bytes.`, 65_535),
+    'x-maxUtf8Bytes': 65_535,
+  };
 }
 
 export function num(description: string): Record<string, unknown> {

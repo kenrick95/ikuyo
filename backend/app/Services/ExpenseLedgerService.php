@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Expense;
 use App\Models\Trip;
 use App\Models\User;
+use App\Rules\FitsTextColumn;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -19,7 +20,7 @@ class ExpenseLedgerService
             $validated = $request->validate([
                 'id' => ['sometimes', 'string', 'max:40'],
                 'title' => [$expense ? 'sometimes' : 'required', 'string', 'max:255'],
-                'description' => ['sometimes', 'nullable', 'string'],
+                'description' => ['sometimes', 'nullable', 'string', new FitsTextColumn],
                 'amount' => [$expense ? 'sometimes' : 'required', 'numeric'],
                 'currency' => [$expense ? 'sometimes' : 'required', 'string', 'max:8'],
                 'timestampIncurred' => [$expense ? 'sometimes' : 'required_without:idempotencyKey', 'integer'],
