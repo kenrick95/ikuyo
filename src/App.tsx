@@ -26,6 +26,7 @@ import {
   RouteLogin,
   RouteMcpConsent,
   RoutePrivacy,
+  RouteRoot,
   RouteTerms,
   RouteTrip,
   RouteTripNew,
@@ -134,6 +135,7 @@ function App() {
                 />
                 <Route path={RoutePrivacy.routePath} component={PagePrivacy} />
                 <Route path={RouteTerms.routePath} component={PageTerms} />
+                <Route path={RouteRoot.routePath} component={PageLanding} />
                 <Route path={RouteLanding.routePath} component={PageLanding} />
                 <Route>
                   <Redirect to={RouteLanding.routePath} />

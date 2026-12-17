@@ -1,5 +1,6 @@
 import { createRouteParam, identity, replaceId } from './definition';
 
+export const RouteRoot = createRouteParam('/', identity);
 export const RouteLogin = createRouteParam('/login', identity);
 export const RouteMcpConsent = createRouteParam('/oauth/consent', identity);
 export const RouteAdmin = createRouteParam('/admin', identity);
@@ -20,6 +21,7 @@ export const RouteLanding = createRouteParam('/landing', identity);
 export const landingAiAgentSectionId = 'use-in-ai-agent';
 
 export const UnauthenticatedRoutes = [
+  RouteRoot,
   RouteLogin,
   RouteMcpConsent,
   RoutePrivacy,
