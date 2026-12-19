@@ -41,6 +41,12 @@ final readonly class FrontController
     public function handle(): void
     {
         $path = Path::requestPath();
+        if (strcasecmp(rtrim($path, '/'), '/landing') === 0) {
+            $query = $_SERVER['QUERY_STRING'] ?? '';
+            header('Location: /' . ($query === '' ? '' : '?' . $query), true, 301);
+            return;
+        }
+
         if (rtrim(rawurldecode($path), '/') === '/oauth/consent') {
             header('Content-Security-Policy: frame-ancestors \'none\'');
             header('X-Frame-Options: DENY');

@@ -19,20 +19,32 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test.each(['/', '/landing'])(
-  'shows the landing page to signed-out visitors at %s',
-  async (path) => {
-    window.history.replaceState(null, '', path);
-    render(<App />);
+test('shows the landing page to signed-out visitors at /', async () => {
+  window.history.replaceState(null, '', '/');
+  render(<App />);
 
-    const getStarted = await screen.findByRole('link', { name: 'Get Started' });
-    expect(window.location.pathname).toBe(path);
+  const getStarted = await screen.findByRole('link', { name: 'Get Started' });
+  expect(window.location.pathname).toBe('/');
 
-    fireEvent.click(getStarted);
-    expect(await screen.findByLabelText('Email')).toBeInTheDocument();
-    expect(window.location.pathname).toBe('/login');
-  },
-);
+  fireEvent.click(getStarted);
+  expect(await screen.findByLabelText('Email')).toBeInTheDocument();
+  expect(window.location.pathname).toBe('/login');
+});
+
+test.each([
+  ['/landing', '/'],
+  ['/landing/?ref=bookmark#section', '/?ref=bookmark#section'],
+])('redirects the old landing URL %s to %s', async (oldUrl, target) => {
+  window.history.replaceState(null, '', oldUrl);
+  const historyLength = window.history.length;
+  render(<App />);
+
+  expect(
+    await screen.findByRole('link', { name: 'Get Started' }),
+  ).toBeInTheDocument();
+  expect(window.location.href).toBe(new URL(target, window.origin).href);
+  expect(window.history.length).toBe(historyLength);
+});
 
 test('redirects signed-out visitors to login from the trips page', async () => {
   window.history.replaceState(null, '', '/trip');

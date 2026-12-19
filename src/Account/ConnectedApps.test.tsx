@@ -35,7 +35,7 @@ it('shows identity-only connections and removes a revoked app', async () => {
   render(<ConnectedApps />);
   expect(
     screen.getByRole('link', { name: 'Use Ikuyo in an AI agent' }),
-  ).toHaveAttribute('href', '/landing#use-in-ai-agent');
+  ).toHaveAttribute('href', '/#use-in-ai-agent');
 
   await user.click(
     await screen.findByRole('button', { name: 'Revoke access for ChatGPT' }),

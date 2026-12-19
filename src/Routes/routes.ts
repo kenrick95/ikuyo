@@ -1,6 +1,6 @@
 import { createRouteParam, identity, replaceId } from './definition';
 
-export const RouteRoot = createRouteParam('/', identity);
+export const RouteLanding = createRouteParam('/', identity);
 export const RouteLogin = createRouteParam('/login', identity);
 export const RouteMcpConsent = createRouteParam('/oauth/consent', identity);
 export const RouteAdmin = createRouteParam('/admin', identity);
@@ -17,11 +17,10 @@ export const RouteAccountUpgrade = createRouteParam(
 );
 export const RoutePrivacy = createRouteParam('/privacy', identity);
 export const RouteTerms = createRouteParam('/terms', identity);
-export const RouteLanding = createRouteParam('/landing', identity);
+export const RouteLegacyLanding = createRouteParam('/landing', identity);
 export const landingAiAgentSectionId = 'use-in-ai-agent';
 
 export const UnauthenticatedRoutes = [
-  RouteRoot,
   RouteLogin,
   RouteMcpConsent,
   RoutePrivacy,

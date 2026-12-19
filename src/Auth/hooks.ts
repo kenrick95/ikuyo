@@ -1,7 +1,11 @@
 import { useEffect } from 'react';
-import { useLocation } from 'wouter';
+import { useLocation, useRoute } from 'wouter';
 import { useBoundStore, useDeepBoundStore } from '../data/store';
-import { RouteLogin, UnauthenticatedRoutes } from '../Routes/routes';
+import {
+  RouteLegacyLanding,
+  RouteLogin,
+  UnauthenticatedRoutes,
+} from '../Routes/routes';
 
 export function useCurrentUser() {
   const currentUser = useDeepBoundStore((state) => state.currentUser);
@@ -26,9 +30,10 @@ export function useSubscribeUser() {
 export function useRedirectUnauthenticatedRoutes() {
   const { authUser, authUserLoading } = useAuthUser();
   const [location, setLocation] = useLocation();
+  const [isLegacyLanding] = useRoute(RouteLegacyLanding.routePath);
 
   useEffect(() => {
-    if (!authUserLoading && !authUser) {
+    if (!authUserLoading && !authUser && !isLegacyLanding) {
       if (
         UnauthenticatedRoutes.some((route) => {
           return `~${location}` === route.asRootRoute();
@@ -44,5 +49,5 @@ export function useRedirectUnauthenticatedRoutes() {
         setLocation(RouteLogin.asRootRoute());
       }
     }
-  }, [authUserLoading, location, authUser, setLocation]);
+  }, [authUserLoading, location, authUser, isLegacyLanding, setLocation]);
 }

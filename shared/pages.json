@@ -4,11 +4,6 @@
     "description": "Plan your next trip!",
     "noindex": false
   },
-  "/landing": {
-    "title": "",
-    "description": "Plan your next trip!",
-    "noindex": false
-  },
   "/login": {
     "title": "Login",
     "description": "Log in to Ikuyo to plan and share your trips.",

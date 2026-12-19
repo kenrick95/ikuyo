@@ -12,7 +12,7 @@ import { DialogRoot } from './Dialog/DialogRoot';
 import { maintenanceMode, readOnlyMode } from './data/backendConfig';
 import { useBoundStore } from './data/store';
 import { RouteTransition } from './Routes/RouteTransition';
-import { TransitionRouter } from './Routes/TransitionRouter';
+import { TransitionRouter, useRouteSnapshot } from './Routes/TransitionRouter';
 import { isWebMCPAvailable } from './webmcp/modelContext';
 import './Routes/transitions.css';
 import { PageMaintenance } from './Maintenance/PageMaintenance';
@@ -23,10 +23,10 @@ import {
   RouteAdmin,
   RouteInbox,
   RouteLanding,
+  RouteLegacyLanding,
   RouteLogin,
   RouteMcpConsent,
   RoutePrivacy,
-  RouteRoot,
   RouteTerms,
   RouteTrip,
   RouteTripNew,
@@ -61,6 +61,11 @@ const PageDemo = React.lazy(() => import('./PageDemo'));
 function AuthRedirect() {
   useRedirectUnauthenticatedRoutes();
   return null;
+}
+
+function LegacyLandingRedirect() {
+  const { search, hash } = useRouteSnapshot();
+  return <Redirect to={`${RouteLanding.routePath}${search}${hash}`} replace />;
 }
 
 function App() {
@@ -135,8 +140,11 @@ function App() {
                 />
                 <Route path={RoutePrivacy.routePath} component={PagePrivacy} />
                 <Route path={RouteTerms.routePath} component={PageTerms} />
-                <Route path={RouteRoot.routePath} component={PageLanding} />
                 <Route path={RouteLanding.routePath} component={PageLanding} />
+                <Route
+                  path={RouteLegacyLanding.routePath}
+                  component={LegacyLandingRedirect}
+                />
                 <Route>
                   <Redirect to={RouteLanding.routePath} />
                 </Route>

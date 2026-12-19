@@ -53,7 +53,6 @@ final readonly class StaticPages
     {
         return [
             '/' => ['title' => '', 'description' => 'Plan your next trip!', 'noindex' => false],
-            '/landing' => ['title' => '', 'description' => 'Plan your next trip!', 'noindex' => false],
             '/login' => ['title' => 'Login', 'description' => 'Log in to Ikuyo to plan and share your trips.', 'noindex' => true],
             '/trip' => ['title' => 'Trips', 'description' => 'Your trips on Ikuyo.', 'noindex' => true],
             '/trip/public' => ['title' => 'Public Trips', 'description' => 'Discover public trips shared on Ikuyo.', 'noindex' => false],
