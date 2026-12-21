@@ -5,9 +5,7 @@
 // Idea: Use Int.DateTimeFormat
 // TODO: I don't like this... we should do something like toFormat([TOKEN.YEAR_FULL, ' ', TOKEN.MONTH_SHORT, ' ', TOKEN.DAY_OF_MONTH_2_DIGIT], temporal) instead of parsing a string format. This would be more type-safe and avoid parsing errors. But for now, this is good enough.
 type SupportedTemporal =
-  | Temporal.PlainDate
-  | Temporal.PlainDateTime
-  | Temporal.ZonedDateTime;
+  Temporal.PlainDate | Temporal.PlainDateTime | Temporal.ZonedDateTime;
 
 const TOKENS = [
   'yyyy',
