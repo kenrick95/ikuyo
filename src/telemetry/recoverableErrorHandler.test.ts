@@ -4,6 +4,8 @@ import { createRecoverableErrorHandler } from './recoverableErrorHandler';
 
 const hiddenDocumentMessage =
   'Transition was aborted because of invalid state. Document hidden';
+const resizedViewportMessage =
+  'Transition was aborted because of invalid state. Viewport size changed';
 // React's view-transition errors have a null stack, despite the public type.
 const viewTransitionErrorInfo = {
   componentStack: null,
@@ -28,13 +30,26 @@ describe('createRecoverableErrorHandler', () => {
     },
   );
 
+  test('ignores the viewport resize cancellation', () => {
+    const reportError = vi.fn();
+    const handleError = createRecoverableErrorHandler(reportError);
+
+    handleError(
+      new DOMException(resizedViewportMessage, 'InvalidStateError'),
+      viewTransitionErrorInfo,
+    );
+
+    expect(reportError).not.toHaveBeenCalled();
+  });
+
   test.each([
     new DOMException('Duplicate view-transition-name', 'InvalidStateError'),
     new DOMException(
-      'Transition was aborted because of invalid state. Viewport size changed',
+      'Transition was aborted because of invalid state. Snapshot capture failed',
       'InvalidStateError',
     ),
     new DOMException(hiddenDocumentMessage, 'AbortError'),
+    new DOMException(resizedViewportMessage, 'AbortError'),
     new Error(hiddenDocumentMessage),
     new Error('Hydration failed'),
     hiddenDocumentMessage,
@@ -62,14 +77,17 @@ describe('createRecoverableErrorHandler', () => {
     expect(reportError).toHaveBeenCalledExactlyOnceWith(error, errorInfo);
   });
 
-  test('reports matching errors associated with a component', () => {
-    const reportError = vi.fn();
-    const handleError = createRecoverableErrorHandler(reportError);
-    const error = new DOMException(hiddenDocumentMessage, 'InvalidStateError');
-    const errorInfo = { componentStack: '\n    at Login' };
+  test.each([hiddenDocumentMessage, resizedViewportMessage])(
+    'reports matching errors associated with a component: %s',
+    (message) => {
+      const reportError = vi.fn();
+      const handleError = createRecoverableErrorHandler(reportError);
+      const error = new DOMException(message, 'InvalidStateError');
+      const errorInfo = { componentStack: '\n    at Login' };
 
-    handleError(error, errorInfo);
+      handleError(error, errorInfo);
 
-    expect(reportError).toHaveBeenCalledExactlyOnceWith(error, errorInfo);
-  });
+      expect(reportError).toHaveBeenCalledExactlyOnceWith(error, errorInfo);
+    },
+  );
 });
