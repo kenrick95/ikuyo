@@ -14,6 +14,7 @@ import { UserAvatarMenu } from '../Auth/UserAvatarMenu';
 import { DocTitle } from '../Nav/DocTitle';
 import { Navbar } from '../Nav/Navbar';
 
+const PageAdminFiles = lazy(() => import('./PageAdminFiles'));
 const PageAdminActivity = lazy(() => import('./PageAdminActivity'));
 const PageAdminTrip = lazy(() => import('./PageAdminTrip'));
 const PageAdminUser = lazy(() => import('./PageAdminUser'));
@@ -24,6 +25,7 @@ export default function PageAdmin() {
   const [location] = useLocation();
   const search = useSearch();
   const activity = location === '/activity' || location.endsWith('/activity');
+  const files = location.endsWith('/files');
   return (
     <>
       <DocTitle title="Admin" />
@@ -42,12 +44,23 @@ export default function PageAdmin() {
           <Flex direction="column" gap="4">
             <nav aria-label="Admin navigation">
               <Flex gap="2">
-                <Button asChild variant={activity ? 'outline' : 'solid'}>
+                <Button
+                  asChild
+                  variant={activity || files ? 'outline' : 'solid'}
+                >
                   <Link
                     to="~/admin/users"
-                    aria-current={!activity ? 'page' : undefined}
+                    aria-current={!activity && !files ? 'page' : undefined}
                   >
                     Users
+                  </Link>
+                </Button>
+                <Button asChild variant={files ? 'solid' : 'outline'}>
+                  <Link
+                    to="~/admin/files"
+                    aria-current={files ? 'page' : undefined}
+                  >
+                    Files
                   </Link>
                 </Button>
                 <Button asChild variant={activity ? 'solid' : 'outline'}>
@@ -63,7 +76,7 @@ export default function PageAdmin() {
             <Callout.Root color="amber" size="1">
               <Callout.Text>
                 Access to other users' trips is audited. Deleted accounts and
-                content remain recoverable.
+                content remain recoverable. File deletion is permanent.
               </Callout.Text>
             </Callout.Root>
             <Suspense
@@ -90,6 +103,9 @@ export default function PageAdmin() {
                 </Route>
                 <Route path="/trips/:id">
                   {({ id }) => <PageAdminTrip id={id} />}
+                </Route>
+                <Route path="/files">
+                  <PageAdminFiles />
                 </Route>
                 <Route path="/activity">
                   <PageAdminActivity />

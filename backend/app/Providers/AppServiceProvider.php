@@ -54,6 +54,14 @@ class AppServiceProvider extends ServiceProvider
         Passport::tokensExpireIn(new \DateInterval('PT1H'));
         Passport::refreshTokensExpireIn(new \DateInterval('P30D'));
         Passport::authorizationView(Consent::begin(...));
+        RateLimiter::for('attachment-upload', fn (Request $request): array => [
+            Limit::perMinute(10)->by('ip:' . $request->ip()),
+            Limit::perDay(20)->by('user:' . $request->user()->id),
+        ]);
+        RateLimiter::for('attachment-download', fn (Request $request): array => [
+            Limit::perMinute(20)->by('ip:' . $request->ip()),
+            Limit::perDay(100)->by('user:' . $request->user()->id),
+        ]);
         RateLimiter::for('mcp-registration', fn (Request $request): array => [
             Limit::perMinute(10)->by('ip:' . $request->ip()),
             Limit::perDay(200)->by('registration'),

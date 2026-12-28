@@ -15,6 +15,7 @@ use Symfony\Component\HttpFoundation\Response;
 class AuditAdminAccess
 {
     private const DIRECT_TABLES = [
+        'attachment' => 'attachments',
         'activity' => 'activities',
         'taskList' => 'task_lists',
         'group' => 'comment_groups',
@@ -47,7 +48,7 @@ class AuditAdminAccess
         $targetId = $tripId;
         $table = $tripId ? 'trips' : null;
 
-        foreach (['entityId', 'comment', 'task', 'activity', 'taskList', 'group', 'member'] as $parameter) {
+        foreach (['entityId', 'comment', 'task', 'activity', 'taskList', 'group', 'member', 'attachment'] as $parameter) {
             $id = $this->id($route->parameter($parameter));
             if (! $id) {
                 continue;
@@ -69,12 +70,18 @@ class AuditAdminAccess
             $table = $targetId ? 'users' : null;
         }
 
-        if (! $tripId && ! $request->is('api/admin/users*')) {
+        $fileAdmin = $request->is('api/admin/attachments*');
+        if ($fileAdmin) {
+            $targetType = 'attachment';
+            $targetId ??= $this->id($request->query('id'));
+            $table = null;
+        }
+        if (! $tripId && ! $fileAdmin && ! $request->is('api/admin/users*')) {
             return $next($request);
         }
 
         // A trip owner is using ordinary trip access, even if their account is admin.
-        if ($tripId && DB::table('trip_user')->where('trip_id', $tripId)
+        if (! $fileAdmin && $tripId && DB::table('trip_user')->where('trip_id', $tripId)
             ->where('user_id', $actor->id)->where('role', 0)->exists()) {
             return $next($request);
         }
@@ -202,6 +209,9 @@ class AuditAdminAccess
     private function action(Request $request): string
     {
         $uri = $request->route()?->uri() ?? '';
+        if (str_ends_with($uri, '/download')) {
+            return 'download';
+        }
         if ($request->isMethod('GET')) {
             return 'view';
         }

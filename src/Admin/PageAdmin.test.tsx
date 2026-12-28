@@ -9,7 +9,7 @@ import {
 } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { Route } from 'wouter';
-import { get, postMutation } from '../data/apiClient';
+import { deleteMutation, get, postMutation } from '../data/apiClient';
 import PageAdmin from './PageAdmin';
 
 vi.mock('../Auth/hooks', () => ({
@@ -235,3 +235,38 @@ test.each(['user', 'admin'])(
   },
   15000,
 );
+
+test('finds an emailed file ID and confirms a permanent takedown', async () => {
+  window.history.replaceState(null, '', '/admin/files');
+  const file = {
+    id: 'reported',
+    name: 'Booking.pdf',
+    size: 12345,
+    createdAt: 1000,
+    tripId: 'trip',
+    uploader: 'Traveler',
+  };
+  const confirm = vi
+    .spyOn(window, 'confirm')
+    .mockReturnValueOnce(false)
+    .mockReturnValueOnce(true);
+  vi.mocked(get)
+    .mockResolvedValueOnce(page)
+    .mockResolvedValueOnce({ ...page, data: [file] })
+    .mockResolvedValueOnce(page);
+  await mount();
+  fireEvent.change(await screen.findByLabelText('Attachment ID'), {
+    target: { value: file.id },
+  });
+  fireEvent.click(screen.getByText('Find file'));
+  const button = await screen.findByText('Delete file');
+  expect(get).toHaveBeenCalledWith('/api/admin/attachments?id=reported');
+  fireEvent.click(button);
+  expect(deleteMutation).not.toHaveBeenCalled();
+  fireEvent.click(button);
+  await screen.findByText('No files found.');
+  expect(deleteMutation).toHaveBeenCalledWith(
+    '/api/admin/attachments/reported',
+  );
+  confirm.mockRestore();
+});

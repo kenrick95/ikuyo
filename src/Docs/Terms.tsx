@@ -7,7 +7,7 @@ export default function Terms() {
     <>
       <DocTitle title={pageTitle(RouteTerms.routePath)} />
       <h1>Terms of Service</h1>
-      <p>Last updated: 27 May 2025</p>
+      <p>Last updated: 28 December 2026</p>
 
       <h2>Agreement to Terms</h2>
       <p>
@@ -148,7 +148,13 @@ export default function Terms() {
         ("Content"). You are responsible for the Content that you post to the
         Service, including its legality, reliability, and appropriateness.
       </p>
-      <p>By posting Content to the Service, you grant us the right to:</p>
+      <p>
+        For trip attachments, you grant us permission only to store, back up,
+        deliver and review files as needed to provide the service, handle abuse
+        and comply with legal obligations. We may remove files that violate
+        these Terms. We do not use attachments for publicity or promotion.
+      </p>
+      <p>For other Content, you grant us the following rights.</p>
       <ul>
         <li>
           use, modify, publicly perform, publicly display, reproduce, and

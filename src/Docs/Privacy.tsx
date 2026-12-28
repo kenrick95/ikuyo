@@ -7,7 +7,7 @@ export default function Privacy() {
     <>
       <DocTitle title={pageTitle(RoutePrivacy.routePath)} />
       <h1>Privacy Policy</h1>
-      <p>Last updated: 3 December 2026</p>
+      <p>Last updated: 28 December 2026</p>
       <p>
         This Privacy Policy describes Our policies and procedures on the
         collection, use and disclosure of Your information when You use the
@@ -18,6 +18,36 @@ export default function Privacy() {
         We use Your Personal data to provide and improve the Service. By using
         the Service, You agree to the collection and use of information in
         accordance with this Privacy Policy.
+      </p>
+
+      <h2>Trip attachments</h2>
+      <p>
+        We store the file, its name and size, who uploaded it, when it was
+        uploaded and the trip item it belongs to. Current and future trip owners
+        and editors with verified email addresses can download it. Public trip
+        links and viewer access do not include attachments. Administrators can
+        review files and remove abuse. We log administrative access and
+        takedowns.
+      </p>
+      <p>
+        Share only documents you have permission to share. Remove sensitive
+        details first, including location data in photos. People who download a
+        file can keep a copy. Removing a member stops their access but leaves
+        their uploads on the trip.
+      </p>
+      <p>
+        The uploader, while still an eligible member, or the trip owner can
+        delete a file. This blocks new downloads immediately and permanently
+        removes the file from active storage. Our daily cleanup also removes
+        files whose uploader account, trip or parent item remains deleted.
+        Backup copies may remain until backups expire.
+      </p>
+      <p>
+        To report abuse or request removal, use <strong>Report by email</strong>{' '}
+        in the file menu or contact{' '}
+        <a href="mailto:contact@kenrick95.org">contact@kenrick95.org</a>.
+        Include the attachment ID if available. Please leave out the file
+        itself.
       </p>
 
       <h2>Ikuyo in connected AI apps</h2>

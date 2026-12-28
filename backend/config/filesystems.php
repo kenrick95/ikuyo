@@ -30,6 +30,13 @@ return [
 
     'disks' => [
 
+        'attachments' => [
+            'driver' => 'local',
+            'root' => env('ATTACHMENTS_PATH', storage_path('app/attachments')),
+            'throw' => true,
+            'limit_mib' => (int) env('ATTACHMENTS_LIMIT_MIB', 256),
+        ],
+
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),

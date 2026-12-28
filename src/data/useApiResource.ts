@@ -1,0 +1,47 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { get } from './apiClient';
+
+// Key the caller by URL so a new resource starts without the previous data.
+export function useApiResource<T>(path: string) {
+  const [data, setData] = useState<T>();
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string>();
+  const generation = useRef(0);
+  const mounted = useRef(false);
+  const reload = useCallback(() => {
+    if (!mounted.current) return;
+    const request = ++generation.current;
+    setLoading(true);
+    setError(undefined);
+    void get<T>(path)
+      .then((result) => {
+        if (generation.current === request) setData(result);
+      })
+      .catch((reason: unknown) => {
+        if (generation.current === request) {
+          setData(undefined);
+          setError(String(reason));
+        }
+      })
+      .finally(() => {
+        if (generation.current === request) setLoading(false);
+      });
+  }, [path]);
+  useEffect(() => {
+    mounted.current = true;
+    reload();
+    return () => {
+      mounted.current = false;
+      generation.current++;
+    };
+  }, [reload]);
+  return {
+    data,
+    setData,
+    loading,
+    error,
+    setError,
+    generation,
+    reload,
+  };
+}
