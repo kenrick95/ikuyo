@@ -1,6 +1,6 @@
 import { DotsHorizontalIcon, DownloadIcon } from '@radix-ui/react-icons';
 import { Button, DropdownMenu, Flex, IconButton, Text } from '@radix-ui/themes';
-import { useState } from 'react';
+import { memo, useCallback, useState } from 'react';
 import { deleteMutation, downloadFile } from '../data/apiClient';
 import { canWrite } from '../data/backendConfig';
 
@@ -8,10 +8,10 @@ export type Attachment = {
   id: string;
   name: string;
   size: number;
-  canDelete: boolean;
+  canDelete?: boolean;
 };
 
-export function AttachmentRow({
+export const AttachmentRow = memo(function AttachmentRow({
   file,
   base,
   onDeleted,
@@ -25,32 +25,39 @@ export function AttachmentRow({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const path = `${base}/${file.id}`;
-  async function act(remove: boolean) {
-    if (
-      remove &&
-      !window.confirm(`Permanently delete “${file.name}” for everyone?`)
-    )
-      return;
-    setBusy(true);
-    setError('');
-    try {
-      if (remove) {
-        await deleteMutation(path);
-        onDeleted();
-      } else {
-        const blob = await downloadFile(`${path}/download`);
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(blob);
-        link.download = file.name;
-        link.click();
-        window.setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  const act = useCallback(
+    async (remove: boolean) => {
+      if (
+        remove &&
+        !window.confirm(`Permanently delete “${file.name}” for everyone?`)
+      )
+        return;
+      setBusy(true);
+      setError('');
+      try {
+        if (remove) {
+          await deleteMutation(path);
+          onDeleted();
+        } else {
+          const blob = await downloadFile(`${path}/download`);
+          const link = document.createElement('a');
+          link.href = URL.createObjectURL(blob);
+          link.download = file.name;
+          link.click();
+          window.setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+        }
+      } catch (reason) {
+        setError(
+          reason instanceof Error ? reason.message : 'File unavailable.',
+        );
+      } finally {
+        setBusy(false);
       }
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'File unavailable.');
-    } finally {
-      setBusy(false);
-    }
-  }
+    },
+    [file.name, path, onDeleted],
+  );
+  const download = useCallback(() => void act(false), [act]);
+  const remove = useCallback(() => void act(true), [act]);
 
   return (
     <div>
@@ -60,7 +67,7 @@ export function AttachmentRow({
           variant="ghost"
           size="2"
           disabled={busy}
-          onClick={() => void act(false)}
+          onClick={download}
           aria-label={`Download ${file.name}`}
           style={{ minWidth: 0, height: 'auto', textAlign: 'left' }}
         >
@@ -81,7 +88,7 @@ export function AttachmentRow({
               variant="soft"
               color="red"
               disabled={busy || !canWrite}
-              onClick={() => void act(true)}
+              onClick={remove}
             >
               Delete file
             </Button>
@@ -107,10 +114,7 @@ export function AttachmentRow({
                   </a>
                 </DropdownMenu.Item>
                 {file.canDelete && canWrite && (
-                  <DropdownMenu.Item
-                    color="red"
-                    onSelect={() => void act(true)}
-                  >
+                  <DropdownMenu.Item color="red" onSelect={remove}>
                     Delete file
                   </DropdownMenu.Item>
                 )}
@@ -126,4 +130,4 @@ export function AttachmentRow({
       )}
     </div>
   );
-}
+});

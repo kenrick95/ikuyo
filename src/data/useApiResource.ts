@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { get } from './apiClient';
 
 // Key the caller by URL so a new resource starts without the previous data.
@@ -35,13 +35,16 @@ export function useApiResource<T>(path: string) {
       generation.current++;
     };
   }, [reload]);
-  return {
-    data,
-    setData,
-    loading,
-    error,
-    setError,
-    generation,
-    reload,
-  };
+  return useMemo(
+    () => ({
+      data,
+      setData,
+      loading,
+      error,
+      setError,
+      generation,
+      reload,
+    }),
+    [data, loading, error, reload],
+  );
 }

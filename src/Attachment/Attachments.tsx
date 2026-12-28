@@ -1,6 +1,13 @@
 import { FileIcon, PlusIcon } from '@radix-ui/react-icons';
 import { Button, Flex, Heading, Text } from '@radix-ui/themes';
-import { useRef, useState } from 'react';
+import {
+  type ChangeEvent,
+  memo,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { uploadFile } from '../data/apiClient';
 import { canWrite } from '../data/backendConfig';
 import { useApiResource } from '../data/useApiResource';
@@ -23,6 +30,7 @@ export function Attachments({
   authorId?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const toggleFiles = useCallback(() => setOpen((previous) => !previous), []);
   if (
     !user?.emailAddressVerified ||
     !trip?.isCurrentUserTripMember ||
@@ -44,7 +52,7 @@ export function Attachments({
           size="1"
           variant="ghost"
           aria-expanded={open}
-          onClick={() => setOpen(!open)}
+          onClick={toggleFiles}
         >
           <FileIcon />
           Files
@@ -66,7 +74,7 @@ export function Attachments({
   );
 }
 
-function FileList({
+const FileList = memo(function FileList({
   base,
   path,
   writable,
@@ -84,32 +92,44 @@ function FileList({
   } = useApiResource<Attachment[]>(path);
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
-  async function upload(file: File) {
-    if (file.size > 5 * 1024 * 1024) {
-      setError('Choose a file up to 5 MiB.');
-      return;
-    }
-    setBusy(true);
-    setError(undefined);
-    try {
-      await uploadFile(path, file);
-      reload();
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Upload failed.');
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <Flex direction="column" gap="2" width="100%">
-      {files?.map((file) => (
+  const chooseFile = useCallback(() => input.current?.click(), []);
+  const upload = useCallback(
+    async (event: ChangeEvent<HTMLInputElement>) => {
+      const file = event.currentTarget.files?.[0];
+      event.currentTarget.value = '';
+      if (!file) return;
+      if (file.size > 5 * 1024 * 1024) {
+        setError('Choose a file up to 5 MiB.');
+        return;
+      }
+      setBusy(true);
+      setError(undefined);
+      try {
+        await uploadFile(path, file);
+        reload();
+      } catch (reason) {
+        setError(reason instanceof Error ? reason.message : 'Upload failed.');
+      } finally {
+        setBusy(false);
+      }
+    },
+    [path, reload, setError],
+  );
+  const rows = useMemo(
+    () =>
+      files?.map((file) => (
         <AttachmentRow
           key={file.id}
           file={file}
           base={base}
           onDeleted={reload}
         />
-      ))}
+      )),
+    [files, base, reload],
+  );
+  return (
+    <Flex direction="column" gap="2" width="100%">
+      {rows}
       {error && (
         <Text size="2" color="red" role="alert">
           {error}
@@ -132,18 +152,14 @@ function FileList({
             hidden
             ref={input}
             accept=".pdf,.jpg,.jpeg,.png"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              e.target.value = '';
-              if (file) void upload(file);
-            }}
+            onChange={upload}
           />
           <Button
             type="button"
             variant="soft"
             size="1"
             disabled={busy || loading}
-            onClick={() => input.current?.click()}
+            onClick={chooseFile}
           >
             <PlusIcon />
             {busy ? 'Uploading…' : 'Attach file'}
@@ -165,4 +181,4 @@ function FileList({
       )}
     </Flex>
   );
-}
+});

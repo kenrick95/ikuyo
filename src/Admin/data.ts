@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { ApiError, type CursorPage, get } from '../data/apiClient';
 import { useApiResource as useAdminResource } from '../data/useApiResource';
 
@@ -37,35 +37,40 @@ export type AdminAuditEvent = {
 export function useAdminPage<T>(path: string) {
   const resource = useAdminResource<CursorPage<T>>(path);
   const [loadingMore, setLoadingMore] = useState(false);
-  async function loadMore() {
-    if (!resource.data?.nextCursor || resource.loading || loadingMore) return;
-    const request = resource.generation.current;
+  const { data, loading, generation, setData, setError } = resource;
+  const cursor = data?.nextCursor;
+  const loadMore = useCallback(async () => {
+    if (!cursor || loading || loadingMore) return;
+    const request = generation.current;
     setLoadingMore(true);
-    resource.setError(undefined);
+    setError(undefined);
     try {
       const separator = path.includes('?') ? '&' : '?';
       const page = await get<CursorPage<T>>(
-        `${path}${separator}cursor=${encodeURIComponent(resource.data.nextCursor)}`,
+        `${path}${separator}cursor=${encodeURIComponent(cursor)}`,
       );
-      if (request === resource.generation.current) {
-        resource.setData((previous) => ({
+      if (request === generation.current) {
+        setData((previous) => ({
           ...page,
           data: [...(previous?.data ?? []), ...page.data],
         }));
       }
     } catch (reason) {
-      if (request === resource.generation.current) {
+      if (request === generation.current) {
         if (
           reason instanceof ApiError &&
           [401, 403, 404].includes(reason.status)
         ) {
-          resource.setData(undefined);
+          setData(undefined);
         }
-        resource.setError(String(reason));
+        setError(String(reason));
       }
     } finally {
       setLoadingMore(false);
     }
-  }
-  return { ...resource, loadingMore, loadMore };
+  }, [cursor, loading, loadingMore, generation, path, setData, setError]);
+  return useMemo(
+    () => ({ ...resource, loadingMore, loadMore }),
+    [resource, loadingMore, loadMore],
+  );
 }

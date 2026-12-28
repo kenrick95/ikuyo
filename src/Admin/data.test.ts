@@ -66,3 +66,23 @@ test('keeps loaded records when a later page has a transient failure', async () 
   expect(result.current.data).toEqual(page);
   expect(result.current.loadingMore).toBe(false);
 });
+
+test('keeps file actions stable across rerenders and loads the latest cursor', async () => {
+  const path = '/api/admin/attachments';
+  vi.mocked(get)
+    .mockResolvedValueOnce({ data: [1], nextCursor: 'second', hasMore: true })
+    .mockResolvedValueOnce({ data: [2], nextCursor: 'third', hasMore: true })
+    .mockResolvedValueOnce({ data: [3], nextCursor: null, hasMore: false });
+  const { result, rerender } = renderHook(() => useAdminPage<number>(path));
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  const { reload, loadMore } = result.current;
+  rerender();
+  expect(result.current.reload).toBe(reload);
+  expect(result.current.loadMore).toBe(loadMore);
+  expect(get).toHaveBeenCalledTimes(1);
+  await act(() => result.current.loadMore());
+  await act(() => result.current.loadMore());
+  expect(get).toHaveBeenNthCalledWith(2, path + '?cursor=second');
+  expect(get).toHaveBeenNthCalledWith(3, path + '?cursor=third');
+  expect(result.current.data?.data).toEqual([1, 2, 3]);
+});
