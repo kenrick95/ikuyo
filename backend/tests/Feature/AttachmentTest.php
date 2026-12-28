@@ -56,31 +56,42 @@ class AttachmentTest extends TestCase
         ])->assertCreated()->json('id');
     }
 
-    public function test_all_five_parents_are_private_and_download_only(): void
+    public function test_comment_attachments_are_unavailable_even_to_the_author(): void
+    {
+        $group = $this->trip->commentGroups()->create(['id' => 'g', 'status' => 0]);
+        $group->object()->create(['id' => 'g', 'object_type' => 1, 'object_id' => 'a']);
+        $group->comments()->create(['id' => 'c', 'user_id' => $this->owner->id, 'content' => 'Confirmation']);
+        $this->actingAs($this->owner);
+        $this->postJson($this->base . '/comments/c', ['file' => UploadedFile::fake()->createWithContent('file.pdf', self::PDF)])->assertNotFound();
+        $this->getJson($this->base . '/comments/c')->assertNotFound();
+        $this->getJson($this->base . '/comments?ids[]=c')->assertNotFound();
+
+        $id = $this->upload();
+        DB::table('attachments')->where('id', $id)->update(['entity' => 'comments', 'parent_id' => 'c']);
+        $this->postJson($this->base . '/' . $id . '/download')->assertNotFound();
+        app(AttachmentStorage::class)->prune();
+        $this->assertDatabaseCount('attachments', 0);
+        $this->assertTrue($group->comments()->whereKey('c')->exists());
+    }
+
+    public function test_all_four_parents_are_private_and_download_only(): void
     {
         $this->trip->accommodations()->create(['id' => 'h', 'name' => 'Hotel', 'check_in_ms' => 1, 'check_out_ms' => 2]);
         $this->trip->macroPlans()->create(['id' => 'm', 'name' => 'Plan', 'timestamp_start_ms' => 1, 'timestamp_end_ms' => 2]);
         $list = $this->trip->taskLists()->create(['id' => 'l', 'title' => 'List', 'index' => 0, 'status' => 0]);
         $list->tasks()->create(['id' => 't', 'title' => 'Book', 'index' => 0, 'status' => 0, 'description' => '']);
-        $group = $this->trip->commentGroups()->create(['id' => 'g', 'status' => 0]);
-        $group->object()->create(['id' => 'g', 'object_type' => 1, 'object_id' => 'a']);
-        $group->comments()->create(['id' => 'c', 'user_id' => $this->owner->id, 'content' => 'Confirmation']);
         $editor = $this->member(1);
-        foreach (['activities/a', 'accommodations/h', 'macroplans/m', 'tasks/t', 'comments/c'] as $parent) {
+        foreach (['activities/a', 'accommodations/h', 'macroplans/m', 'tasks/t'] as $parent) {
             $id = $this->upload($parent);
             $this->actingAs($editor)->getJson($this->base . '/' . $parent)->assertOk()->assertJsonPath('0.id', $id)->assertJsonPath('0.canDelete', false);
             $this->postJson($this->base . '/' . $id . '/download')->assertOk()->assertDownload('Ticket.pdf')
                 ->assertHeader('Cache-Control', 'no-store, private')->assertHeader('X-Content-Type-Options', 'nosniff')
                 ->assertStreamedContent(self::PDF);
         }
-        $this->postJson($this->base . '/comments/c', ['file' => UploadedFile::fake()->createWithContent('file.pdf', self::PDF)])->assertNotFound();
         $this->deleteJson($this->base . '/' . $id)->assertForbidden();
-        $batch = $this->base . '/comments?ids[]=c&ids[]=a';
-        $this->getJson($batch)->assertOk()->assertJsonCount(1)->assertJsonPath('0.parentId', 'c')->assertJsonPath('0.id', $id);
         $this->getJson('/api/trips/' . $this->trip->id)->assertOk()->assertDontSee('Ticket.pdf');
         $this->trip->activities()->first()->delete();
-        $this->getJson($batch)->assertOk()->assertExactJson([]);
-        $this->getJson($this->base . '/comments/c')->assertNotFound();
+        $this->getJson($this->base . '/activities/a')->assertNotFound();
         $list->delete();
         $this->getJson($this->base . '/tasks/t')->assertNotFound();
         app(AttachmentStorage::class)->prune();
@@ -99,7 +110,6 @@ class AttachmentTest extends TestCase
         $editor->update(['email_verified' => false]);
         foreach ([$this->member(null), $this->member(2), $editor] as $user) {
             $this->actingAs($user)->getJson($path)->assertNotFound();
-            $this->getJson($this->base . '/comments?ids[]=c')->assertNotFound();
             $this->postJson($download)->assertNotFound();
             $this->postJson($path)->assertNotFound();
         }

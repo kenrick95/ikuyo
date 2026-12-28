@@ -1,8 +1,4 @@
-import {
-  DotsHorizontalIcon,
-  DownloadIcon,
-  FileTextIcon,
-} from '@radix-ui/react-icons';
+import { DotsHorizontalIcon, DownloadIcon } from '@radix-ui/react-icons';
 import { DropdownMenu, Flex, IconButton, Text } from '@radix-ui/themes';
 import { memo, useCallback, useEffect, useState } from 'react';
 import { Link } from 'wouter';
@@ -23,14 +19,12 @@ export const AttachmentRow = memo(function AttachmentRow({
   onDeleted,
   adminTrip,
   uploader,
-  compact = false,
 }: {
   file: Attachment;
   base: string;
   onDeleted: () => void;
   adminTrip?: string;
   uploader?: string;
-  compact?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -85,7 +79,6 @@ export const AttachmentRow = memo(function AttachmentRow({
     return () => window.clearTimeout(timer);
   }, [copied]);
   const date = new Date(Number(file.createdAt));
-  const format = file.name.split('.').pop()?.toUpperCase();
 
   return (
     <div>
@@ -97,33 +90,26 @@ export const AttachmentRow = memo(function AttachmentRow({
           onClick={download}
           aria-label={`Download ${file.name}`}
         >
-          {compact ? (
-            <FileTextIcon />
-          ) : (
-            <span className={styles.format}>{format}</span>
-          )}
           <span>
             <Text as="span" size="2" weight="medium" className={styles.name}>
               {file.name}
             </Text>
-            {!compact && (
-              <Text
-                as="span"
-                style={{ display: 'block' }}
-                size="1"
-                color="gray"
-                title={date.toLocaleString()}
-              >
-                {uploader ? `${uploader} · ` : 'Added '}
-                {date.toLocaleDateString(undefined, {
-                  day: 'numeric',
-                  month: 'short',
-                  year: 'numeric',
-                })}
-              </Text>
-            )}
+            <Text
+              as="span"
+              style={{ display: 'block' }}
+              size="1"
+              color="gray"
+              title={date.toLocaleString()}
+            >
+              {uploader ? `${uploader} · ` : 'Added '}
+              {date.toLocaleDateString(undefined, {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+              })}
+            </Text>
           </span>
-          {!compact && <DownloadIcon />}
+          <DownloadIcon />
         </button>
         <DropdownMenu.Root>
           <DropdownMenu.Trigger>

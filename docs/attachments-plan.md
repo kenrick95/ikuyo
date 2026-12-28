@@ -1,8 +1,7 @@
 # Private trip attachments
 
 Open a saved activity, accommodation, day plan or task and choose **Attach file**
-or **Add** next to existing attachments. Comment attachments appear beneath the
-text. Only the author can use the paperclip to add files to a saved comment.
+or **Add** next to existing attachments.
 
 ## Access and reports
 
@@ -57,7 +56,7 @@ single-copy deployment excludes `backend/storage`.
 | Limit | Value |
 | --- | --- |
 | File | One PDF, JPEG or PNG up to 5 MiB per request |
-| Item or comment | 3 files |
+| Item | 3 files |
 | Trip | 25 MiB |
 | Uploader across trips | 100 MiB |
 | Upload requests | 10 per minute per IP and 20 per day per account |

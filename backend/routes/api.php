@@ -76,8 +76,7 @@ Route::middleware(['web', 'trip.lifecycle', 'admin.audit'])->group(function (): 
         Route::post('/trips/{trip}/content/{entity}/{entityId}/restore', [AdminController::class, 'restoreContent']);
     });
     Route::middleware('auth')->prefix('trips/{trip}/attachments')->group(function (): void {
-        $kinds = ['activities', 'accommodations', 'macroplans', 'tasks', 'comments'];
-        Route::get('/comments', [AttachmentController::class, 'index'])->defaults('kind', 'comments');
+        $kinds = ['activities', 'accommodations', 'macroplans', 'tasks'];
         Route::get('/{kind}/{parent}', [AttachmentController::class, 'index'])->whereIn('kind', $kinds);
         Route::post('/{kind}/{parent}', [AttachmentController::class, 'store'])->whereIn('kind', $kinds)->middleware('throttle:attachment-upload');
         Route::post('/{attachment}/download', [AttachmentController::class, 'download'])->whereUuid('attachment')->middleware('throttle:attachment-download');

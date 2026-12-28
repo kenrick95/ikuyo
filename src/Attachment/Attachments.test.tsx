@@ -66,7 +66,8 @@ test('keeps upload details contextual and shows a compact file menu', async () =
   expect(screen.getByText('Delete file')).toBeVisible();
   expect(screen.queryByText('Report by email')).toBeNull();
   expect(screen.queryByText(/KiB|MiB/)).toBeNull();
-  expect(screen.getByText('Attachments')).toBeVisible();
+  expect(screen.getByText('Attachments').querySelector('svg')).toBeNull();
+  expect(screen.queryByText('PDF')).toBeNull();
 });
 
 test('hides files from viewers, unverified members and public visitors', () => {
@@ -96,49 +97,6 @@ test('hides files from viewers, unverified members and public visitors', () => {
   );
   expect(screen.queryByText('Attachments')).toBeNull();
   expect(fetch).not.toHaveBeenCalled();
-});
-
-test('shows files under their saved comments with one request and no subheading', async () => {
-  const fetch = vi
-    .fn()
-    .mockResolvedValueOnce(Response.json([{ ...record, parentId: 'c' }]));
-  vi.stubGlobal('fetch', fetch);
-  render(
-    <Theme>
-      <section aria-label="First comment">
-        <Attachments
-          trip={trip}
-          user={user}
-          kind="comments"
-          id="c"
-          authorId="other"
-        />
-      </section>
-      <section aria-label="Second comment">
-        <Attachments
-          trip={trip}
-          user={user}
-          kind="comments"
-          id="d"
-          authorId="me"
-        />
-      </section>
-    </Theme>,
-  );
-  const download = await screen.findByRole('button', {
-    name: 'Download Ticket.pdf',
-  });
-  expect(screen.getByLabelText('First comment')).toContainElement(download);
-  expect(screen.getByLabelText('Second comment')).toContainElement(
-    screen.getByLabelText('Attach file to comment'),
-  );
-  expect(screen.queryByText('Files')).toBeNull();
-  expect(screen.queryByText('Attachments')).toBeNull();
-  expect(screen.queryByText('No attachments')).toBeNull();
-  expect(fetch).toHaveBeenCalledTimes(1);
-  const url = new URL(fetch.mock.calls[0][0], location.origin);
-  expect(url.pathname).toBe('/api/trips/trip/attachments/comments');
-  expect(url.searchParams.getAll('ids[]')).toEqual(['c', 'd']);
 });
 
 test('renders no empty attachment section for archived items', async () => {

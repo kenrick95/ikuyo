@@ -2,10 +2,7 @@
 
 namespace App\Services;
 
-use App\Enums\CommentObjectType;
 use App\Models\Attachment;
-use App\Models\Comment;
-use App\Models\CommentGroupObject;
 use App\Models\Task;
 use App\Models\Trip;
 use App\Models\User;
@@ -17,25 +14,12 @@ use Throwable;
 
 class AttachmentStorage
 {
-    public function parentExists(Trip $trip, string $entity, string $id, ?User $author = null): bool
+    public function parentExists(Trip $trip, string $entity, string $id): bool
     {
-        if ($entity === 'comments') {
-            $comment = Comment::whereKey($id)->whereHas('commentGroup', fn ($q) => $q->where('trip_id', $trip->id))->first();
-            if (! $comment || ($author && $comment->user_id !== $author->id)) {
-                return false;
-            }
-            $target = CommentGroupObject::where('comment_group_id', $comment->comment_group_id)->first();
-            $type = $target ? CommentObjectType::tryFrom((int) $target->object_type) : null;
-
-            return $target && $type && $this->parentExists($trip, $type->entityName(), $target->object_id);
-        }
-
         return match ($entity) {
-            'trips' => $trip->id === $id,
             'activities' => $trip->activities()->whereKey($id)->exists(),
             'accommodations' => $trip->accommodations()->whereKey($id)->exists(),
             'macroplans' => $trip->macroPlans()->whereKey($id)->exists(),
-            'expenses' => $trip->expenses()->whereKey($id)->exists(),
             'tasks' => Task::whereKey($id)->whereHas('taskList', fn ($q) => $q->where('trip_id', $trip->id))->exists(),
             default => false,
         };

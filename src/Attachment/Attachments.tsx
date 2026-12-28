@@ -21,20 +21,17 @@ import type { TripSliceTrip } from '../Trip/store/types';
 import type { DbUser } from '../User/db';
 import { TripUserRole } from '../User/TripUserRole';
 import { type Attachment, AttachmentRow } from './AttachmentRow';
-import { loadCommentFiles } from './commentFiles';
 
 export function Attachments({
   user,
   trip,
   kind,
   id,
-  authorId,
 }: {
   user?: DbUser;
   trip?: TripSliceTrip;
-  kind: 'activities' | 'accommodations' | 'macroplans' | 'tasks' | 'comments';
+  kind: 'activities' | 'accommodations' | 'macroplans' | 'tasks';
   id?: string;
-  authorId?: string;
 }) {
   if (
     !user?.emailAddressVerified ||
@@ -45,9 +42,7 @@ export function Attachments({
     return null;
   const base = `/api/trips/${encodeURIComponent(trip.id)}/attachments`;
   const path = `${base}/${kind}/${encodeURIComponent(id)}`;
-  const comment = kind === 'comments';
-  const writable =
-    canWrite && trip.archivedAt == null && (!comment || authorId === user.id);
+  const writable = canWrite && trip.archivedAt == null;
 
   return (
     <FileList
@@ -55,7 +50,6 @@ export function Attachments({
       base={base}
       path={path}
       writable={writable}
-      comment={comment}
     />
   );
 }
@@ -82,12 +76,10 @@ const FileList = memo(function FileList({
   base,
   path,
   writable,
-  comment,
 }: {
   base: string;
   path: string;
   writable: boolean;
-  comment: boolean;
 }) {
   const {
     data: files,
@@ -95,10 +87,7 @@ const FileList = memo(function FileList({
     setError,
     reload,
     loading,
-  } = useApiResource<Attachment[]>(
-    path,
-    comment ? loadCommentFiles : undefined,
-  );
+  } = useApiResource<Attachment[]>(path);
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const chooseFile = useCallback(() => input.current?.click(), []);
@@ -132,29 +121,22 @@ const FileList = memo(function FileList({
           file={file}
           base={base}
           onDeleted={reload}
-          compact={comment}
         />
       )),
-    [files, base, reload, comment],
+    [files, base, reload],
   );
 
   const hasFiles = Boolean(files?.length);
   const canAdd = writable && files && files.length < 3;
   if (!hasFiles && !canAdd && !error) return null;
-  const heading = hasFiles && !comment;
 
   return (
     <Flex direction="column" gap="2" width="100%">
-      {(heading || canAdd) && (
+      {(hasFiles || canAdd) && (
         <Flex align="center" justify="between">
-          {heading && (
+          {hasFiles && (
             <Heading as="h2" size="4">
-              <Flex align="center" gap="2" asChild>
-                <span>
-                  <Paperclip />
-                  Attachments
-                </span>
-              </Flex>
+              Attachments
             </Heading>
           )}
           {canAdd && (
@@ -172,24 +154,18 @@ const FileList = memo(function FileList({
                     type="button"
                     color="gray"
                     size="1"
-                    variant={heading ? 'outline' : 'ghost'}
+                    variant={hasFiles ? 'outline' : 'ghost'}
                     disabled={busy || loading}
-                    aria-label={
-                      comment
-                        ? 'Attach file to comment'
-                        : heading
-                          ? 'Add attachment'
-                          : undefined
-                    }
+                    aria-label={hasFiles ? 'Add attachment' : undefined}
                   >
-                    {busy ? <Spinner /> : !heading && <Paperclip />}
-                    {heading ? 'Add' : !comment && 'Attach file'}
+                    {busy ? <Spinner /> : !hasFiles && <Paperclip />}
+                    {hasFiles ? 'Add' : 'Attach file'}
                   </Button>
                 </Popover.Trigger>
                 <Popover.Content
                   size="2"
                   maxWidth="270px"
-                  align={heading ? 'end' : 'start'}
+                  align={hasFiles ? 'end' : 'start'}
                 >
                   <Flex direction="column" gap="3" align="start">
                     <Text size="2">PDF, JPEG or PNG · Up to 5 MiB</Text>

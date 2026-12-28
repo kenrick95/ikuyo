@@ -27,23 +27,8 @@
   cursor: progress;
 }
 
-.format {
-  display: grid;
-  place-items: center;
-  flex: 0 0 48px;
-  height: 38px;
-  font-size: var(--font-size-1);
-  font-weight: var(--font-weight-bold);
-  border-radius: var(--radius-2);
-  background: var(--gray-a3);
-  color: var(--gray-11);
-}
-
 .download > svg {
   flex-shrink: 0;
   color: var(--gray-11);
-}
-
-.download > svg:last-child {
   margin-left: auto;
 }

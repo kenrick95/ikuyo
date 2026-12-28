@@ -28,26 +28,16 @@ class AttachmentController extends Controller
         return $role;
     }
 
-    public function index(Request $request, Trip $trip, string $kind, ?string $parent = null): JsonResponse
+    public function index(Request $request, Trip $trip, string $kind, string $parent): JsonResponse
     {
         $user = $request->user();
         $owner = $this->role($trip, $user) === 0;
-        if ($parent !== null) {
-            abort_unless($this->storage->parentExists($trip, $kind, $parent), 404);
-            $ids = [$parent];
-        } else {
-            $ids = $request->validate(['ids' => ['required', 'array', 'max:40'], 'ids.*' => ['required', 'string', 'max:40']])['ids'];
-        }
-        $files = Attachment::where('trip_id', $trip->id)->where('entity', $kind)->whereIn('parent_id', $ids)
+        abort_unless($this->storage->parentExists($trip, $kind, $parent), 404);
+        $files = Attachment::where('trip_id', $trip->id)->where('entity', $kind)->where('parent_id', $parent)
             ->where('removed', false)->has('uploader')->orderBy('created_at_ms')->get();
-        if ($parent === null) {
-            // Check only comments with files, once even when they have multiple attachments.
-            $active = $files->pluck('parent_id')->unique()->filter(fn ($id) => $this->storage->parentExists($trip, $kind, $id));
-            $files = $files->whereIn('parent_id', $active, true)->values();
-        }
 
         return response()->json($files->map(fn (Attachment $file) => [
-            'id' => $file->id, 'name' => $file->name, 'parentId' => $file->parent_id, 'createdAt' => $file->created_at_ms,
+            'id' => $file->id, 'name' => $file->name, 'createdAt' => $file->created_at_ms,
             'canDelete' => $owner || $file->user_id === $user->id,
         ]), 200, self::HEADERS);
     }
@@ -57,7 +47,7 @@ class AttachmentController extends Controller
         $user = $request->user();
         $this->role($trip, $user);
         $this->access->ensureContentWritable($trip);
-        abort_unless($this->storage->parentExists($trip, $kind, $parent, $user), 404);
+        abort_unless($this->storage->parentExists($trip, $kind, $parent), 404);
         $request->validate(['file' => ['required', 'file', 'max:5120']]);
         /** @var UploadedFile $file */
         $file = $request->file('file');

@@ -7,9 +7,9 @@ import {
   Text,
   Tooltip,
 } from '@radix-ui/themes';
+
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'wouter';
-import { Attachments } from '../Attachment/Attachments';
 import { toFormat } from '../common/dateTime/temporalFormatter';
 import { useParseTextIntoNodes } from '../common/text/parseTextIntoNodes';
 import { UserHandle } from '../common/UserHandle/UserHandle';
@@ -151,7 +151,7 @@ function CommentInner({
   return (
     <Flex gap="3" align="start" ref={containerRef} id={commentId}>
       <UserHandle handle={user.handle} size="2" mode="avatar-only" />
-      <Flex direction="column" gap="1" flexGrow="1" minWidth="0">
+      <Flex direction="column" gap="1" flexGrow="1">
         <Box className={s.commentHeader}>
           <Text size="2" weight="bold">
             {user?.handle}
@@ -217,13 +217,6 @@ function CommentInner({
                 {nodes}
               </Text>
             </Card>
-            <Attachments
-              user={currentUser}
-              trip={trip}
-              kind="comments"
-              id={comment.id}
-              authorId={user.id}
-            />
             {showControls &&
             isCommentOwnedByCurrentUser &&
             trip?.archivedAt == null ? (
