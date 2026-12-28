@@ -75,8 +75,11 @@ class AttachmentTest extends TestCase
         }
         $this->postJson($this->base . '/comments/c', ['file' => UploadedFile::fake()->createWithContent('file.pdf', self::PDF)])->assertNotFound();
         $this->deleteJson($this->base . '/' . $id)->assertForbidden();
+        $batch = $this->base . '/comments?ids[]=c&ids[]=a';
+        $this->getJson($batch)->assertOk()->assertJsonCount(1)->assertJsonPath('0.parentId', 'c')->assertJsonPath('0.id', $id);
         $this->getJson('/api/trips/' . $this->trip->id)->assertOk()->assertDontSee('Ticket.pdf');
         $this->trip->activities()->first()->delete();
+        $this->getJson($batch)->assertOk()->assertExactJson([]);
         $this->getJson($this->base . '/comments/c')->assertNotFound();
         $list->delete();
         $this->getJson($this->base . '/tasks/t')->assertNotFound();
@@ -96,6 +99,7 @@ class AttachmentTest extends TestCase
         $editor->update(['email_verified' => false]);
         foreach ([$this->member(null), $this->member(2), $editor] as $user) {
             $this->actingAs($user)->getJson($path)->assertNotFound();
+            $this->getJson($this->base . '/comments?ids[]=c')->assertNotFound();
             $this->postJson($download)->assertNotFound();
             $this->postJson($path)->assertNotFound();
         }

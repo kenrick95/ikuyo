@@ -151,7 +151,7 @@ function CommentInner({
   return (
     <Flex gap="3" align="start" ref={containerRef} id={commentId}>
       <UserHandle handle={user.handle} size="2" mode="avatar-only" />
-      <Flex direction="column" gap="1" flexGrow="1">
+      <Flex direction="column" gap="1" flexGrow="1" minWidth="0">
         <Box className={s.commentHeader}>
           <Text size="2" weight="bold">
             {user?.handle}

@@ -43,11 +43,10 @@ export default function Privacy() {
         Backup copies may remain until backups expire.
       </p>
       <p>
-        To report abuse or request removal, use <strong>Report by email</strong>{' '}
-        in the file menu or contact{' '}
-        <a href="mailto:contact@kenrick95.org">contact@kenrick95.org</a>.
-        Include the attachment ID if available. Please leave out the file
-        itself.
+        For abuse reports or removal requests, contact{' '}
+        <a href="mailto:contact@kenrick95.org">contact@kenrick95.org</a>. Use{' '}
+        <strong>Copy file ID</strong> in the file menu to identify the
+        attachment without sending a copy.
       </p>
 
       <h2>Ikuyo in connected AI apps</h2>

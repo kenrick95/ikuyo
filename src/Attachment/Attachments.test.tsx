@@ -15,7 +15,7 @@ const user = { id: 'me', emailAddressVerified: true } as DbUser;
 const record = {
   id: 'file-id',
   name: 'Ticket.pdf',
-  size: 2345,
+  createdAt: 1798453200000,
   canDelete: true,
 };
 
@@ -24,7 +24,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-test('posts a multipart upload, lists it, and offers a report without including the name', async () => {
+test('keeps upload details contextual and shows a compact file menu', async () => {
   const fetch = vi
     .fn()
     .mockResolvedValueOnce(Response.json([]))
@@ -37,7 +37,11 @@ test('posts a multipart upload, lists it, and offers a report without including 
       <Attachments trip={trip} user={user} kind="activities" id="id" />
     </Theme>,
   );
-  await screen.findByText('Attach file');
+  const trigger = await screen.findByText('Attach file');
+  expect(screen.queryByText('Attachments')).toBeNull();
+  expect(screen.queryByText(/Verified owners/i)).toBeNull();
+  fireEvent.click(trigger);
+  fireEvent.click(await screen.findByText('Choose PDF, JPEG or PNG'));
   const file = new File(['data'], record.name, { type: 'application/pdf' });
   const input = container.querySelector('input');
   if (!input) throw new Error('Missing file input');
@@ -54,10 +58,11 @@ test('posts a multipart upload, lists it, and offers a report without including 
   fireEvent.keyDown(screen.getByLabelText('Actions for Ticket.pdf'), {
     key: 'Enter',
   });
-  const report = await screen.findByText('Report by email');
-  expect(report.closest('a')?.href).toBe(
-    'mailto:contact@kenrick95.org?subject=Ikuyo%20attachment%20report%20file-id',
-  );
+  await screen.findByText('Copy file ID');
+  expect(screen.getByText('Delete file')).toBeVisible();
+  expect(screen.queryByText('Report by email')).toBeNull();
+  expect(screen.queryByText(/KiB|MiB/)).toBeNull();
+  expect(screen.getByText('Attachments')).toBeVisible();
 });
 
 test('hides files from viewers, unverified members and public visitors', () => {
@@ -89,23 +94,60 @@ test('hides files from viewers, unverified members and public visitors', () => {
   expect(fetch).not.toHaveBeenCalled();
 });
 
-test('comment files load on demand, and only the author can add files', async () => {
-  const fetch = vi.fn().mockResolvedValueOnce(Response.json([]));
+test('shows files under their saved comments with one request and no subheading', async () => {
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(Response.json([{ ...record, parentId: 'c' }]));
   vi.stubGlobal('fetch', fetch);
   render(
     <Theme>
-      <Attachments
-        trip={trip}
-        user={user}
-        kind="comments"
-        id="c"
-        authorId="other"
-      />
+      <section aria-label="First comment">
+        <Attachments
+          trip={trip}
+          user={user}
+          kind="comments"
+          id="c"
+          authorId="other"
+        />
+      </section>
+      <section aria-label="Second comment">
+        <Attachments
+          trip={trip}
+          user={user}
+          kind="comments"
+          id="d"
+          authorId="me"
+        />
+      </section>
     </Theme>,
   );
-  expect(fetch).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByText('Files'));
-  await waitFor(() => expect(screen.getByText('No attachments')).toBeTruthy());
-  expect(screen.queryByText('Attach file')).toBeNull();
-  expect(fetch.mock.calls[0][0]).toBe('/api/trips/trip/attachments/comments/c');
+  const download = await screen.findByRole('button', {
+    name: 'Download Ticket.pdf',
+  });
+  expect(screen.getByLabelText('First comment')).toContainElement(download);
+  expect(screen.getByLabelText('Second comment')).toContainElement(
+    screen.getByLabelText('Attach file to comment'),
+  );
+  expect(screen.queryByText('Files')).toBeNull();
+  expect(screen.queryByText('Attachments')).toBeNull();
+  expect(screen.queryByText('No attachments')).toBeNull();
+  expect(fetch).toHaveBeenCalledTimes(1);
+  const url = new URL(fetch.mock.calls[0][0], location.origin);
+  expect(url.pathname).toBe('/api/trips/trip/attachments/comments');
+  expect(url.searchParams.getAll('ids[]')).toEqual(['c', 'd']);
+});
+
+test('renders no empty attachment section for archived items', async () => {
+  const fetch = vi.fn().mockResolvedValueOnce(Response.json([]));
+  vi.stubGlobal('fetch', fetch);
+  const { container } = render(
+    <Attachments
+      trip={{ ...trip, archivedAt: 1 }}
+      user={user}
+      kind="activities"
+      id="a"
+    />,
+  );
+  await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+  expect(container).toBeEmptyDOMElement();
 });

@@ -28,16 +28,26 @@ class AttachmentController extends Controller
         return $role;
     }
 
-    public function index(Request $request, Trip $trip, string $kind, string $parent): JsonResponse
+    public function index(Request $request, Trip $trip, string $kind, ?string $parent = null): JsonResponse
     {
         $user = $request->user();
         $owner = $this->role($trip, $user) === 0;
-        abort_unless($this->storage->parentExists($trip, $kind, $parent), 404);
-        $files = Attachment::where('trip_id', $trip->id)->where('entity', $kind)->where('parent_id', $parent)
+        if ($parent !== null) {
+            abort_unless($this->storage->parentExists($trip, $kind, $parent), 404);
+            $ids = [$parent];
+        } else {
+            $ids = $request->validate(['ids' => ['required', 'array', 'max:40'], 'ids.*' => ['required', 'string', 'max:40']])['ids'];
+        }
+        $files = Attachment::where('trip_id', $trip->id)->where('entity', $kind)->whereIn('parent_id', $ids)
             ->where('removed', false)->has('uploader')->orderBy('created_at_ms')->get();
+        if ($parent === null) {
+            // Check only comments with files, once even when they have multiple attachments.
+            $active = $files->pluck('parent_id')->unique()->filter(fn ($id) => $this->storage->parentExists($trip, $kind, $id));
+            $files = $files->whereIn('parent_id', $active, true)->values();
+        }
 
         return response()->json($files->map(fn (Attachment $file) => [
-            'id' => $file->id, 'name' => $file->name, 'size' => $file->size,
+            'id' => $file->id, 'name' => $file->name, 'parentId' => $file->parent_id, 'createdAt' => $file->created_at_ms,
             'canDelete' => $owner || $file->user_id === $user->id,
         ]), 200, self::HEADERS);
     }
@@ -119,7 +129,7 @@ class AttachmentController extends Controller
 
         return response()->json([
             'data' => array_map(fn (Attachment $file) => [
-                'id' => $file->id, 'name' => $file->name, 'size' => $file->size, 'tripId' => $file->trip_id,
+                'id' => $file->id, 'name' => $file->name, 'tripId' => $file->trip_id,
                 'uploader' => $file->uploader?->handle, 'createdAt' => $file->created_at_ms,
             ], $page->items()),
             'nextCursor' => $page->nextCursor()?->encode(),

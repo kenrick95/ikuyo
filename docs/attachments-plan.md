@@ -1,8 +1,8 @@
 # Private trip attachments
 
-Open a saved activity, accommodation, day plan or task and choose **Attach file**.
-Open **Files** under a saved comment to view attachments. Only the comment's
-author can add files to it.
+Open a saved activity, accommodation, day plan or task and choose **Attach file**
+or **Add** next to existing attachments. Comment attachments appear beneath the
+text. Only the author can use the paperclip to add files to a saved comment.
 
 ## Access and reports
 
@@ -19,12 +19,11 @@ public URL or inline preview. Ikuyo checks extensions, detected types and file
 signatures. It does not scan for malware, sanitize PDF content or strip image
 metadata. Treat downloaded files as untrusted.
 
-1. Choose **Report by email** from the file menu. The email to
-   [contact@kenrick95.org](mailto:contact@kenrick95.org) includes the attachment
-   ID in its subject. Describe the issue without sending a copy.
-2. In **Admin → Files**, paste the ID and choose **Find file**. Check the
-   uploader, time and trip. Only download the file if necessary for review.
-3. Choose **Delete file** and confirm to block new downloads permanently.
+1. Choose **Copy file ID** in the file menu to identify a file in a support
+   request without sending a copy.
+2. In **Admin → Files**, search for the ID. Check the uploader and date.
+   Choose **View trip** in the file menu for context.
+3. Choose **Delete file** in the same menu and confirm to block new downloads permanently.
    The rest of the trip is unaffected. List access, individual downloads and
    takedowns through Admin are recorded in **Audit history**. File deletion
    cannot be undone through trip or content restoration.

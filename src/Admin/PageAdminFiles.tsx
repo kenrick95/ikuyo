@@ -1,4 +1,5 @@
-import { Button, Flex, Heading, Text, TextField } from '@radix-ui/themes';
+import { Cross2Icon, MagnifyingGlassIcon } from '@radix-ui/react-icons';
+import { Button, Flex, Heading, IconButton, TextField } from '@radix-ui/themes';
 import { type FormEvent, useCallback, useMemo } from 'react';
 import { Link, useLocation, useSearch } from 'wouter';
 import { type Attachment, AttachmentRow } from '../Attachment/AttachmentRow';
@@ -12,7 +13,6 @@ const base = '/api/admin/attachments';
 type AdminFile = Attachment & {
   tripId: string;
   uploader: string | null;
-  createdAt: number;
 };
 
 export default function PageAdminFiles() {
@@ -41,44 +41,60 @@ export default function PageAdminFiles() {
   const rows = useMemo(
     () =>
       data?.data.map((file) => (
-        <div key={file.id} className={styles.row}>
-          <div className={styles.contentLabel}>
-            <AttachmentRow file={file} base={base} onDeleted={reload} admin />
-            <Text as="p" size="1" color="gray" mt="2">
-              {file.uploader ?? 'Deleted user'} ·{' '}
-              {new Date(Number(file.createdAt)).toLocaleString()} ·{' '}
-              <Link to={links.trip(file.tripId)}>View trip</Link>
-            </Text>
-            <Text size="1" color="gray">
-              {file.id}
-            </Text>
-          </div>
+        <div key={file.id} className={styles.fileRow}>
+          <AttachmentRow
+            file={file}
+            base={base}
+            onDeleted={reload}
+            adminTrip={links.trip(file.tripId)}
+            uploader={file.uploader ?? 'Deleted user'}
+          />
         </div>
       )),
     [data, links, reload],
   );
   return (
     <section className={styles.panel} aria-label="Trip files">
-      <Heading as="h1" size="6" mb="3">
-        Files
-      </Heading>
-      <form onSubmit={findFile}>
-        <Flex gap="2" mb="3" wrap="wrap">
+      <Flex justify="between" align="center" wrap="wrap" gap="2" mb="3">
+        <Heading as="h1" size="5">
+          Files
+        </Heading>
+        <form onSubmit={findFile}>
           <TextField.Root
-            className={styles.search}
             aria-label="Attachment ID"
-            placeholder="Attachment ID"
+            placeholder="Find by file ID"
             name="id"
             defaultValue={id}
-          />
-          <Button type="submit">Find file</Button>
-          {id && (
-            <Button asChild variant="outline">
-              <Link to="~/admin/files">Show all</Link>
-            </Button>
-          )}
-        </Flex>
-      </form>
+          >
+            {id && (
+              <TextField.Slot>
+                <IconButton
+                  variant="ghost"
+                  color="gray"
+                  asChild
+                  size="1"
+                  aria-label="Show all files"
+                >
+                  <Link to="~/admin/files">
+                    <Cross2Icon />
+                  </Link>
+                </IconButton>
+              </TextField.Slot>
+            )}
+            <TextField.Slot side="right">
+              <IconButton
+                type="submit"
+                variant="ghost"
+                color="gray"
+                aria-label="Find file"
+                size="1"
+              >
+                <MagnifyingGlassIcon />
+              </IconButton>
+            </TextField.Slot>
+          </TextField.Root>
+        </form>
+      </Flex>
       <LoadState
         loading={files.loading}
         error={files.error}
@@ -89,7 +105,8 @@ export default function PageAdminFiles() {
       {files.data?.nextCursor && (
         <Button
           mt="3"
-          variant="outline"
+          color="gray"
+          variant="soft"
           disabled={files.loading || files.loadingMore}
           onClick={files.loadMore}
         >

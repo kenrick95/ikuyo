@@ -236,12 +236,11 @@ test.each(['user', 'admin'])(
   15000,
 );
 
-test('finds an emailed file ID and confirms a permanent takedown', async () => {
+test('finds a file by ID and confirms a permanent takedown', async () => {
   window.history.replaceState(null, '', '/admin/files');
   const file = {
     id: 'reported',
     name: 'Booking.pdf',
-    size: 12345,
     createdAt: 1000,
     tripId: 'trip',
     uploader: 'Traveler',
@@ -258,12 +257,17 @@ test('finds an emailed file ID and confirms a permanent takedown', async () => {
   fireEvent.change(await screen.findByLabelText('Attachment ID'), {
     target: { value: file.id },
   });
-  fireEvent.click(screen.getByText('Find file'));
+  fireEvent.click(screen.getByRole('button', { name: 'Find file' }));
+  const menu = await screen.findByLabelText('Actions for Booking.pdf');
+  expect(screen.queryByText('Delete file')).toBeNull();
+  expect(screen.queryByText(file.id)).toBeNull();
+  fireEvent.keyDown(menu, { key: 'Enter' });
   const button = await screen.findByText('Delete file');
   expect(get).toHaveBeenCalledWith('/api/admin/attachments?id=reported');
   fireEvent.click(button);
   expect(deleteMutation).not.toHaveBeenCalled();
-  fireEvent.click(button);
+  fireEvent.keyDown(menu, { key: 'Enter' });
+  fireEvent.click(await screen.findByText('Delete file'));
   await screen.findByText('No files found.');
   expect(deleteMutation).toHaveBeenCalledWith(
     '/api/admin/attachments/reported',

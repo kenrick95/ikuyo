@@ -1,13 +1,19 @@
-import { DotsHorizontalIcon, DownloadIcon } from '@radix-ui/react-icons';
-import { Button, DropdownMenu, Flex, IconButton, Text } from '@radix-ui/themes';
-import { memo, useCallback, useState } from 'react';
+import {
+  DotsHorizontalIcon,
+  DownloadIcon,
+  FileTextIcon,
+} from '@radix-ui/react-icons';
+import { DropdownMenu, Flex, IconButton, Text } from '@radix-ui/themes';
+import { memo, useCallback, useEffect, useState } from 'react';
+import { Link } from 'wouter';
 import { deleteMutation, downloadFile } from '../data/apiClient';
 import { canWrite } from '../data/backendConfig';
+import styles from './AttachmentRow.module.css';
 
 export type Attachment = {
   id: string;
   name: string;
-  size: number;
+  createdAt: number;
   canDelete?: boolean;
 };
 
@@ -15,12 +21,16 @@ export const AttachmentRow = memo(function AttachmentRow({
   file,
   base,
   onDeleted,
-  admin = false,
+  adminTrip,
+  uploader,
+  compact = false,
 }: {
   file: Attachment;
   base: string;
   onDeleted: () => void;
-  admin?: boolean;
+  adminTrip?: string;
+  uploader?: string;
+  compact?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -59,70 +69,97 @@ export const AttachmentRow = memo(function AttachmentRow({
   const download = useCallback(() => void act(false), [act]);
   const remove = useCallback(() => void act(true), [act]);
 
+  const [copied, setCopied] = useState(false);
+  const copyId = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(file.id);
+      setCopied(true);
+      setError('');
+    } catch {
+      setError('Could not copy the file ID.');
+    }
+  }, [file.id]);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = window.setTimeout(() => setCopied(false), 2000);
+    return () => window.clearTimeout(timer);
+  }, [copied]);
+  const date = new Date(Number(file.createdAt));
+  const format = file.name.split('.').pop()?.toUpperCase();
+
   return (
     <div>
-      <Flex align="center" gap="2">
-        <Button
+      <Flex align="center" gap="3">
+        <button
           type="button"
-          variant="ghost"
-          size="2"
+          className={styles.download}
           disabled={busy}
           onClick={download}
           aria-label={`Download ${file.name}`}
-          style={{ minWidth: 0, height: 'auto', textAlign: 'left' }}
         >
-          <DownloadIcon style={{ flexShrink: 0 }} />
-          <span style={{ overflowWrap: 'anywhere', whiteSpace: 'normal' }}>
-            {file.name}
-          </span>
-        </Button>
-        <Text size="1" color="gray" style={{ whiteSpace: 'nowrap' }}>
-          {file.size >= 1048576
-            ? `${(file.size / 1048576).toFixed(1)} MiB`
-            : `${Math.ceil(file.size / 1024)} KiB`}
-        </Text>
-        <Flex ml="auto">
-          {admin ? (
-            <Button
-              size="1"
-              variant="soft"
-              color="red"
-              disabled={busy || !canWrite}
-              onClick={remove}
-            >
-              Delete file
-            </Button>
+          {compact ? (
+            <FileTextIcon />
           ) : (
-            <DropdownMenu.Root>
-              <DropdownMenu.Trigger>
-                <IconButton
-                  type="button"
-                  variant="ghost"
-                  color="gray"
-                  disabled={busy}
-                  aria-label={`Actions for ${file.name}`}
-                >
-                  <DotsHorizontalIcon />
-                </IconButton>
-              </DropdownMenu.Trigger>
-              <DropdownMenu.Content>
-                <DropdownMenu.Item asChild>
-                  <a
-                    href={`mailto:contact@kenrick95.org?subject=Ikuyo%20attachment%20report%20${file.id}`}
-                  >
-                    Report by email
-                  </a>
-                </DropdownMenu.Item>
-                {file.canDelete && canWrite && (
-                  <DropdownMenu.Item color="red" onSelect={remove}>
-                    Delete file
-                  </DropdownMenu.Item>
-                )}
-              </DropdownMenu.Content>
-            </DropdownMenu.Root>
+            <span className={styles.format}>{format}</span>
           )}
-        </Flex>
+          <span>
+            <Text as="span" size="2" weight="medium" className={styles.name}>
+              {file.name}
+            </Text>
+            {!compact && (
+              <Text
+                as="span"
+                style={{ display: 'block' }}
+                size="1"
+                color="gray"
+                title={date.toLocaleString()}
+              >
+                {uploader ? `${uploader} · ` : 'Added '}
+                {date.toLocaleDateString(undefined, {
+                  day: 'numeric',
+                  month: 'short',
+                  year: 'numeric',
+                })}
+              </Text>
+            )}
+          </span>
+          {!compact && <DownloadIcon />}
+        </button>
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger>
+            <IconButton
+              type="button"
+              variant="ghost"
+              size="2"
+              color="gray"
+              disabled={busy}
+              aria-label={`Actions for ${file.name}`}
+            >
+              <DotsHorizontalIcon />
+            </IconButton>
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Content color="gray">
+            {adminTrip && (
+              <DropdownMenu.Item asChild>
+                <Link to={adminTrip}>View trip</Link>
+              </DropdownMenu.Item>
+            )}
+            <DropdownMenu.Item onSelect={copyId}>
+              Copy file ID
+            </DropdownMenu.Item>
+            {(adminTrip || file.canDelete) && canWrite && (
+              <DropdownMenu.Item color="red" onSelect={remove}>
+                Delete file
+              </DropdownMenu.Item>
+            )}
+          </DropdownMenu.Content>
+        </DropdownMenu.Root>
       </Flex>
+      {copied && (
+        <Text size="1" color="gray" role="status">
+          File ID copied
+        </Text>
+      )}
       {error && (
         <Text size="2" color="red" role="alert">
           {error}

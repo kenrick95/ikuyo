@@ -1,0 +1,49 @@
+.name {
+  overflow-wrap: anywhere;
+}
+.download {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+  border: none;
+  background: transparent;
+  color: var(--gray-12);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  min-width: 0;
+  border-radius: var(--radius-2);
+}
+
+.download:hover .name,
+.download:focus-visible .name {
+  text-decoration: underline;
+}
+
+.download:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.format {
+  display: grid;
+  place-items: center;
+  flex: 0 0 48px;
+  height: 38px;
+  font-size: var(--font-size-1);
+  font-weight: var(--font-weight-bold);
+  border-radius: var(--radius-2);
+  background: var(--gray-a3);
+  color: var(--gray-11);
+}
+
+.download > svg {
+  flex-shrink: 0;
+  color: var(--gray-11);
+}
+
+.download > svg:last-child {
+  margin-left: auto;
+}
