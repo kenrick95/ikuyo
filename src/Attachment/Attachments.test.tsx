@@ -39,9 +39,13 @@ test('keeps upload details contextual and shows a compact file menu', async () =
   );
   const trigger = await screen.findByText('Attach file');
   expect(screen.queryByText('Attachments')).toBeNull();
-  expect(screen.queryByText(/Verified owners/i)).toBeNull();
+  expect(screen.queryByText(/Up to 5 MiB/)).toBeNull();
   fireEvent.click(trigger);
-  fireEvent.click(await screen.findByText('Choose PDF, JPEG or PNG'));
+  expect(
+    await screen.findByText('PDF, JPEG or PNG · Up to 5 MiB'),
+  ).toBeVisible();
+  expect(screen.queryByText(/verified owners|admins can/i)).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Choose files' }));
   const file = new File(['data'], record.name, { type: 'application/pdf' });
   const input = container.querySelector('input');
   if (!input) throw new Error('Missing file input');

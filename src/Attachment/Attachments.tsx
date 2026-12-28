@@ -192,10 +192,7 @@ const FileList = memo(function FileList({
                   align={heading ? 'end' : 'start'}
                 >
                   <Flex direction="column" gap="3" align="start">
-                    <Text size="2">
-                      Visible to verified owners and editors. Admins can review
-                      files.
-                    </Text>
+                    <Text size="2">PDF, JPEG or PNG · Up to 5 MiB</Text>
                     <Popover.Close>
                       <Button
                         type="button"
@@ -204,7 +201,7 @@ const FileList = memo(function FileList({
                         size="2"
                         onClick={chooseFile}
                       >
-                        Choose PDF, JPEG or PNG
+                        Choose files
                       </Button>
                     </Popover.Close>
                   </Flex>
