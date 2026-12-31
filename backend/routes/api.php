@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AdminController;
+use App\Http\Controllers\Api\AttachmentController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CommentController;
 use App\Http\Controllers\Api\ContentController;
@@ -58,6 +59,9 @@ Route::middleware(['web', 'throttle:60,1'])->prefix('auth')->group(function (): 
 
 Route::middleware(['web', 'trip.lifecycle', 'admin.audit'])->group(function (): void {
     Route::middleware(['auth', 'admin'])->prefix('admin')->group(function (): void {
+        Route::get('/attachments', [AttachmentController::class, 'adminIndex']);
+        Route::post('/attachments/{attachment}/download', [AttachmentController::class, 'adminDownload'])->whereUuid('attachment')->middleware('throttle:attachment-download');
+        Route::delete('/attachments/{attachment}', [AttachmentController::class, 'adminDestroy'])->whereUuid('attachment');
         Route::get('/audit-events', [AdminController::class, 'auditEvents']);
         Route::get('/users', [AdminController::class, 'users']);
         Route::get('/users/{user}', [AdminController::class, 'user']);
@@ -70,6 +74,13 @@ Route::middleware(['web', 'trip.lifecycle', 'admin.audit'])->group(function (): 
         Route::post('/trips/{trip}/restore', [AdminController::class, 'restoreTrip']);
         Route::delete('/trips/{trip}/content/{entity}/{entityId}', [AdminController::class, 'deleteContent']);
         Route::post('/trips/{trip}/content/{entity}/{entityId}/restore', [AdminController::class, 'restoreContent']);
+    });
+    Route::middleware('auth')->prefix('trips/{trip}/attachments')->group(function (): void {
+        $kinds = ['activities', 'accommodations', 'macroplans', 'tasks'];
+        Route::get('/{kind}/{parent}', [AttachmentController::class, 'index'])->whereIn('kind', $kinds);
+        Route::post('/{kind}/{parent}', [AttachmentController::class, 'store'])->whereIn('kind', $kinds)->middleware('throttle:attachment-upload');
+        Route::post('/{attachment}/download', [AttachmentController::class, 'download'])->whereUuid('attachment')->middleware('throttle:attachment-download');
+        Route::delete('/{attachment}', [AttachmentController::class, 'destroy'])->whereUuid('attachment');
     });
     Route::get('/trips/public', [TripController::class, 'publicIndex']);
     Route::get('/metadata/trips/{trip}', [MetadataController::class, 'trip'])->middleware('throttle:120,1');

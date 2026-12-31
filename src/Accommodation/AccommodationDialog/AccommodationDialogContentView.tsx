@@ -6,8 +6,8 @@ import {
   Skeleton,
   Text,
 } from '@radix-ui/themes';
-
 import { useCallback } from 'react';
+import { Attachments } from '../../Attachment/Attachments';
 import { CommentGroupWithForm } from '../../Comment/CommentGroupWithForm';
 import { COMMENT_GROUP_OBJECT_TYPE } from '../../Comment/db';
 import { toFormat } from '../../common/dateTime/temporalFormatter';
@@ -182,6 +182,12 @@ export function AccommodationDialogContentView({
               }}
             />
           ) : null}
+          <Attachments
+            user={currentUser}
+            trip={trip}
+            kind="accommodations"
+            id={accommodation?.id}
+          />
         </Flex>
         <Flex
           direction="column"

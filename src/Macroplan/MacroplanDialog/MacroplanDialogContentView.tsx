@@ -7,6 +7,7 @@ import {
   Text,
 } from '@radix-ui/themes';
 import { useCallback } from 'react';
+import { Attachments } from '../../Attachment/Attachments';
 import { CommentGroupWithForm } from '../../Comment/CommentGroupWithForm';
 import { COMMENT_GROUP_OBJECT_TYPE } from '../../Comment/db';
 import { useParseTextIntoNodes } from '../../common/text/parseTextIntoNodes';
@@ -111,6 +112,12 @@ export function MacroplanDialogContentView({
               <Text className={s.notes}>{notes}</Text>
             </>
           ) : null}
+          <Attachments
+            user={currentUser}
+            trip={trip}
+            kind="macroplans"
+            id={macroplan?.id}
+          />
         </Flex>
         <Flex
           direction="column"

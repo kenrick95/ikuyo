@@ -75,3 +75,8 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.fileRow {
+  padding: var(--space-2) var(--space-1);
+  border-top: 1px solid var(--gray-a4);
+}

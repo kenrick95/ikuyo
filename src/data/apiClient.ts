@@ -17,16 +17,25 @@ export type CursorPage<T> = {
   hasMore: boolean;
 };
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function request<T>(
+  path: string,
+  init: RequestInit = {},
+  binary = false,
+): Promise<T> {
   const headers = new Headers(init.headers);
   headers.set('Accept', 'application/json');
-  if (init.body && !headers.has('Content-Type'))
+  if (
+    init.body &&
+    !(init.body instanceof FormData) &&
+    !headers.has('Content-Type')
+  )
     headers.set('Content-Type', 'application/json');
   const response = await fetch(path, {
     ...init,
     headers,
     credentials: 'include',
   });
+  if (binary && response.ok) return (await response.blob()) as T;
   const text = await response.text();
   let body: unknown;
   try {
@@ -60,25 +69,43 @@ export function del<T>(path: string): Promise<T> {
   return request<T>(path, { method: 'DELETE' });
 }
 
-export async function mutate<T>(
+async function csrfRequest<T>(
   path: string,
   init: RequestInit = {},
+  binary = false,
 ): Promise<T> {
   const headers = new Headers(init.headers);
   headers.set('X-CSRF-TOKEN', await getCsrfToken());
-  let result: T;
   try {
-    result = await request<T>(path, { ...init, headers });
+    return await request<T>(path, { ...init, headers }, binary);
   } catch (error) {
     // A login/session rotation can invalidate the cached token; refresh once.
     if (error instanceof ApiError && error.status === 419) {
       csrfToken = undefined;
       headers.set('X-CSRF-TOKEN', await getCsrfToken());
-      result = await request<T>(path, { ...init, headers });
+      return request<T>(path, { ...init, headers }, binary);
     } else {
       throw error;
     }
   }
+}
+
+export function downloadFile(path: string) {
+  return csrfRequest<Blob>(path, { method: 'POST' }, true);
+}
+
+export function uploadFile(path: string, file: File) {
+  assertWritable('file upload');
+  const body = new FormData();
+  body.append('file', file);
+  return csrfRequest<{ id: string }>(path, { method: 'POST', body });
+}
+
+export async function mutate<T>(
+  path: string,
+  init: RequestInit = {},
+): Promise<T> {
+  const result = await csrfRequest<T>(path, init);
   // Let the app refresh its local data immediately after a successful write
   // (registered by the trip store), instead of waiting for the next sync poll.
   onMutationApplied?.();
