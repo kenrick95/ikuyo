@@ -232,27 +232,25 @@ export function TaskCard({
         >
           Edit
         </ContextMenu.Item>
-        {useCase === TaskCardUseCase.TripTaskList && (
-          <ContextMenu.Sub>
-            <ContextMenu.SubTrigger
-              disabled={!userCanEditOrDelete || isUpdatingStatus}
-            >
-              Change status
-            </ContextMenu.SubTrigger>
-            <ContextMenu.SubContent>
-              {editableTaskStatuses
-                .filter((status) => status !== task.status)
-                .map((status) => (
-                  <ContextMenu.Item
-                    key={status}
-                    onSelect={() => void handleStatusChange(status)}
-                  >
-                    {getStatusLabel(status)}
-                  </ContextMenu.Item>
-                ))}
-            </ContextMenu.SubContent>
-          </ContextMenu.Sub>
-        )}
+        <ContextMenu.Sub>
+          <ContextMenu.SubTrigger
+            disabled={!userCanEditOrDelete || isUpdatingStatus}
+          >
+            Change status
+          </ContextMenu.SubTrigger>
+          <ContextMenu.SubContent>
+            {editableTaskStatuses
+              .filter((status) => status !== task.status)
+              .map((status) => (
+                <ContextMenu.Item
+                  key={status}
+                  onSelect={() => void handleStatusChange(status)}
+                >
+                  {getStatusLabel(status)}
+                </ContextMenu.Item>
+              ))}
+          </ContextMenu.SubContent>
+        </ContextMenu.Sub>
         <ContextMenu.Separator />
         <ContextMenu.Item
           color={dangerToken}
