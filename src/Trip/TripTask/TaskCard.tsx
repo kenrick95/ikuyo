@@ -3,13 +3,20 @@ import { CSS } from '@dnd-kit/utilities';
 import { Badge, Box, ContextMenu, Flex, Text } from '@radix-ui/themes';
 import clsx from 'clsx';
 
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'wouter';
 import { toFormat } from '../../common/dateTime/temporalFormatter';
 import { useShouldDisableDragAndDrop } from '../../common/deviceUtils';
 import { dangerToken } from '../../common/ui';
+import { useBoundStore } from '../../data/store';
 import { RouteTripTaskList } from '../../Routes/routes';
-import { getStatusColor, getStatusLabel } from '../../Task/TaskStatus';
+import { dbUpdateTask } from '../../Task/db';
+import {
+  editableTaskStatuses,
+  getStatusColor,
+  getStatusLabel,
+  TaskStatus,
+} from '../../Task/TaskStatus';
 import { useTripTaskList } from '../store/hooks';
 import type { TripSliceTask } from '../store/types';
 import style from './TaskCard.module.css';
@@ -66,6 +73,8 @@ export function TaskCard({
 
   const taskCardRef = useRef<HTMLDivElement>(null);
   const [location] = useLocation();
+  const publishToast = useBoundStore((state) => state.publishToast);
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
 
   // Track if we should restore focus after dialog closes
   const shouldRestoreFocus = useRef(false);
@@ -98,6 +107,32 @@ export function TaskCard({
     shouldRestoreFocus.current = true;
     openTaskDeleteDialog();
   }, [openTaskDeleteDialog]);
+
+  const handleStatusChange = useCallback(
+    async (status: number) => {
+      if (!userCanEditOrDelete || isUpdatingStatus || status === task.status)
+        return;
+
+      setIsUpdatingStatus(true);
+      try {
+        await dbUpdateTask({
+          id: task.id,
+          status,
+          completedAt: status === TaskStatus.Done ? Date.now() : null,
+        });
+      } catch (error) {
+        console.error('Error updating task status:', error);
+        publishToast({
+          root: {},
+          title: { children: 'Could not update task status' },
+          close: {},
+        });
+      } finally {
+        setIsUpdatingStatus(false);
+      }
+    },
+    [isUpdatingStatus, publishToast, task.id, task.status, userCanEditOrDelete],
+  );
 
   const formatDate = useCallback(
     (timestamp?: number | null) => {
@@ -178,9 +213,8 @@ export function TaskCard({
               )}
               <Badge color={getStatusColor(task.status)}>
                 {getStatusLabel(task.status)}
-                {task.completedAt ? ` at ${formatDate(task.completedAt)}` : ''}
               </Badge>
-              {task.dueAt && (
+              {task.status !== TaskStatus.Done && task.dueAt && (
                 <Badge color="amber">Due {formatDate(task.dueAt)}</Badge>
               )}
             </Flex>
@@ -198,6 +232,27 @@ export function TaskCard({
         >
           Edit
         </ContextMenu.Item>
+        {useCase === TaskCardUseCase.TripTaskList && (
+          <ContextMenu.Sub>
+            <ContextMenu.SubTrigger
+              disabled={!userCanEditOrDelete || isUpdatingStatus}
+            >
+              Change status
+            </ContextMenu.SubTrigger>
+            <ContextMenu.SubContent>
+              {editableTaskStatuses
+                .filter((status) => status !== task.status)
+                .map((status) => (
+                  <ContextMenu.Item
+                    key={status}
+                    onSelect={() => void handleStatusChange(status)}
+                  >
+                    {getStatusLabel(status)}
+                  </ContextMenu.Item>
+                ))}
+            </ContextMenu.SubContent>
+          </ContextMenu.Sub>
+        )}
         <ContextMenu.Separator />
         <ContextMenu.Item
           color={dangerToken}
