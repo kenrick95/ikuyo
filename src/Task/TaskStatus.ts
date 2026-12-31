@@ -8,6 +8,13 @@ export const TaskStatus = {
 } as const;
 export type TaskStatusType = keyof typeof TaskStatus;
 
+export const editableTaskStatuses = [
+  TaskStatus.Todo,
+  TaskStatus.InProgress,
+  TaskStatus.Done,
+  TaskStatus.Cancelled,
+] as const;
+
 export function isOpenTaskStatus(status: number | undefined) {
   return status === TaskStatus.Todo || status === TaskStatus.InProgress;
 }

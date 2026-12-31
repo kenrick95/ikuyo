@@ -13,7 +13,12 @@ import { dangerToken } from '../../../common/ui';
 import { canWrite } from '../../../data/backendConfig';
 import { useBoundStore } from '../../../data/store';
 import { type DbTask, dbUpdateTask } from '../../../Task/db';
-import { isOpenTaskStatus, TaskStatus } from '../../../Task/TaskStatus';
+import {
+  editableTaskStatuses,
+  getStatusLabel,
+  isOpenTaskStatus,
+  TaskStatus,
+} from '../../../Task/TaskStatus';
 
 export function TaskForm({
   task,
@@ -191,18 +196,11 @@ export function TaskForm({
             <Select.Root name="status" value={status} onValueChange={setStatus}>
               <Select.Trigger id={idStatus} />
               <Select.Content>
-                <Select.Item value={TaskStatus.Todo.toString()}>
-                  To Do
-                </Select.Item>
-                <Select.Item value={TaskStatus.InProgress.toString()}>
-                  In Progress
-                </Select.Item>
-                <Select.Item value={TaskStatus.Done.toString()}>
-                  Done
-                </Select.Item>
-                <Select.Item value={TaskStatus.Cancelled.toString()}>
-                  Cancelled
-                </Select.Item>
+                {editableTaskStatuses.map((status) => (
+                  <Select.Item key={status} value={String(status)}>
+                    {getStatusLabel(status)}
+                  </Select.Item>
+                ))}
               </Select.Content>
             </Select.Root>
             <Text as="label" size="2">
